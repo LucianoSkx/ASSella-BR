@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import multiprocessing
 import os
 import sys
@@ -7,6 +8,11 @@ from PyQt6.QtGui import QFont, QIcon
 from PyQt6.QtWidgets import QApplication
 from utils.paths import Paths
 from PyQt6.QtCore import QTimer, Qt
+from utils.i18n import init_i18n
+
+# Antes dos módulos de UI: literais em nível de módulo já nascem traduzidos.
+init_i18n()
+
 from ui.main_window import MainWindow
 from ui.theme import update_appearance
 from managers.cli_manager import run_cli_mode, open_cli_terminal
@@ -64,11 +70,11 @@ def migrate_manifests(logger):
                         shutil.copy2(f, dest)
                         copied += 1
                     except Exception as e:
-                        logger.warning(f"Failed to copy manifest {f.name}: {e}")
+                        logger.warning(tr('Failed to copy manifest {0}: {1}').format(f.name, e))
             if copied > 0:
                 logger.info(f"Migrated {copied} manifest(s) from morrenus_manifests to hubcap_manifests")
     except Exception as e:
-        logger.warning(f"Error during manifest migration: {e}")
+        logger.warning(tr('Error during manifest migration: {0}').format(e))
 
 
 def main():
@@ -85,7 +91,7 @@ def main():
         from managers.voices_manager import VoicesManager
         VoicesManager.get_instance()
     except Exception as e:
-        logger.warning(f"Error initializing VoicesManager: {e}")
+        logger.warning(tr('Error initializing VoicesManager: {0}').format(e))
 
     # Pre-scan for headless/helper mode to set environment variable before QApplication is created
     headless_mode = "--headless" in sys.argv or "--helper" in sys.argv or "-helper" in sys.argv or "--check-updates" in sys.argv or "-cli" in sys.argv or "--cli" in sys.argv
@@ -107,6 +113,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("ASSella")
     app.setDesktopFileName("assella")
+    init_i18n()  # com QApplication pronta, detecta também o QLocale do sistema
 
     # Eagerly initialize the main-thread dispatch bridge so background tasks
     # can safely post to the GUI event loop.
@@ -161,7 +168,7 @@ def main():
                 command_line_zips.append(zip_file_path)
                 logger.info(f"Found ZIP file from command line: {zip_file_path}")
             else:
-                logger.warning(f"ZIP file not found: {arg}")
+                logger.warning(tr('ZIP file not found: {0}').format(arg))
         i += 1
 
     if command_line_appid and command_line_zips:
@@ -267,7 +274,7 @@ def main():
     try:
         fix_greenluma_offline_mode()
     except OSError as e:
-        logger.warning(f"Failed to check GreenLuma status: {e}")
+        logger.warning(tr('Failed to check GreenLuma status: {0}').format(e))
 
     # 4. Apply Appearance
     font_ok, font_info = update_appearance(
@@ -276,7 +283,7 @@ def main():
     if font_ok:
         logger.info(f"Loaded custom font: '{str(font_info)}'")
     else:
-        logger.warning(f"Failed to load custom font: '{str(font_info)}'")
+        logger.warning(tr("Failed to load custom font: '{0}'").format(str(font_info)))
 
     # Some systems crash inside fontconfig when Qt looks for a fallback font;
     # detect that in a child process and turn fallback off if so.
@@ -378,7 +385,7 @@ def main():
         sys.exit(app.exec())
     except Exception as e:
         logger.critical(
-            f"A critical error occurred. Error: {e}",
+            tr('A critical error occurred. Error: {0}').format(e),
             exc_info=True,
         )
         sys.exit(1)
