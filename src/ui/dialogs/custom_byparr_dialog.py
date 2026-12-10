@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QSizeGrip,
     QVBoxLayout,
     QWidget,
 )
@@ -210,7 +211,7 @@ class CustomByparrDialog(QDialog):
 
         btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_cancel.setFixedSize(76, 30)
+        btn_cancel.setMinimumSize(76, 30)
         btn_cancel.setStyleSheet("""
             QPushButton {
                 background-color: rgba(255, 255, 255, 0.07);
@@ -229,7 +230,7 @@ class CustomByparrDialog(QDialog):
 
         btn_save = QPushButton(tr("Save & Apply"))
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_save.setFixedSize(100, 30)
+        btn_save.setMinimumSize(100, 30)
         btn_save.setStyleSheet(f"""
             QPushButton {{
                 background-color: {self.accent_color};
@@ -248,6 +249,11 @@ class CustomByparrDialog(QDialog):
         btn_bar.addWidget(btn_save)
 
         lay.addLayout(btn_bar)
+
+        grip_row = QHBoxLayout()
+        grip_row.addStretch()
+        grip_row.addWidget(QSizeGrip(self))
+        lay.addLayout(grip_row)
 
         card_layout.addWidget(content)
         root_layout.addWidget(card)

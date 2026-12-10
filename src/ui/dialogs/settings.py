@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
     QPushButton,
+    QSizeGrip,
     QGraphicsDropShadowEffect,
 )
 from ui.dialogs.themed_message_box import ThemedMessageBox
@@ -464,6 +465,11 @@ class SettingsDialog(QDialog):
         content_widget.setStyleSheet("background: transparent;")
         content_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.main_layout.addWidget(content_widget, 1)
+
+        grip_row = QHBoxLayout()
+        grip_row.addStretch()
+        grip_row.addWidget(QSizeGrip(self))
+        self.main_layout.addLayout(grip_row)
 
     def _create_card_frame(self, title_text: str = "") -> Tuple[QFrame, QVBoxLayout]:
         """Helper to create a compact Material 3 card container."""
