@@ -468,11 +468,11 @@ def create_stealth_subtab(dialog) -> QWidget:
     warp_act_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
     warp_test_btn = QPushButton(tr("Test"))
-    warp_test_btn.setFixedSize(100, 26)
+    warp_test_btn.setMinimumSize(100, 26)
     warp_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
     reset_warp_btn = QPushButton(tr("Reset Key"))
-    reset_warp_btn.setFixedSize(100, 26)
+    reset_warp_btn.setMinimumSize(100, 26)
     reset_warp_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     reset_warp_btn.setToolTip(tr("Re-registers a fresh Cloudflare WARP identity if connection stalls or gets rate-limited"))
     reset_warp_btn.setStyleSheet(f"""
@@ -722,7 +722,7 @@ def create_stealth_subtab(dialog) -> QWidget:
 
                 # Dynamic Test Button (Hubcap style)
                 p_test_btn = QPushButton(tr("Test"))
-                p_test_btn.setFixedSize(100, 26)
+                p_test_btn.setMinimumSize(100, 26)
                 p_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
                 # Exit IP label
@@ -818,7 +818,7 @@ def create_stealth_subtab(dialog) -> QWidget:
         add_btns_row.addStretch()
 
         add_conf_btn = QPushButton(tr("+ Add .conf"))
-        add_conf_btn.setFixedSize(92, 26)
+        add_conf_btn.setMinimumSize(92, 26)
         add_conf_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         add_conf_btn.setStyleSheet(f"""
             QPushButton {{
@@ -847,7 +847,7 @@ def create_stealth_subtab(dialog) -> QWidget:
         add_btns_row.addWidget(add_conf_btn)
 
         import_folder_btn = QPushButton(tr("+ Import Folder"))
-        import_folder_btn.setFixedSize(105, 26)
+        import_folder_btn.setMinimumSize(105, 26)
         import_folder_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         import_folder_btn.setStyleSheet(f"""
             QPushButton {{
@@ -932,7 +932,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     url_row.setSpacing(8)
 
     url_lbl = QLabel(tr("Proxy URL:"))
-    url_lbl.setFixedWidth(70)
+    url_lbl.setMinimumWidth(70)
     url_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     url_row.addWidget(url_lbl)
 
@@ -962,7 +962,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     custom_act_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
     custom_test_btn = QPushButton(tr("Test"))
-    custom_test_btn.setFixedSize(100, 26)
+    custom_test_btn.setMinimumSize(100, 26)
     custom_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
     custom_ip_lbl = QLabel("")
