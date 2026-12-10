@@ -48,13 +48,35 @@ Qualquer mudança fora disso precisa ser explicitamente pedida pelo mantenedor.
 
 ## Upstream
 
-- Upstream: `niwia/ASSella`. Syncs chegam como commits `chore(sync): ...`.
-  Em conflito, preserve a tradução (reembrulhe) sem tocar na lógica nova.
-- URLs de dados do upstream que dependem da branch `beta` (`voices.json`,
-  `broadcast.json`, `setup_byparr.sh`) **permanecem** apontando para lá:
-  este fork só tem a branch `main`.
+- Remotes: `origin` = este fork (único push); `upstream` = `niwia/ASSella`
+  (só fetch, nunca push).
+- Fonte de sync: **somente a branch `main`** do upstream (linha estável).
+  Não mergear `beta`/`canary` direto: são linhas de dev, dezenas de commits
+  à frente e divergentes; só entram quando o upstream promovê-las à `main`
+  ou a uma tag estável.
+- Procedimento (manual, a cada release/tag estável nova no upstream):
+  1. `git fetch upstream`
+  2. `git merge upstream/main` — merge, nunca rebase nem force-push na
+     `main` publicada.
+  3. Conflito: vale a lógica nova do upstream. Reaplicar por cima apenas
+     embrulho `tr()`, catálogo e ajuste visual mínimo. Depois conferir os
+     pontos que o merge pode reverter para `niwia/...`: botão do GitHub
+     (`bottom_titlebar.py`), updater (`version.py`, `app_update_manager.py`,
+     `self_update.py`), README/badges e `install.sh`.
+  4. `scripts/extract_i18n.py --check pt_BR`: traduzir só o delta (string EN
+     nova/alterada = chave nova no catálogo; nunca editar a chave).
+  5. Testes da seção de commits + suítes das áreas tocadas pelo merge.
+  6. Versão vem do merge (`src/res/version`); release conforme a seção
+     Releases.
+- Assets compartilhados (`docs/`, `voices.json`, `broadcast.json`): chegam
+  pelo merge da `main`. Em runtime as URLs de dados (`voices.json`,
+  `broadcast.json`, `setup_byparr.sh`) continuam apontando para a branch
+  `beta` do upstream, como já está (este fork só tem `main`).
 - O canal de update do app (checagem de versão, download e `.zsync`) aponta
   para **este** fork (`LucianoSkx/ASSella-BR`).
+- Sem sync automático (cron/PR): conflito de tradução exige resolução manual
+  de qualquer forma; automação só geraria PR quebrado. Reavaliar se o
+  upstream passar a lançar com cadência alta.
 
 ## Releases
 
