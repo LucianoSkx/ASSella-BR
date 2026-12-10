@@ -167,9 +167,9 @@ class MainWindowSelfUpdateMixin:
             str(self.settings.value("update_channel", "") or "").strip().lower(),
             app_version,
         )
-        inst_branch = "main" if channel == "stable" else "beta"
-        releases_url = "https://github.com/niwia/ASSella/releases"
-        install_cmd = f"curl -fsSL https://raw.githubusercontent.com/niwia/ASSella/{inst_branch}/install.sh | bash"
+        inst_branch = "main"
+        releases_url = "https://github.com/LucianoSkx/ASSella-BR/releases"
+        install_cmd = f"curl -fsSL https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/{inst_branch}/install.sh | bash"
         body = (
             tr('Failed to download or apply the update.\n\nError: {0}\n\nGitHub Releases:\n{1}\n\nManual installer command:\n{2}').format(error_msg, releases_url, install_cmd)
         )

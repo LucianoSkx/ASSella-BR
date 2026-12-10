@@ -502,7 +502,7 @@ def _fetch_github_release_data(tag: str, channel: Optional[str] = None) -> Dict[
 
     headers = {"User-Agent": "ASSella-Updater", "Accept": "application/vnd.github+json"}
     if not tag or tag == "latest":
-        api_url = "https://api.github.com/repos/niwia/ASSella/releases?per_page=100"
+        api_url = "https://api.github.com/repos/LucianoSkx/ASSella-BR/releases?per_page=100"
         req = urllib.request.Request(api_url, headers=headers)
         with urllib.request.urlopen(req, timeout=15) as resp:
             releases_list = json.loads(resp.read().decode("utf-8"))
@@ -531,7 +531,7 @@ def _fetch_github_release_data(tag: str, channel: Optional[str] = None) -> Dict[
         return eligible[0] if eligible else {}
 
     def _fetch_by_tag(t: str) -> Dict[str, Any]:
-        url = f"https://api.github.com/repos/niwia/ASSella/releases/tags/{t}"
+        url = f"https://api.github.com/repos/LucianoSkx/ASSella-BR/releases/tags/{t}"
         r_req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(r_req, timeout=15) as r_resp:
             return json.loads(r_resp.read().decode("utf-8"))
@@ -877,7 +877,7 @@ class AppUpdateManager(QObject):
                             updater,
                             "-O",
                             "-u",
-                            f"gh-releases-zsync|niwia|ASSella|{target_tag}|{zsync_name}",
+                            f"gh-releases-zsync|LucianoSkx|ASSella-BR|{target_tag}|{zsync_name}",
                             str(target),
                         ]
                         rc, was_cancelled = _run_delta_subprocess(

@@ -548,7 +548,7 @@ def _parse_release_candidates(
 
 
 def _fetch_github_releases(timeout: int) -> List[Dict[str, Any]]:
-    api_url = "https://api.github.com/repos/niwia/ASSella/releases?per_page=100"
+    api_url = "https://api.github.com/repos/LucianoSkx/ASSella-BR/releases?per_page=100"
     req = urllib.request.Request(
         api_url,
         headers={
@@ -674,8 +674,8 @@ def check_for_updates(
     #    Skipped on ARM64 as raw branch versions cannot guarantee ARM64 asset availability.
     if not api_responded and server in ("auto", "github") and get_platform_key() != "linux-aarch64":
         try:
-            branch = channel if channel in ("beta", "canary") else "main"
-            url = f"https://raw.githubusercontent.com/niwia/ASSella/{branch}/src/res/version"
+            branch = "main"
+            url = f"https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/{branch}/src/res/version"
             req = urllib.request.Request(url, headers={"User-Agent": "ASSella-Updater"})
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 remote_raw = response.read().decode("utf-8").strip()
