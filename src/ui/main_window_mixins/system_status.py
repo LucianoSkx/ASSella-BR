@@ -428,7 +428,7 @@ class MainWindowSystemStatusMixin:
                 from core.steamdb_scraper import ByparrManager, cffi_requests, verify_steamdb_status
 
                 has_solver = ByparrManager.is_available() or bool(cffi_requests)
-                ok, provider = verify_steamdb_status(timeout_seconds=5)
+                ok, provider = verify_steamdb_status(timeout_seconds=30)
                 logger.info(tr('[SteamDB Visor] verify_steamdb_status result: {0} ({1})').format(ok, provider))
                 self._main_thread_callable.emit(lambda: self._on_steamdb_status_result(ok, provider, has_solver))
             except Exception as e:
