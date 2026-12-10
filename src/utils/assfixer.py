@@ -1610,6 +1610,18 @@ def repair_and_sync_config(
         if not template_yaml:
             return False, "Could not obtain a valid SLSsteam template.", None
 
+        try:
+            from utils.i18n import current_language
+
+            if current_language() == "pt_BR":  # fork: render config comments from bundled pt template
+                pt_tmpl = get_bundled_or_cached_template() or ""
+                if pt_tmpl and pt_tmpl != template_yaml:
+                    _keys = lambda txt: set(re.findall(r"^([A-Za-z0-9_]+)\s*:", txt, re.M))  # noqa: E731
+                    if _keys(template_yaml) <= _keys(pt_tmpl):
+                        template_yaml = pt_tmpl
+        except Exception:
+            pass
+
         if not key_types:
             key_types = infer_key_types(raw_hpp) if raw_hpp else {}
 
