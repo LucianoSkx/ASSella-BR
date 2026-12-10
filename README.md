@@ -49,4 +49,6 @@ O português brasileiro está completo: interface gráfica, CLI/TUI, Web UI, log
 
 ASSella-BR é um fork de [niwia/ASSella](https://github.com/niwia/ASSella) mantido por [LucianoSkx](https://github.com/LucianoSkx), com tradução pt-BR completa e pequenos ajustes (ex.: botão do GitHub apontando para este repositório). Bugs de tradução: abra uma issue aqui; bugs do ASSella em si: considere reportar também no repo original.
 
+A tradução para português foi produzida com auxílio de inteligência artificial (LLM), com verificação automatizada de placeholders/cobertura e revisão visual das telas. Encontrou um erro de tradução? Abra uma issue.
+
 Licença: GPL-3.0 (ver [`LICENSE`](LICENSE)).

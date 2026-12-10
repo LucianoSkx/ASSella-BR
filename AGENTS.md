@@ -43,6 +43,8 @@ Qualquer mudança fora disso precisa ser explicitamente pedida pelo mantenedor.
 - Strings novas vindas do upstream (sync) devem ser embrulhadas em `tr()` e
   traduzidas seguindo as mesmas regras. NÃO traduzir comentários-fonte de
   arquivos Lua/dados sincronizados do upstream.
+- A tradução pt-BR foi produzida com auxílio de IA (LLM). Manter essa
+  divulgação no README e nas notas de release.
 
 ## Upstream
 
