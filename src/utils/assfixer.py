@@ -1467,13 +1467,13 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
 
     if not config_path.exists():
         logger.warning(tr('Config file not found at {0}').format(config_path))
-        return False, f"Config file not found at {config_path}", [f"File does not exist: {config_path}"]
+        return False, tr("Config file not found at {0}").format(config_path), [tr("File does not exist: {0}").format(config_path)]
 
     try:
         config_text = config_path.read_text(encoding="utf-8")
     except Exception as e:
         logger.error(tr('Failed to read config file {0}: {1}').format(config_path, e))
-        return True, f"Failed to read config: {e}", [str(e)]
+        return True, tr("Failed to read config: {0}").format(e), [str(e)]
 
     raw_hpp = ""
     template_yaml = ""
@@ -1496,7 +1496,7 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
                 template_yaml = local_fallback
                 key_types = infer_key_types(template_yaml)
             else:
-                return True, f"Network check failed: {e}", [f"Could not fetch template from {TEMPLATE_SOURCE_URL}: {e}"]
+                return True, tr("Network check failed: {0}").format(e), [tr("Could not fetch template from {0}: {1}").format(TEMPLATE_SOURCE_URL, e)]
     else:
         # Fallback to local template if offline
         local_fallback = get_bundled_or_cached_template()
@@ -1510,7 +1510,7 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
         old_data = reader.parse(config_text)
     except Exception as parse_err:
         logger.warning(tr('Config YAML parse error: {0}').format(parse_err))
-        return True, "Config has syntax/parse errors", [f"Parse error: {parse_err}"]
+        return True, tr("Config has syntax/parse errors"), [tr("Parse error: {0}").format(parse_err)]
 
     issues = validate_config(config_path, key_types)
     new_keys = set()
@@ -1526,7 +1526,7 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
 
     details = []
     if new_keys:
-        details.append(f"Missing {len(new_keys)} upstream default setting(s): {', '.join(sorted(new_keys))}")
+        details.append(tr("Missing {0} upstream default setting(s): {1}").format(len(new_keys), ', '.join(sorted(new_keys))))
     unreported_removed = [
         k for k in sorted(removed_keys)
         if not any(f"'{k}'" in iss for iss in issues)
@@ -1534,9 +1534,9 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
     if unreported_removed:
         still_mentioned = any(k in template_yaml for k in unreported_removed)
         label = (
-            "No longer in upstream key list"
+            tr("No longer in upstream key list")
             if still_mentioned
-            else "Removed/deprecated upstream setting(s) still present"
+            else tr("Removed/deprecated upstream setting(s) still present")
         )
         details.append(f"{label} ({len(unreported_removed)}): {', '.join(unreported_removed)}")
     if issues:
@@ -1544,19 +1544,19 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
 
     elapsed = time.time() - t0
     if details:
-        summary = f"Issues detected ({len(details)} item{'s' if len(details) != 1 else ''})"
+        summary = tr("Issues detected ({0} items)" if len(details) != 1 else "Issues detected ({0} item)").format(len(details))
         if (new_keys or removed_keys) and not issues:
             if new_keys and removed_keys:
-                summary = f"{len(new_keys)} new, {len(removed_keys)} removed upstream setting(s)"
+                summary = tr("{0} new, {1} removed upstream setting(s)").format(len(new_keys), len(removed_keys))
             elif new_keys:
-                summary = f"{len(new_keys)} new upstream setting{'s' if len(new_keys) != 1 else ''} available"
+                summary = tr("{0} new upstream settings available" if len(new_keys) != 1 else "{0} new upstream setting available").format(len(new_keys))
             else:
-                summary = f"{len(removed_keys)} removed upstream setting{'s' if len(removed_keys) != 1 else ''} detected"
+                summary = tr("{0} removed upstream settings detected" if len(removed_keys) != 1 else "{0} removed upstream setting detected").format(len(removed_keys))
         logger.info(tr('Config check completed in {0:.2f}s: {1} ({2})').format(elapsed, summary, details))
         return True, summary, details
     else:
         logger.info(tr('Config check completed in {0:.2f}s: Config is up to date and healthy.').format(elapsed))
-        return False, "Config is up to date and healthy!", []
+        return False, tr("Config is up to date and healthy!"), []
 
 
 def repair_and_sync_config(
@@ -1582,7 +1582,7 @@ def repair_and_sync_config(
             config_path = DEFAULT_CONFIG_PATH
 
     if not config_path.exists():
-        return False, f"Config file not found at {config_path}", None
+        return False, tr("Config file not found at {0}").format(config_path), None
 
     try:
         raw_hpp = ""
@@ -1608,7 +1608,7 @@ def repair_and_sync_config(
                 template_yaml = get_bundled_or_cached_template() or ""
 
         if not template_yaml:
-            return False, "Could not obtain a valid SLSsteam template.", None
+            return False, tr("Could not obtain a valid SLSsteam template."), None
 
         try:
             from utils.i18n import current_language
@@ -1648,7 +1648,7 @@ def repair_and_sync_config(
         from utils.yaml.core import _atomic_write
 
         if not _atomic_write(config_path, merged):
-            return False, "Repaired config did not validate; the existing file was left untouched.", bak_path
+            return False, tr("Repaired config did not validate; the existing file was left untouched."), bak_path
 
         # Ensure ASSella prerequisites (API: yes, LogLevels: 0x2)
         try:
@@ -1657,17 +1657,17 @@ def repair_and_sync_config(
         except Exception:
             pass
 
-        msg = "Successfully repaired and synchronized config.yaml."
+        msg = tr("Successfully repaired and synchronized config.yaml.")
         if new_keys:
-            msg += f" Added {len(new_keys)} new key(s)."
+            msg += tr(" Added {0} new key(s).").format(len(new_keys))
         if removed_keys:
-            msg += f" Removed {len(removed_keys)} obsolete key(s): {', '.join(sorted(removed_keys))}."
+            msg += tr(" Removed {0} obsolete key(s): {1}.").format(len(removed_keys), ', '.join(sorted(removed_keys)))
         if issues:
-            msg += f" Fixed {len(issues)} issue(s)."
+            msg += tr(" Fixed {0} issue(s).").format(len(issues))
 
         return True, msg, bak_path
     except Exception as e:
-        return False, f"Repair failed: {e}", None
+        return False, tr("Repair failed: {0}").format(e), None
 
 
 def restore_config_backup(config_path: Optional[Path] = None) -> Tuple[bool, str, Optional[Path]]:
