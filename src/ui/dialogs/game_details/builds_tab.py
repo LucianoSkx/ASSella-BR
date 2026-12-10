@@ -162,11 +162,13 @@ def init_builds_tab(dialog) -> None:
 
     def _on_install_byparr_clicked():
         try:
-            from managers.cli_manager import open_cli_terminal
-            open_cli_terminal(
-                tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
-                "echo ''; echo 'Setup finished. Press Enter to close...'; read _")
-            )
+            import os
+
+            from ui.dialogs.settings_tabs.tools_tab import launch_terminal_command
+
+            cmd = ["bash", "-c", tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
+                "echo ''; echo 'Setup finished. Press Enter to close...'; read _")]
+            launch_terminal_command(cmd, os.path.expanduser("~"))
         except Exception as _ex:
             logger.warning(tr('Could not open terminal for byparr setup: {0}').format(_ex))
 

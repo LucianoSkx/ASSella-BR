@@ -703,13 +703,16 @@ def create_morrenus_tab(dialog) -> QWidget:
         if not ByparrManager.find_byparr_dir():
             # Not deployed -> launch setup script
             try:
-                from managers.cli_manager import open_cli_terminal
+                import os
+
+                from ui.dialogs.settings_tabs.tools_tab import launch_terminal_command
+
                 dialog.settings.setValue("byparr_enabled", True)
                 dialog.settings.setValue("disable_steamdb_scraping", False)
-                open_cli_terminal(
-                    tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
-                    "echo ''; echo 'Setup finished. Press Enter to close...'; read _")
-                )
+                cmd = ["bash", "-c", tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
+                    "echo ''; echo 'Setup finished. Press Enter to close...'; read _")]
+                if not launch_terminal_command(cmd, os.path.expanduser("~")):
+                    dialog.settings.setValue("byparr_enabled", False)
             except Exception as _ex:
                 logger.warning(tr('Could not launch local byparr setup: {0}').format(_ex))
         else:
