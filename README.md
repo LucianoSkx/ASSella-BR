@@ -42,10 +42,6 @@ O instalador baixa o AppImage deste fork (com a tradução pt-BR). Para o passo 
 ### Capturas de tela (pt-BR)
 
 <p align="center">
-  <img src="screenshots/principal-ptbr.png" width="900" alt="Tela principal do ASSella-BR em português, sem painel de atividade recente" />
-</p>
-
-<p align="center">
   <img src="screenshots/configuracoes-ptbr.png" width="900" alt="Configurações do ASSella em português, com seletor de idioma" />
 </p>
 
