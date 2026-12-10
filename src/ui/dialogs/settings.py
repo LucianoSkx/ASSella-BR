@@ -4,7 +4,7 @@ import sys
 from typing import Any, Optional, Tuple
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, pyqtSlot, QSize
-from PyQt6.QtGui import QColor, QFont, QMovie, QPainter
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QMovie, QPainter
 from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
@@ -30,6 +30,7 @@ from ui.dialogs.settings_tabs import (
     HealthStatusTile,
 )
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ class SettingsDialog(QDialog):
         if str(self._initial_tab or "").lower() in ("stealth", "downloads:stealth"):
             self._initial_tab = "downloads"
             self._initial_subtab = "stealth"
-        self.setWindowTitle("Settings")
+        self.setWindowTitle(tr("Settings"))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setMinimumWidth(660)
         self.setMinimumHeight(505)
@@ -184,7 +185,7 @@ class SettingsDialog(QDialog):
         self._original_all_games_online = self.settings.value("all_games_online", None)
         self._original_all_games_online_beta = self.settings.value("all_games_online_beta", None)
 
-        logger.debug("Opening SettingsDialog.")
+        logger.debug(tr("Opening SettingsDialog."))
         self._setup_ui()
 
         if self.parent():
@@ -277,7 +278,7 @@ class SettingsDialog(QDialog):
         self.main_layout.setSpacing(0)
 
         from ui.dialog_titlebar import DialogTitleBar
-        self.title_bar = DialogTitleBar(self, title="Settings", can_minimize=False, can_maximize=False, use_power_close=True)
+        self.title_bar = DialogTitleBar(self, title=tr("Settings"), can_minimize=False, can_maximize=False, use_power_close=True)
         self.main_layout.addWidget(self.title_bar)
 
         self._create_nav_layout()
@@ -375,7 +376,7 @@ class SettingsDialog(QDialog):
                     build()
                 except Exception:
                     import logging as _lg
-                    _lg.getLogger(__name__).exception("[Settings] Building page %s failed", self.tabText(index))
+                    _lg.getLogger(__name__).exception(tr("[Settings] Building page %s failed"), self.tabText(index))
                 finally:
                     self._capture = None
                 self._dialog._after_page_built(self.tabText(index))
@@ -497,30 +498,30 @@ class SettingsDialog(QDialog):
 
         # Like every page creator: hand the page to addTab, which puts it in
         # the lazy holder.
-        self.tab_widget.addTab(create_companions_tab(self), "Companions")
+        self.tab_widget.addTab(create_companions_tab(self), tr("Companions"))
 
     def _setup_tabs(self) -> None:
         """Register all settings pages. Each is built the first time it is opened,
         so opening Settings only pays for the page it lands on."""
         add = self.tab_widget.addLazyTab
-        add("ASSella", lambda: tabs.create_assela_tab(self))
-        add("Downloads", lambda: tabs.create_downloads_tab(self))
-        add("Advanced", lambda: tabs.create_advanced_tab(self))
-        add("Integrations", lambda: tabs.create_morrenus_tab(self))
-        add("SLS", lambda: create_sls_tab(self))
-        add("at0-m", lambda: tabs.create_at0m_tab(self))
-        add("Companions", self._build_companions_tab)
-        add("Health", lambda: tabs.create_health_tab(self))
-        add("Tools", lambda: tabs.create_tools_tab(self))
-        add("Theme", lambda: tabs.create_style_tab(self))
+        add(tr('ASSella'), lambda: tabs.create_assela_tab(self))
+        add(tr('Downloads'), lambda: tabs.create_downloads_tab(self))
+        add(tr('Advanced'), lambda: tabs.create_advanced_tab(self))
+        add(tr('Integrations'), lambda: tabs.create_morrenus_tab(self))
+        add(tr('SLS'), lambda: create_sls_tab(self))
+        add(tr('at0-m'), lambda: tabs.create_at0m_tab(self))
+        add(tr('Companions'), self._build_companions_tab)
+        add(tr('Health'), lambda: tabs.create_health_tab(self))
+        add(tr('Tools'), lambda: tabs.create_tools_tab(self))
+        add(tr('Theme'), lambda: tabs.create_style_tab(self))
 
         # Modular Settings tab unlocked via Konami cheat code
         if self.settings.value("konami_settings_unlocked", False, type=bool):
-            add("Testing", lambda: tabs.create_mrc_settings_tab(self))
+            add(tr('Testing'), lambda: tabs.create_mrc_settings_tab(self))
 
         # LuaTools Settings tab unlocked via search secret keyword
         if self.settings.value("luatools_unlocked", False, type=bool):
-            add("LuaTools", lambda: self.tab_widget.addTab(tabs.create_luatools_tab(self), "LuaTools"))
+            add(tr('LuaTools'), lambda: self.tab_widget.addTab(tabs.create_luatools_tab(self), tr("LuaTools")))
 
         # Tab changed listener
         self.tab_widget.currentChanged.connect(self._on_tab_changed)
@@ -530,7 +531,7 @@ class SettingsDialog(QDialog):
         try:
             self._update_achievements_button_state()
         except Exception as _silent_err:
-            logger.debug("[settings] _after_page_built: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[settings] _after_page_built: ignored %s"), _silent_err, exc_info=False)
         if self.experimental_acf_independent_checkbox is None or getattr(self, "_acf_gate_done", False):
             return
         self._acf_gate_done = True
@@ -549,20 +550,20 @@ class SettingsDialog(QDialog):
                 if is_arm64():
                     self.experimental_acf_independent_checkbox.setChecked(False)
                     self.experimental_acf_independent_checkbox.setEnabled(False)
-                    self.experimental_acf_independent_checkbox.setToolTip("Disabled: SLSsteam is unavailable on ARM64 architecture.")
+                    self.experimental_acf_independent_checkbox.setToolTip(tr("Disabled: SLSsteam is unavailable on ARM64 architecture."))
                 elif not sls_detected:
                     self.experimental_acf_independent_checkbox.setChecked(False)
                     self.experimental_acf_independent_checkbox.setEnabled(False)
-                    tooltip_msg = "Disabled: SLSsteam config.yaml or SLSsteam installation not detected."
+                    tooltip_msg = tr("Disabled: SLSsteam config.yaml or SLSsteam installation not detected.")
                     if not config_path.exists():
-                        tooltip_msg = "Disabled: SLSsteam config.yaml not found."
+                        tooltip_msg = tr("Disabled: SLSsteam config.yaml not found.")
                     elif not sls_paths.get("detected", False):
-                        tooltip_msg = "Disabled: SLSsteam installation not detected."
+                        tooltip_msg = tr("Disabled: SLSsteam installation not detected.")
                     self.experimental_acf_independent_checkbox.setToolTip(tooltip_msg)
                 else:
                     self.experimental_acf_independent_checkbox.setEnabled(True)
         except Exception as e:
-            logger.warning(f"Error checking SLS requirements: {e}")
+            logger.warning(tr('Error checking SLS requirements: {0}').format(e))
 
         # Apply initial state
         try:
@@ -570,7 +571,7 @@ class SettingsDialog(QDialog):
                     and self.experimental_acf_independent_checkbox.isChecked()):
                 self._on_experimental_acf_toggled(True)
         except Exception as _silent_err:
-            logger.debug("[settings] _after_page_built: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[settings] _after_page_built: ignored %s"), _silent_err, exc_info=False)
 
     def update_plugins_tab_visibility(self) -> None:
         """Retained for backward compatibility; plugins are now inside at0-m."""
@@ -615,6 +616,12 @@ class SettingsDialog(QDialog):
         count = len(visible_items)
         base_h = max(42, total_height // count)
         remainder = total_height - (base_h * count) if base_h * count < total_height else 0
+
+        fm = QFontMetrics(self._nav_font)
+        needed = max((fm.horizontalAdvance(item.text()) for item in visible_items), default=0)
+        target_w = max(130, needed + 54)  # padding 18 + margins 12 + letter-spacing/safety 24
+        if target_w != self._nav_list.width():
+            self._nav_list.setFixedWidth(target_w)
 
         w = self._nav_list.width()
         for i, item in enumerate(visible_items):
@@ -803,18 +810,17 @@ class SettingsDialog(QDialog):
                     w.requestInterruption()
             except RuntimeError as _silent_err:
                 # Already torn down; nothing to wait for.
-                logger.debug("[settings] _stop_background_workers: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _stop_background_workers: ignored %s"), _silent_err, exc_info=False)
 
         for w in workers:
             try:
                 if w.isRunning() and not w.wait(timeout_ms):
                     logger.warning(
-                        "[Settings] Background worker still running after %dms; "
-                        "detaching it so Qt does not abort on teardown.",
+                        tr('[Settings] Background worker still running after %dms; detaching it so Qt does not abort on teardown.'),
                         timeout_ms,
                     )
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _stop_background_workers: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _stop_background_workers: ignored %s"), _silent_err, exc_info=False)
 
     def _save_all_settings(self) -> None:
         """Save all dialog settings to QSettings and disk."""
@@ -826,14 +832,14 @@ class SettingsDialog(QDialog):
             self._save_vapor_settings()
             self._save_style_settings()
             self.settings.sync()
-            logger.info("All settings saved on close.")
+            logger.info(tr("All settings saved on close."))
         except Exception as e:
             import traceback
-            logger.error(f"Error saving settings: {e}\n{traceback.format_exc()}")
+            logger.error(tr('Error saving settings: {0}\n{1}').format(e, traceback.format_exc()))
             ThemedMessageBox.critical(
                 self,
-                "Error Saving Settings",
-                f"An error occurred while saving settings:\n{e}\n\nSee log file for details."
+                tr("Error Saving Settings"),
+                tr('An error occurred while saving settings:\n{0}\n\nSee log file for details.').format(e,)
             )
 
     # Settings has no Save / Cancel buttons: every way of closing it (the
@@ -918,9 +924,9 @@ class SettingsDialog(QDialog):
                     self._session_steam_password = new_pass
                     self.settings.setValue("steam_password", encrypt_string(new_pass))
                     self.settings.setValue("steam_password_session_only", encrypt_string(new_pass))
-                    logger.info("[Settings] Saved encrypted Steam password locally.")
+                    logger.info(tr("[Settings] Saved encrypted Steam password locally."))
                 except Exception as e:
-                    logger.warning(f"Could not encrypt Steam password: {e}")
+                    logger.warning(tr('Could not encrypt Steam password: {0}').format(e))
             elif new_pass == "":
                 # User deliberately cleared the password field
                 self.settings.remove("steam_password")
@@ -928,7 +934,7 @@ class SettingsDialog(QDialog):
         if hasattr(self, "log_level_combo") and self.log_level_combo is not None:
             self.settings.setValue("log_filter_level", self.log_level_combo.currentText())
         if hasattr(self, "log_category_combo") and self.log_category_combo is not None:
-            self.settings.setValue("log_filter_category", self.log_category_combo.currentText())
+            self.settings.setValue("log_filter_category", self.log_category_combo.currentData() or self.log_category_combo.currentText())
         if hasattr(self, "ignore_online_fixes_checkbox") and self.ignore_online_fixes_checkbox is not None:
             self.settings.setValue(
                 "luatools_ignore_online_fixes",
@@ -939,7 +945,7 @@ class SettingsDialog(QDialog):
             from utils.logger import update_log_filters
             update_log_filters()
         except Exception as _silent_err:
-            logger.debug("[settings] _save_general_settings: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[settings] _save_general_settings: ignored %s"), _silent_err, exc_info=False)
 
     def _save_download_settings(self) -> None:
         if self.sls_mode_checkbox is not None:
@@ -1079,7 +1085,7 @@ class SettingsDialog(QDialog):
                         else:
                             clean_fakeappid_db(config_path)
                     except Exception as ex:
-                        logger.error(f"Failed to apply Fake AppID database integration changes: {ex}")
+                        logger.error(tr('Failed to apply Fake AppID database integration changes: {0}').format(ex))
 
         # EOSProxy by default toggle
         if hasattr(self, "enable_eosproxy_default_checkbox") and self.enable_eosproxy_default_checkbox is not None:
@@ -1143,7 +1149,7 @@ class SettingsDialog(QDialog):
             try:
                 val = max(1, min(30, int(self.max_downloads_slider.value())))
             except (ValueError, TypeError) as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         self.settings.setValue("max_downloads", val)
         if hasattr(self, "auto_tune_checkbox") and self.auto_tune_checkbox is not None:
             self.settings.setValue(
@@ -1158,32 +1164,32 @@ class SettingsDialog(QDialog):
                     is_hidden = not btn.isChecked()
                     self.settings.setValue(skey, is_hidden)
                 except Exception as e:
-                    logger.warning(f"Error saving depot toggle {skey}: {e}")
+                    logger.warning(tr('Error saving depot toggle {0}: {1}').format(skey, e))
         if hasattr(self, "hide_macos_depots_checkbox") and self.hide_macos_depots_checkbox is not None:
             try:
                 self.settings.setValue("hide_macos_depots", self.hide_macos_depots_checkbox.isChecked())
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         if hasattr(self, "hide_android_depots_checkbox") and self.hide_android_depots_checkbox is not None:
             try:
                 self.settings.setValue("hide_android_depots", self.hide_android_depots_checkbox.isChecked())
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         if hasattr(self, "show_hidden_depots_selector_checkbox") and self.show_hidden_depots_selector_checkbox is not None:
             try:
                 self.settings.setValue("show_hidden_depots_in_selector", self.show_hidden_depots_selector_checkbox.isChecked())
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         if getattr(self, "new_depot_selector_checkbox", None) is not None:
             try:
                 self.settings.setValue("use_new_depot_selector", self.new_depot_selector_checkbox.isChecked())
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         if getattr(self, "ignore_steam_demos_checkbox", None) is not None:
             try:
                 self.settings.setValue("ignore_steam_demos", self.ignore_steam_demos_checkbox.isChecked())
             except RuntimeError as _silent_err:
-                logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
         if hasattr(self, "isp_gateway_combo") and self.isp_gateway_combo is not None:
             mode = self.isp_gateway_combo.currentData() or "auto"
             self.settings.setValue("isp_bypass_mode", mode)
@@ -1193,7 +1199,7 @@ class SettingsDialog(QDialog):
                     from utils.isp_bypass import TorManager
                     TorManager.stop_tor()
                 except Exception as _silent_err:
-                    logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
 
         if hasattr(self, "experimental_acf_independent_checkbox") and self.experimental_acf_independent_checkbox is not None:
             is_enabled = self.experimental_acf_independent_checkbox.isChecked()
@@ -1204,7 +1210,7 @@ class SettingsDialog(QDialog):
                     from utils.yaml_config_manager import ensure_slssteam_prerequisites
                     ensure_slssteam_prerequisites()
                 except Exception as _silent_err:
-                    logger.debug("[settings] _save_download_settings: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[settings] _save_download_settings: ignored %s"), _silent_err, exc_info=False)
 
     def _save_vapor_settings(self) -> None:
         """Save all at0-m / Vapor settings."""
@@ -1222,7 +1228,7 @@ class SettingsDialog(QDialog):
                 cfg = get_user_config_path()
                 update_yaml_boolean_value(cfg, "Plugins", val)
             except Exception as e:
-                logger.debug(f"Error syncing SLS Plugins setting: {e}")
+                logger.debug(tr('Error syncing SLS Plugins setting: {0}').format(e))
 
         du_cb = getattr(self, "at0m_disable_updates_checkbox", None) or getattr(self, "vapor_disable_updates_checkbox", None)
         if du_cb is not None:
@@ -1237,7 +1243,7 @@ class SettingsDialog(QDialog):
                 cfg = get_user_config_path()
                 update_yaml_boolean_value(cfg, "DisableUpdates", val)
             except Exception as e:
-                logger.warning(f"Error syncing SLS DisableUpdates setting: {e}")
+                logger.warning(tr('Error syncing SLS DisableUpdates setting: {0}').format(e))
 
         act_combo = getattr(self, "at0m_download_action_combo", None) or getattr(self, "vapor_download_action_combo", None)
         if act_combo is not None:

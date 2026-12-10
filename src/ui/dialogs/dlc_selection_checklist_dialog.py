@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialog_titlebar import DialogTitleBar
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class HighDlcPromptDialog(QDialog):
         self.accent_color = accent_color
         self._choice = "cancel"
 
-        self.setWindowTitle("High DLC Count Detected")
+        self.setWindowTitle(tr("High DLC Count Detected"))
         self.setFixedWidth(500)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -90,7 +91,7 @@ class HighDlcPromptDialog(QDialog):
         # Title bar
         self.title_bar = DialogTitleBar(
             self,
-            title="High DLC Count Detected",
+            title=tr("High DLC Count Detected"),
             can_minimize=False,
             can_maximize=False,
             use_power_close=True,
@@ -104,17 +105,17 @@ class HighDlcPromptDialog(QDialog):
         c_lay.addLayout(body)
 
         title_lbl = QLabel(
-            f"<b>{self.game_name}</b> has <span style='color: #EAB308; font-weight: bold;'>{self.dlc_count}</span> depot-less DLCs."
+            tr("<b>{0}</b> has <span style='color: #EAB308; font-weight: bold;'>{1}</span> depot-less DLCs.").format(self.game_name, self.dlc_count)
         )
         title_lbl.setStyleSheet("font-size: 11pt; color: #FFFFFF;")
         title_lbl.setWordWrap(True)
         body.addWidget(title_lbl)
 
         desc_lbl = QLabel(
-            "Steam has a client limit that causes issues when more than 63 DLCs are added to "
+            tr("Steam has a client limit that causes issues when more than 63 DLCs are added to "
             "<b>AdditionalApps</b>.<br><br>"
             "To bypass this limitation, you can write all DLCs to <b>DlcData</b> in SLSsteam config, "
-            "or manually select which DLCs to unlock from a checklist."
+            "or manually select which DLCs to unlock from a checklist.")
         )
         desc_lbl.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.75); line-height: 140%;")
         desc_lbl.setWordWrap(True)
@@ -143,9 +144,9 @@ class HighDlcPromptDialog(QDialog):
         d_lay = QVBoxLayout(self.dlc_data_btn)
         d_lay.setContentsMargins(6, 4, 6, 4)
         d_lay.setSpacing(2)
-        d_title = QLabel(f"Add All to DlcData ({self.dlc_count} DLCs)")
+        d_title = QLabel(tr('Add All to DlcData ({0} DLCs)').format(self.dlc_count,))
         d_title.setStyleSheet("font-weight: bold; font-size: 9.5pt; color: #FFFFFF;")
-        d_sub = QLabel("Recommended: Bypasses Steam's 64 DLC limit by writing to DlcData")
+        d_sub = QLabel(tr("Recommended: Bypasses Steam's 64 DLC limit by writing to DlcData"))
         d_sub.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.70);")
         d_lay.addWidget(d_title)
         d_lay.addWidget(d_sub)
@@ -171,9 +172,9 @@ class HighDlcPromptDialog(QDialog):
         m_lay = QVBoxLayout(self.manual_btn)
         m_lay.setContentsMargins(6, 4, 6, 4)
         m_lay.setSpacing(2)
-        m_title = QLabel("Manual Selection...")
+        m_title = QLabel(tr("Manual Selection..."))
         m_title.setStyleSheet("font-weight: bold; font-size: 9.5pt; color: #FFFFFF;")
-        m_sub = QLabel("Select individual DLCs to unlock from a checklist")
+        m_sub = QLabel(tr("Select individual DLCs to unlock from a checklist"))
         m_sub.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.70);")
         m_lay.addWidget(m_title)
         m_lay.addWidget(m_sub)
@@ -185,7 +186,7 @@ class HighDlcPromptDialog(QDialog):
         # Cancel button
         cancel_row = QHBoxLayout()
         cancel_row.addStretch(1)
-        cancel_btn = QPushButton("Cancel")
+        cancel_btn = QPushButton(tr("Cancel"))
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         cancel_btn.setStyleSheet("""
             QPushButton {
@@ -246,7 +247,7 @@ class DlcSelectionChecklistDialog(QDialog):
         self.accent_color = accent_color
         self._items_data: List[Dict[str, str]] = []
 
-        self.setWindowTitle(f"Select DLCs — {self.game_name}")
+        self.setWindowTitle(tr('Select DLCs — {0}').format(self.game_name,))
         self.setMinimumSize(560, 520)
         self.resize(600, 580)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
@@ -314,7 +315,7 @@ class DlcSelectionChecklistDialog(QDialog):
         # Title bar
         self.title_bar = DialogTitleBar(
             self,
-            title=f"Select DLCs — {self.game_name}",
+            title=tr('Select DLCs — {0}').format(self.game_name,),
             can_minimize=False,
             can_maximize=True,
             use_power_close=True,
@@ -327,13 +328,13 @@ class DlcSelectionChecklistDialog(QDialog):
         c_lay.addLayout(body, stretch=1)
 
         # Subtitle
-        sub_lbl = QLabel(f"Choose DLC entitlements to unlock for <b>{self.game_name}</b> ({self.app_id}):")
+        sub_lbl = QLabel(tr('Choose DLC entitlements to unlock for <b>{0}</b> ({1}):').format(self.game_name, self.app_id))
         sub_lbl.setStyleSheet("font-size: 9pt; color: rgba(255, 255, 255, 0.85);")
         body.addWidget(sub_lbl)
 
         # Search bar
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search DLCs by name or AppID...")
+        self.search_input.setPlaceholderText(tr("Search DLCs by name or AppID..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self._on_search_text_changed)
         body.addWidget(self.search_input)
@@ -342,7 +343,7 @@ class DlcSelectionChecklistDialog(QDialog):
         ctrl_row = QHBoxLayout()
         ctrl_row.setSpacing(8)
 
-        self.sel_all_btn = QPushButton("Select All")
+        self.sel_all_btn = QPushButton(tr("Select All"))
         self.sel_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.sel_all_btn.setStyleSheet("""
             QPushButton {
@@ -360,7 +361,7 @@ class DlcSelectionChecklistDialog(QDialog):
         self.sel_all_btn.clicked.connect(lambda: self._set_all_visible_checked(True))
         ctrl_row.addWidget(self.sel_all_btn)
 
-        self.desel_all_btn = QPushButton("Deselect All")
+        self.desel_all_btn = QPushButton(tr("Deselect All"))
         self.desel_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.desel_all_btn.setStyleSheet("""
             QPushButton {
@@ -380,14 +381,14 @@ class DlcSelectionChecklistDialog(QDialog):
 
         ctrl_row.addStretch(1)
 
-        self.count_lbl = QLabel("Selected: 0 / 0 DLCs")
+        self.count_lbl = QLabel(tr("Selected: 0 / 0 DLCs"))
         self.count_lbl.setStyleSheet("font-size: 8.5pt; color: #FFFFFF; font-weight: bold;")
         ctrl_row.addWidget(self.count_lbl)
 
         body.addLayout(ctrl_row)
 
         # Mode Badge Indicator
-        self.badge_lbl = QLabel("Standard Mode")
+        self.badge_lbl = QLabel(tr("Standard Mode"))
         self.badge_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.badge_lbl.setStyleSheet("""
             padding: 4px 10px;
@@ -411,7 +412,7 @@ class DlcSelectionChecklistDialog(QDialog):
         btn_row.setSpacing(10)
         btn_row.addStretch(1)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setStyleSheet("""
             QPushButton {
@@ -430,7 +431,7 @@ class DlcSelectionChecklistDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(self.cancel_btn)
 
-        self.apply_btn = QPushButton("Apply Selection")
+        self.apply_btn = QPushButton(tr("Apply Selection"))
         self.apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.apply_btn.setStyleSheet(f"""
             QPushButton {{
@@ -513,10 +514,10 @@ class DlcSelectionChecklistDialog(QDialog):
             if item.checkState() == Qt.CheckState.Checked:
                 checked_count += 1
 
-        self.count_lbl.setText(f"Selected: {checked_count} / {total} DLCs")
+        self.count_lbl.setText(tr('Selected: {0} / {1} DLCs').format(checked_count, total))
 
         if checked_count == 0:
-            self.badge_lbl.setText("No DLCs Selected")
+            self.badge_lbl.setText(tr("No DLCs Selected"))
             self.badge_lbl.setStyleSheet("""
                 padding: 4px 10px;
                 border-radius: 4px;
@@ -527,7 +528,7 @@ class DlcSelectionChecklistDialog(QDialog):
                 color: rgba(255, 255, 255, 0.50);
             """)
         elif checked_count <= 63:
-            self.badge_lbl.setText(f"Standard Mode ({checked_count} DLCs) → AdditionalApps in config.yaml")
+            self.badge_lbl.setText(tr('Standard Mode ({0} DLCs) → AdditionalApps in config.yaml').format(checked_count,))
             self.badge_lbl.setStyleSheet("""
                 padding: 4px 10px;
                 border-radius: 4px;
@@ -538,7 +539,7 @@ class DlcSelectionChecklistDialog(QDialog):
                 color: #10B981;
             """)
         else:
-            self.badge_lbl.setText(f"High-DLC Mode ({checked_count} DLCs) → DlcData in config.yaml (Bypasses Limit)")
+            self.badge_lbl.setText(tr('High-DLC Mode ({0} DLCs) → DlcData in config.yaml (Bypasses Limit)').format(checked_count,))
             self.badge_lbl.setStyleSheet("""
                 padding: 4px 10px;
                 border-radius: 4px;

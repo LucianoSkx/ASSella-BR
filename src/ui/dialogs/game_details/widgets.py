@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 from ui.widgets.modern_dropdown import ModernComboBox
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,7 @@ class MaterialTile(QPushButton):
                 from utils.settings import get_settings
                 surface = get_settings().value("background_color", "#111318")
             except Exception as e:
-                logger.debug(f"Could not read the background colour setting: {e}")
+                logger.debug(tr('Could not read the background colour setting: {0}').format(e))
                 surface = "#111318"
         return get_raised_surface_tokens(surface)
 
@@ -177,7 +178,7 @@ class MaterialTile(QPushButton):
         self.sub_lbl.setStyleSheet(f"font-size: 7.5pt; font-style: italic; color: {tokens['ink_subtle']}; background: transparent;")
         self.setCursor(Qt.CursorShape.ArrowCursor)
 
-    def update_state(self, checked, accent_color, active_sub="Active", inactive_sub="Inactive", custom_color=None):
+    def update_state(self, checked, accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'), custom_color=None):
         from utils.color_utils import get_best_foreground_color
         bg_color = custom_color if custom_color else accent_color
         text_color = get_best_foreground_color(bg_color, dark_color="#121214", light_color="#FFFFFF")
@@ -290,7 +291,7 @@ class SwitchTile(MaterialTile):
     def sizeHint(self):
         return QSize(self.title_lbl.sizeHint().width() + 70, 34)
 
-    def update_state(self, checked, accent_color, active_sub="Active", inactive_sub="Inactive", custom_color=None):
+    def update_state(self, checked, accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'), custom_color=None):
         tokens = self._surface_tokens()
         self._is_active = checked
         self._current_text_color = tokens["ink"]

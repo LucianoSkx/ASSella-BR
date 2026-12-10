@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import zipfile
 import re
 import os
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 class ProcessZipTask:
     @staticmethod
     def _parse_lua(content, game_data):
-        logger.debug("Starting LUA content parsing...")
+        logger.debug(tr("Starting LUA content parsing..."))
         game_data.setdefault("manifest_sizes", {})
 
         try:
@@ -77,7 +78,7 @@ class ProcessZipTask:
                     game_data["app_key"] = main_app_key
                 else:
                     logger.warning(
-                        f"Ignoring placeholder AppKey for {game_data.get('appid')}: {main_app_key!r}"
+                        tr('Ignoring placeholder AppKey for {0}: {1r}').format(game_data.get('appid'), main_app_key)
                     )
             for match in all_app_matches:
                 args_str = match.group(1).strip()
@@ -85,7 +86,7 @@ class ProcessZipTask:
                 app_id = coerce_depot_id(args[0])
                 if app_id is None:
                     logger.warning(
-                        f"[ProcessZipTask] Skipping addappid with invalid identifier: {args[0]!r}"
+                        tr('[ProcessZipTask] Skipping addappid with invalid identifier: {0r}').format(args[0])
                     )
                     continue
 
@@ -99,7 +100,7 @@ class ProcessZipTask:
                         # Sentinel (e.g. "MISSING_KEY"), not a usable key. Record it
                         # separately: it is a *depot* we cannot serve, not a DLC.
                         logger.warning(
-                            f"Ignoring placeholder decryption key for depot {app_id}: {depot_key!r}"
+                            tr('Ignoring placeholder decryption key for depot {0}: {1r}').format(app_id, depot_key)
                         )
                         game_data.setdefault("disabled_depots", {})[app_id] = desc
                     else:
@@ -121,7 +122,7 @@ class ProcessZipTask:
                     continue
                 game_data["manifest_sizes"][depot_id] = size_bytes
                 logger.debug(
-                    f"Found LUA manifest size for Depot {depot_id}: {size_bytes} bytes"
+                    tr('Found LUA manifest size for Depot {0}: {1} bytes').format(depot_id, size_bytes)
                 )
 
             # Parse manifest GIDs from LUA file (for branch/LUA-only matching)
@@ -138,23 +139,22 @@ class ProcessZipTask:
                 gid = coerce_manifest_gid(match.group(2))
                 if depot_id is None or gid is None:
                     logger.warning(
-                        f"[ProcessZipTask] Skipping invalid setManifestid: "
-                        f"depot={match.group(1)!r} gid={match.group(2)!r}"
+                        tr('[ProcessZipTask] Skipping invalid setManifestid: depot={0r} gid={1r}').format(match.group(1), match.group(2))
                     )
                     continue
                 game_data["manifests"][depot_id] = gid
                 logger.debug(
-                    f"Found LUA manifest GID for Depot {depot_id}: {gid}"
+                    tr('Found LUA manifest GID for Depot {0}: {1}').format(depot_id, gid)
                 )
 
         except Exception as e:
-            logger.error(f"Critical error during LUA parsing: {e}", exc_info=True)
+            logger.error(tr('Critical error during LUA parsing: {0}').format(e), exc_info=True)
             raise
 
     @staticmethod
     def _extract_app_token(lua_content: str, app_id: str) -> str | None:
         if not app_id:
-            logger.debug("No app_id provided, skipping token extraction")
+            logger.debug(tr("No app_id provided, skipping token extraction"))
             return None
 
         try:
@@ -163,11 +163,11 @@ class ProcessZipTask:
             token_value = extract_token(lua_content, app_id)
 
             if not token_value:
-                logger.debug(f"No addtoken pattern found for AppID {app_id}")
+                logger.debug(tr('No addtoken pattern found for AppID {0}').format(app_id))
                 return None
 
             app_token = token_value
-            logger.info(f"Found token for AppID {app_id}: {app_token[:10]}...")
+            logger.info(tr('Found token for AppID {0}: {1}...').format(app_id, app_token[:10]))
 
             if is_slssteam_mode_enabled():
                 if sys.platform == "win32":
@@ -176,7 +176,7 @@ class ProcessZipTask:
 
                     if not appinfo_path:
                         logger.warning(
-                            "Could not find Steam appinfo.vdf, skipping token addition"
+                            tr('Could not find Steam appinfo.vdf, skipping token addition')
                         )
                         return app_token
 
@@ -184,7 +184,7 @@ class ProcessZipTask:
 
                     if success:
                         logger.info(
-                            f"Successfully added token for AppID {app_id} to Steam appinfo.vdf"
+                            tr('Successfully added token for AppID {0} to Steam appinfo.vdf').format(app_id)
                         )
 
                     return app_token
@@ -193,25 +193,25 @@ class ProcessZipTask:
                     config_path = get_user_config_path()
 
                     if not config_path.exists():
-                        logger.warning(f"SLSsteam config not found at {config_path}")
+                        logger.warning(tr('SLSsteam config not found at {0}').format(config_path))
                         return app_token
 
                     success = add_app_token(config_path, app_id, app_token)
 
                     if success:
                         logger.info(
-                            f"Successfully added token for AppID {app_id} to SLSsteam config"
+                            tr('Successfully added token for AppID {0} to SLSsteam config').format(app_id)
                         )
 
                     return app_token
             return app_token
 
         except Exception as e:
-            logger.error(f"Failed to extract/configure app token: {e}", exc_info=True)
+            logger.error(tr('Failed to extract/configure app token: {0}').format(e), exc_info=True)
             return None
 
     def run(self, zip_path, metadata=None):
-        logger.info(f"Starting zip processing task for: {zip_path}")
+        logger.info(tr('Starting zip processing task for: {0}').format(zip_path))
         metadata = metadata or {}
 
         # Imported lazily (not at module import) to keep startup light.
@@ -221,10 +221,10 @@ class ProcessZipTask:
         try:
             known_depot_descriptions = parse_depots_ini()
             logger.info(
-                f"Successfully loaded {len(known_depot_descriptions)} depot descriptions from .ini."
+                tr('Successfully loaded {0} depot descriptions from .ini.').format(len(known_depot_descriptions))
             )
         except Exception as e:
-            logger.error(f"Failed to load depots.ini: {e}", exc_info=True)
+            logger.error(tr('Failed to load depots.ini: {0}').format(e), exc_info=True)
             known_depot_descriptions = {}
 
         game_data = {}
@@ -232,7 +232,7 @@ class ProcessZipTask:
         b_match = re.search(r"_branch_([a-zA-Z0-9_-]+)\.zip$", fn)
         if b_match:
             game_data["branch"] = b_match.group(1)
-            logger.info(f"[ProcessZipTask] Extracted branch '{game_data['branch']}' from zip filename {fn}")
+            logger.info(tr("[ProcessZipTask] Extracted branch '{0}' from zip filename {1}").format(game_data['branch'], fn))
         try:
             with zipfile.ZipFile(zip_path, "r") as zip_ref:
                 lua_files = [f for f in zip_ref.namelist() if f.endswith(".lua")]
@@ -249,7 +249,7 @@ class ProcessZipTask:
                         import datetime, time
                         lua_timestamp = int(time.mktime(datetime.datetime(*dt).timetuple()))
                     except Exception as e:
-                        logger.debug(f"[ProcessZipTask] could not read the LUA timestamp from the zip: {e}")
+                        logger.debug(tr('[ProcessZipTask] could not read the LUA timestamp from the zip: {0}').format(e))
                     from utils.steam_manifest import tolerant_read_zip_member
                     lua_content = tolerant_read_zip_member(zip_ref, lua_files[0], zip_path=zip_path).decode("utf-8", errors="ignore")
                     if lua_content:
@@ -279,7 +279,7 @@ class ProcessZipTask:
                                             try:
                                                 extra_db_keys = DepotKeyManager.get_instance().get_depot_keys(_extracted_appid)
                                             except Exception as e:
-                                                logger.debug(f"[ProcessZipTask] could not read extra keys for {_extracted_appid}: {e}")
+                                                logger.debug(tr('[ProcessZipTask] could not read extra keys for {0}: {1}').format(_extracted_appid, e))
                                         merged_lua = smart_merge_lua(lua_content, cached_lua_text, extra_depot_keys=extra_db_keys)
                                         if merged_lua and merged_lua != lua_content:
                                             lua_content = merged_lua
@@ -288,17 +288,17 @@ class ProcessZipTask:
                                             token = ProcessZipTask._extract_app_token(lua_content, game_data.get("appid"))
                                             if token:
                                                 game_data["app_token"] = token
-                                            logger.info(f"[ProcessZipTask] Smart merged imported LUA with cached LUA for AppID {_extracted_appid}")
+                                            logger.info(tr('[ProcessZipTask] Smart merged imported LUA with cached LUA for AppID {0}').format(_extracted_appid))
                                     except Exception as _merge_err:
-                                        logger.warning(f"[ProcessZipTask] Smart LUA merge encountered error: {_merge_err}")
+                                        logger.warning(tr('[ProcessZipTask] Smart LUA merge encountered error: {0}').format(_merge_err))
 
                                 if not demo_mode:
                                     lua_save_file.write_text(lua_content, encoding="utf-8")
-                                    logger.info(f"[ProcessZipTask] Archived LUA file to {lua_save_file.name}")
+                                    logger.info(tr('[ProcessZipTask] Archived LUA file to {0}').format(lua_save_file.name))
                                 else:
-                                    logger.info("[ProcessZipTask] Demo mode active: skipping writing LUA file to disk.")
+                                    logger.info(tr("[ProcessZipTask] Demo mode active: skipping writing LUA file to disk."))
                         except Exception as _lua_arch_err:
-                            logger.debug(f"Failed to archive LUA backup: {_lua_arch_err}")
+                            logger.debug(tr('Failed to archive LUA backup: {0}').format(_lua_arch_err))
 
                 manifest_files = {}
                 for f in zip_ref.namelist():
@@ -309,7 +309,7 @@ class ProcessZipTask:
                             from utils.manifest_resolver import sanitize_manifest_bytes
                             mf_data = sanitize_manifest_bytes(mf_data)
                         except Exception as e:
-                            logger.warning(f"[ProcessZipTask] manifest {os.path.basename(f)} could not be sanitised: {e}")
+                            logger.warning(tr('[ProcessZipTask] manifest {0} could not be sanitised: {1}').format(os.path.basename(f), e))
                         manifest_files[os.path.basename(f)] = mf_data
 
                 for depot_id_manifest in manifest_files:
@@ -322,8 +322,7 @@ class ProcessZipTask:
                     gid_ok = coerce_manifest_gid(parts[1])
                     if did_ok is None or gid_ok is None:
                         logger.warning(
-                            f"[ProcessZipTask] Ignoring manifest with invalid filename: "
-                            f"{depot_id_manifest!r}"
+                            tr('[ProcessZipTask] Ignoring manifest with invalid filename: {0r}').format(depot_id_manifest)
                         )
                         continue
                     game_data.setdefault("manifests", {})[did_ok] = gid_ok
@@ -345,22 +344,19 @@ class ProcessZipTask:
                         if _keys_to_save:
                             _dkm.save_depot_keys(_appid_for_cache, _keys_to_save, timestamp=lua_timestamp)
                             logger.info(
-                                f"[DepotKeyCache] Persisted {len(_keys_to_save)} depot key(s) "
-                                f"for AppID {_appid_for_cache} to depot_keys.db"
+                                tr('[DepotKeyCache] Persisted {0} depot key(s) for AppID {1} to depot_keys.db').format(len(_keys_to_save), _appid_for_cache)
                             )
                         if token:
                             _dkm.save_app_token(_appid_for_cache, token, timestamp=lua_timestamp)
                             logger.info(
-                                f"[DepotKeyCache] Persisted AppToken for AppID {_appid_for_cache} "
-                                f"to depot_keys.db"
+                                tr('[DepotKeyCache] Persisted AppToken for AppID {0} to depot_keys.db').format(_appid_for_cache)
                             )
                     except Exception as _dkm_err:
                         logger.warning(
-                            f"[DepotKeyCache] Failed to persist keys for AppID "
-                            f"{_appid_for_cache}: {_dkm_err}"
+                            tr('[DepotKeyCache] Failed to persist keys for AppID {0}: {1}').format(_appid_for_cache, _dkm_err)
                         )
                 elif demo_mode:
-                    logger.info("[ProcessZipTask] Demo mode active: skipped persisting depot keys to depot_keys.db")
+                    logger.info(tr("[ProcessZipTask] Demo mode active: skipped persisting depot keys to depot_keys.db"))
 
                 # Also discover standalone manifests on disk belonging to this app's depots
                 from pathlib import Path
@@ -369,7 +365,7 @@ class ProcessZipTask:
                     try:
                         known_app_depots.update(DepotKeyManager().get_depot_keys(_appid_for_cache).keys())
                     except Exception as e:
-                        logger.debug(f"[ProcessZipTask] could not read cached depot keys for {_appid_for_cache}: {e}")
+                        logger.debug(tr('[ProcessZipTask] could not read cached depot keys for {0}: {1}').format(_appid_for_cache, e))
 
                 standalone_dirs = [
                     Path(tempfile.gettempdir()) / "mistwalker_manifests",
@@ -391,10 +387,10 @@ class ProcessZipTask:
                                                 from utils.manifest_resolver import sanitize_manifest_bytes
                                                 raw_bytes = sanitize_manifest_bytes(raw_bytes)
                                             except Exception as e:
-                                                logger.warning(f"[ProcessZipTask] manifest {mf_file.name} could not be sanitised: {e}")
+                                                logger.warning(tr('[ProcessZipTask] manifest {0} could not be sanitised: {1}').format(mf_file.name, e))
                                             manifest_files[mf_file.name] = raw_bytes
                                         except Exception as e:
-                                            logger.debug(f"[ProcessZipTask] could not read {mf_file}: {e}")
+                                            logger.debug(tr('[ProcessZipTask] could not read {0}: {1}').format(mf_file, e))
 
                 if game_data.get("dlcs"):
                     enriched_dlcs = {}
@@ -422,11 +418,11 @@ class ProcessZipTask:
                                 if resolved_name and not game_data.get("game_name"):
                                     game_data["game_name"] = resolved_name
                         except Exception as _res_err:
-                            logger.debug(f"[ProcessZipTask] Depot resolution failed: {_res_err}")
+                            logger.debug(tr('[ProcessZipTask] Depot resolution failed: {0}').format(_res_err))
 
                     if inferred_appid and inferred_appid not in ("0", "unknown"):
                         game_data["appid"] = inferred_appid
-                        logger.info(f"[ProcessZipTask] Inferred AppID {inferred_appid} from manifest/depot info")
+                        logger.info(tr('[ProcessZipTask] Inferred AppID {0} from manifest/depot info').format(inferred_appid))
 
                         # Ensure depot keys & latest live manifests are fetched if missing
                         d_keys = {}
@@ -439,11 +435,11 @@ class ProcessZipTask:
                             if d_token and not game_data.get("app_token"):
                                 game_data["app_token"] = d_token
                         except Exception as _k_err:
-                            logger.debug(f"[ProcessZipTask] Failed to ensure depot keys: {_k_err}")
+                            logger.debug(tr('[ProcessZipTask] Failed to ensure depot keys: {0}').format(_k_err))
 
                         # Check user build preference: Latest Live Build vs Dropped Manifest Build
                         if metadata and metadata.get("use_latest_build") and latest_mfs:
-                            logger.info(f"[ProcessZipTask] User chose Latest Live Build; switching manifests to {len(latest_mfs)} latest manifests.")
+                            logger.info(tr('[ProcessZipTask] User chose Latest Live Build; switching manifests to {0} latest manifests.').format(len(latest_mfs)))
                             game_data["manifests"] = dict(latest_mfs)
 
                         if d_keys:
@@ -456,7 +452,7 @@ class ProcessZipTask:
                                 desc = known_depot_descriptions.get(did, f"Depot {did}")
                                 depots_map[did] = {"key": k, "desc": desc, "system": None}
                             game_data["depots"] = depots_map
-                            logger.info(f"[ProcessZipTask] Reconstructed {len(depots_map)} depot(s) with keys for AppID {inferred_appid}")
+                            logger.info(tr('[ProcessZipTask] Reconstructed {0} depot(s) with keys for AppID {1}').format(len(depots_map), inferred_appid))
                         elif DepotKeyManager:
                             try:
                                 _dkm = DepotKeyManager()
@@ -474,9 +470,9 @@ class ProcessZipTask:
                                         desc = known_depot_descriptions.get(did, f"Depot {did}")
                                         depots_map[did] = {"key": k, "desc": desc, "system": None}
                                     game_data["depots"] = depots_map
-                                    logger.info(f"[ProcessZipTask] Reconstructed {len(depots_map)} depot(s) from depot_keys.db for AppID {inferred_appid}")
+                                    logger.info(tr('[ProcessZipTask] Reconstructed {0} depot(s) from depot_keys.db for AppID {1}').format(len(depots_map), inferred_appid))
                             except Exception as _recon_err:
-                                logger.warning(f"[ProcessZipTask] Failed to reconstruct depots from cache: {_recon_err}")
+                                logger.warning(tr('[ProcessZipTask] Failed to reconstruct depots from cache: {0}').format(_recon_err))
 
                 # Copy additional metadata if available
                 if metadata:
@@ -487,14 +483,14 @@ class ProcessZipTask:
                     if metadata.get("is_rollback"):
                         game_data["_is_rollback"] = metadata["is_rollback"]
                     if metadata.get("use_latest_build") and metadata.get("latest_bundle_manifests"):
-                        logger.info(f"[ProcessZipTask] User chose Latest Live Build; switching manifests to {len(metadata['latest_bundle_manifests'])} latest manifests.")
+                        logger.info(tr('[ProcessZipTask] User chose Latest Live Build; switching manifests to {0} latest manifests.').format(len(metadata['latest_bundle_manifests'])))
                         game_data["manifests"] = dict(metadata["latest_bundle_manifests"])
                     if "pin_build" in metadata:
                         game_data["pin_build"] = bool(metadata["pin_build"])
                         game_data["_pin_build"] = bool(metadata["pin_build"])
                     if metadata.get("manifest_overrides"):
                         game_data.setdefault("manifests", {}).update(metadata["manifest_overrides"])
-                        logger.info(f"[ProcessZipTask] Applied metadata manifest overrides: {metadata['manifest_overrides']}")
+                        logger.info(tr('[ProcessZipTask] Applied metadata manifest overrides: {0}').format(metadata['manifest_overrides']))
                     if metadata.get("download_backend"):
                         game_data["download_backend"] = metadata["download_backend"]
                     if metadata.get("register_at0m") or metadata.get("is_atom"):
@@ -514,12 +510,12 @@ class ProcessZipTask:
                                 if str(did) not in unfiltered_depots:
                                     desc = known_depot_descriptions.get(did, f"Depot {did}")
                                     unfiltered_depots[str(did)] = {"key": k, "desc": desc, "system": None}
-                                    logger.info(f"[ProcessZipTask] Supplemented depot {did} from depot_keys.db")
+                                    logger.info(tr('[ProcessZipTask] Supplemented depot {0} from depot_keys.db').format(did))
                                 elif not unfiltered_depots[str(did)].get("key") or is_placeholder_key(unfiltered_depots[str(did)].get("key")):
                                     unfiltered_depots[str(did)]["key"] = k
-                                    logger.info(f"[ProcessZipTask] Replaced placeholder key for depot {did} with cached key from depot_keys.db")
+                                    logger.info(tr('[ProcessZipTask] Replaced placeholder key for depot {0} with cached key from depot_keys.db').format(did))
                     except Exception as _supp_err:
-                        logger.debug(f"[ProcessZipTask] Failed to supplement depots from depot_keys.db: {_supp_err}")
+                        logger.debug(tr('[ProcessZipTask] Failed to supplement depots from depot_keys.db: {0}').format(_supp_err))
 
                 # Also supplement depots from any standalone manifests found on disk for this app if key is available
                 for s_did in list(game_data.get("manifests", {}).keys()):
@@ -529,17 +525,17 @@ class ProcessZipTask:
                             try:
                                 d_key = DepotKeyManager.get_instance().get_depot_keys(_cur_appid).get(str(s_did), "")
                             except Exception as e:
-                                logger.debug(f"[ProcessZipTask] no key available for depot {s_did}: {e}")
+                                logger.debug(tr('[ProcessZipTask] no key available for depot {0}: {1}').format(s_did, e))
                         if d_key:
                             desc = known_depot_descriptions.get(s_did, f"Depot {s_did}")
                             unfiltered_depots[str(s_did)] = {"key": d_key, "desc": desc, "system": None}
-                            logger.info(f"[ProcessZipTask] Supplemented depot {s_did} with key from discovered standalone manifest")
+                            logger.info(tr('[ProcessZipTask] Supplemented depot {0} with key from discovered standalone manifest').format(s_did))
 
                 if not unfiltered_depots:
-                    logger.warning("LUA parsing did not identify any depots with keys.")
+                    logger.warning(tr('LUA parsing did not identify any depots with keys.'))
                 else:
                     logger.info(
-                        f"LUA parsing found {len(unfiltered_depots)} depots before filtering."
+                        tr('LUA parsing found {0} depots before filtering.').format(len(unfiltered_depots))
                     )
 
                     string_blacklist = {str(item) for item in DEPOT_BLACKLIST}
@@ -550,14 +546,14 @@ class ProcessZipTask:
                     }
                     if len(unfiltered_depots) > len(filtered_depots):
                         logger.info(
-                            f"Removed {len(unfiltered_depots) - len(filtered_depots)} depots based on blacklist."
+                            tr('Removed {0} depots based on blacklist.').format(len(unfiltered_depots) - len(filtered_depots))
                         )
 
                     game_data["depots"] = filtered_depots
 
                     if not filtered_depots:
                         logger.warning(
-                            "All depots were filtered out. No depots to download."
+                            tr('All depots were filtered out. No depots to download.')
                         )
                     else:
                         api_data = (
@@ -584,8 +580,7 @@ class ProcessZipTask:
 
                             if should_refresh:
                                 logger.info(
-                                    f"[ProcessZipTask] Cached API info missing depots found in zip or unexpanded DLCs "
-                                    f"(missing={missing_from_api[:3]}). Refreshing Steam API with DLC expansion..."
+                                    tr('[ProcessZipTask] Cached API info missing depots found in zip or unexpanded DLCs (missing={0}). Refreshing Steam API with DLC expansion...').format(missing_from_api[:3])
                                 )
                                 fresh_api = get_depot_info_from_api(
                                     game_data["appid"], game_data.get("app_token"), force_refresh=True
@@ -596,7 +591,7 @@ class ProcessZipTask:
                         if api_data.get("installdir"):
                             game_data["installdir"] = api_data["installdir"]
                             logger.info(
-                                f"Found official install directory: {game_data['installdir']}"
+                                tr('Found official install directory: {0}').format(game_data['installdir'])
                             )
 
                         # Check if SteamDB builds cache has a match for the zip manifests
@@ -617,10 +612,10 @@ class ProcessZipTask:
                                         if any(str(d_id) in c_depots and c_depots[str(d_id)].get("manifest_id") == str(m_id)
                                                for d_id, m_id in zip_manifests.items()):
                                             steamdb_matched_bid = str(cb.get("buildid", ""))
-                                            logger.info(f"[ProcessZipTask] SteamDB matched manifest IDs to historical Build ID: {steamdb_matched_bid}")
+                                            logger.info(tr('[ProcessZipTask] SteamDB matched manifest IDs to historical Build ID: {0}').format(steamdb_matched_bid))
                                             break
                             except Exception as _sdb_err:
-                                logger.debug(f"SteamDB build matching failed in ProcessZipTask: {_sdb_err}")
+                                logger.debug(tr('SteamDB build matching failed in ProcessZipTask: {0}').format(_sdb_err))
 
                         if steamdb_matched_bid:
                             game_data["buildid"] = steamdb_matched_bid
@@ -632,7 +627,7 @@ class ProcessZipTask:
 
                         if api_data.get("buildid"):
                             logger.info(
-                                f"Official live buildid: {api_data['buildid']} (Assigned package buildid: {game_data.get('buildid')})"
+                                tr('Official live buildid: {0} (Assigned package buildid: {1})').format(api_data['buildid'], game_data.get('buildid'))
                             )
                             # Smart branch detection:
                             # 1. First, try to match by manifest GIDs (most robust, works regardless of zip name)
@@ -685,11 +680,10 @@ class ProcessZipTask:
                                     if best_branch and best_score > 0:
                                         matched_branch = best_branch
                                         logger.info(
-                                            f"[ProcessZipTask] Smart Branch Match: matched '{matched_branch}' via manifest GIDs "
-                                            f"({best_score}/{len(zip_manifests)} depots match)."
+                                            tr("[ProcessZipTask] Smart Branch Match: matched '{0}' via manifest GIDs ({1}/{2} depots match).").format(matched_branch, best_score, len(zip_manifests))
                                         )
                                 except Exception as _smart_err:
-                                    logger.debug(f"Smart branch manifest matching failed: {_smart_err}")
+                                    logger.debug(tr('Smart branch manifest matching failed: {0}').format(_smart_err))
 
                             # Check if caller/user requested a specific non-public branch
                             from core.morrenus_api import get_selected_branch
@@ -700,14 +694,13 @@ class ProcessZipTask:
                             if user_requested_branch and user_requested_branch != "public":
                                 game_data["branch"] = user_requested_branch
                                 logger.info(
-                                    f"[ProcessZipTask] Preserving requested non-public branch: '{user_requested_branch}' "
-                                    f"(overriding ZIP matched branch '{matched_branch or 'public'}')"
+                                    tr("[ProcessZipTask] Preserving requested non-public branch: '{0}' (overriding ZIP matched branch '{1}')").format(user_requested_branch, matched_branch or 'public')
                                 )
                                 # Update buildid from branch info if available
                                 b_info = api_data.get("branches", {}).get(user_requested_branch)
                                 if isinstance(b_info, dict) and b_info.get("buildid"):
                                     game_data["buildid"] = str(b_info["buildid"])
-                                    logger.info(f"[ProcessZipTask] Updated buildid to branch build: {game_data['buildid']}")
+                                    logger.info(tr('[ProcessZipTask] Updated buildid to branch build: {0}').format(game_data['buildid']))
                             elif matched_branch:
                                 game_data["branch"] = matched_branch
                             elif not game_data.get("branch"):
@@ -717,16 +710,16 @@ class ProcessZipTask:
                                     pics_branch = find_branch_for_buildid(game_data["appid"], game_data["buildid"])
                                     if pics_branch:
                                         game_data["branch"] = pics_branch
-                                        logger.info(f"[ProcessZipTask] Steam PICS matched buildid {game_data['buildid']} -> branch '{pics_branch}'")
+                                        logger.info(tr("[ProcessZipTask] Steam PICS matched buildid {0} -> branch '{1}'").format(game_data['buildid'], pics_branch))
                                 except Exception as _pb_err:
-                                    logger.debug(f"PICS branch match failed: {_pb_err}")
+                                    logger.debug(tr('PICS branch match failed: {0}').format(_pb_err))
 
                             # If still no branch resolved, fall back to what the user currently has selected in the UI, else "public"
                             if not game_data.get("branch"):
                                 try:
                                     sel_b = get_selected_branch(game_data['appid'])
                                     game_data["branch"] = sel_b
-                                    logger.info(f"[ProcessZipTask] Branch fallback to currently selected UI branch: '{sel_b}'")
+                                    logger.info(tr("[ProcessZipTask] Branch fallback to currently selected UI branch: '{0}'").format(sel_b))
                                 except Exception:
                                     game_data["branch"] = "public"
 
@@ -752,8 +745,7 @@ class ProcessZipTask:
                                             and int(steamdb_matched_bid) < int(branch_live_bid)
                                         )
                                 logger.info(
-                                    f"[ProcessZipTask] Branch '{resolved_branch}' live buildid: {branch_live_bid} "
-                                    f"(public: {api_data.get('buildid')}); package buildid={game_data.get('buildid')}"
+                                    tr("[ProcessZipTask] Branch '{0}' live buildid: {1} (public: {2}); package buildid={3}").format(resolved_branch, branch_live_bid, api_data.get('buildid'), game_data.get('buildid'))
                                 )
 
                         if api_data.get("header_url"):
@@ -761,7 +753,7 @@ class ProcessZipTask:
                         if not game_data.get("game_name") and api_data.get("name"):
                             game_data["game_name"] = api_data["name"]
                             logger.info(
-                                f"Resolved game name from Steam API: {game_data['game_name']}"
+                                tr('Resolved game name from Steam API: {0}').format(game_data['game_name'])
                             )
 
                         api_details = api_data.get("depots", {})
@@ -771,7 +763,7 @@ class ProcessZipTask:
                         # be reported as missing content.
                         _base_languages = api_data.get("baselanguages") or {}
                         logger.debug(
-                            f"Received API details for processing: {api_details}"
+                            tr('Received API details for processing: {0}').format(api_details)
                         )
 
                         game_data.setdefault("is_bundle_stale", False)
@@ -779,7 +771,7 @@ class ProcessZipTask:
 
                         if not api_details:
                             logger.warning(
-                                "Could not retrieve supplementary details from Steam API."
+                                tr('Could not retrieve supplementary details from Steam API.')
                             )
                         else:
                             from utils.depot_utils import check_hubcap_vs_steam_depots
@@ -814,22 +806,18 @@ class ProcessZipTask:
                                 if steamdb_matched_bid:
                                     game_data["buildid"] = steamdb_matched_bid
                                     logger.info(
-                                        f"[ProcessZipTask] Package for AppID {game_data.get('appid')} is older than live Steam release. "
-                                        f"Matched historical buildid: {steamdb_matched_bid}"
+                                        tr('[ProcessZipTask] Package for AppID {0} is older than live Steam release. Matched historical buildid: {1}').format(game_data.get('appid'), steamdb_matched_bid)
                                     )
                                 else:
                                     game_data["buildid"] = ""
                                     logger.info(
-                                        f"[ProcessZipTask] Package for AppID {game_data.get('appid')} has {len(game_data['stale_depots'])} stale depot(s) "
-                                        f"compared to live branch '{game_data.get('branch', 'public')}' (live build {api_data.get('buildid')}). "
-                                        "Cleared buildid to prevent poisoning installed metadata."
+                                        tr("[ProcessZipTask] Package for AppID {0} has {1} stale depot(s) compared to live branch '{2}' (live build {3}). Cleared buildid to prevent poisoning installed metadata.").format(game_data.get('appid'), len(game_data['stale_depots']), game_data.get('branch', 'public'), api_data.get('buildid'))
                                     )
                                 try:
                                     get_settings().remove(f"fetched_buildid/{game_data['appid']}")
                                 except Exception as e:
                                     logger.debug(
-                                        f"[ProcessZipTask] Could not clear fetched_buildid for "
-                                        f"{game_data.get('appid')}: {e}"
+                                        tr('[ProcessZipTask] Could not clear fetched_buildid for {0}: {1}').format(game_data.get('appid'), e)
                                     )
                             else:
                                 if not game_data.get("buildid"):
@@ -861,7 +849,7 @@ class ProcessZipTask:
                                                 found_manifest = cand.read_bytes()
                                                 break
                                             except Exception as e:
-                                                logger.debug(f"[ProcessZipTask] could not read {cand}: {e}")
+                                                logger.debug(tr('[ProcessZipTask] could not read {0}: {1}').format(cand, e))
                                     # Fallback: scan for any manifest matching this depot ID
                                     for mf in s_dir.glob(f"{m_did}_*.manifest"):
                                         parts = mf.stem.split("_")
@@ -871,7 +859,7 @@ class ProcessZipTask:
                                                 actual_mid = parts[1]
                                                 break
                                             except Exception as e:
-                                                logger.debug(f"[ProcessZipTask] could not read {mf}: {e}")
+                                                logger.debug(tr('[ProcessZipTask] could not read {0}: {1}').format(mf, e))
                                     if found_manifest:
                                         break
 
@@ -881,8 +869,7 @@ class ProcessZipTask:
                                         from core import morrenus_api
                                         depot_key = (game_data.get("depots", {}).get(str(m_did)) or {}).get("key")
                                         logger.info(
-                                            f"[ProcessZipTask] Depot {m_did} ({m_name}) missing from Hubcap bundle. "
-                                            f"Attempting immediate at0-m fallback (Steam CDN)..."
+                                            tr('[ProcessZipTask] Depot {0} ({1}) missing from Hubcap bundle. Attempting immediate at0-m fallback (Steam CDN)...').format(m_did, m_name)
                                         )
                                         raw_bytes, g_err = morrenus_api.generate_single_manifest(
                                             m_did, actual_mid, depot_key=depot_key
@@ -897,17 +884,17 @@ class ProcessZipTask:
                                                     s_dir.mkdir(parents=True, exist_ok=True)
                                                     (s_dir / f"{m_did}_{actual_mid}.manifest").write_bytes(raw_bytes)
                                                 except Exception as e:
-                                                    logger.debug(f"[ProcessZipTask] could not cache the manifest in {s_dir}: {e}")
+                                                    logger.debug(tr('[ProcessZipTask] could not cache the manifest in {0}: {1}').format(s_dir, e))
                                             logger.info(
-                                                f"[ProcessZipTask] at0-m successfully fetched missing manifest {m_did}_{actual_mid}"
+                                                tr('[ProcessZipTask] at0-m successfully fetched missing manifest {0}_{1}').format(m_did, actual_mid)
                                             )
                                         else:
                                             logger.warning(
-                                                f"[ProcessZipTask] at0-m fallback failed for depot {m_did}: {g_err}"
+                                                tr('[ProcessZipTask] at0-m fallback failed for depot {0}: {1}').format(m_did, g_err)
                                             )
                                     except Exception as _v_err:
                                         logger.warning(
-                                            f"[ProcessZipTask] Error during at0-m fallback for depot {m_did}: {_v_err}"
+                                            tr('[ProcessZipTask] Error during at0-m fallback for depot {0}: {1}').format(m_did, _v_err)
                                         )
 
                                 if found_manifest and actual_mid:
@@ -915,7 +902,7 @@ class ProcessZipTask:
                                         from utils.manifest_resolver import sanitize_manifest_bytes
                                         found_manifest = sanitize_manifest_bytes(found_manifest)
                                     except Exception as e:
-                                        logger.warning(f"[ProcessZipTask] manifest {m_did}_{actual_mid} could not be sanitised: {e}")
+                                        logger.warning(tr('[ProcessZipTask] manifest {0}_{1} could not be sanitised: {2}').format(m_did, actual_mid, e))
                                     manifest_files[f"{m_did}_{actual_mid}.manifest"] = found_manifest
                                     game_data.setdefault("manifests", {})[str(m_did)] = str(actual_mid)
 
@@ -949,16 +936,15 @@ class ProcessZipTask:
                                             from managers.db_manager import DatabaseManager
                                             DatabaseManager().clear_missing_hubcap_depot(str(game_data.get("appid")), str(m_did))
                                         except Exception as e:
-                                            logger.debug(f"[ProcessZipTask] could not clear recovered depot {m_did} from the DB: {e}")
+                                            logger.debug(tr('[ProcessZipTask] could not clear recovered depot {0} from the DB: {1}').format(m_did, e))
                                         logger.info(
-                                            f"[ProcessZipTask] Seamlessly integrated recovered depot {m_did} ({m_name}) with manifest {actual_mid} and valid decryption key"
+                                            tr('[ProcessZipTask] Seamlessly integrated recovered depot {0} ({1}) with manifest {2} and valid decryption key').format(m_did, m_name, actual_mid)
                                         )
                                     else:
                                         missing_depots_info.setdefault(str(m_did), {})["hubcap_status"] = "missing_key"
                                         missing_depots_info[str(m_did)]["name"] = m_name
                                         logger.warning(
-                                            f"[ProcessZipTask] Depot {m_did} ({m_name}) has manifest {actual_mid} but lacks AES decryption key. "
-                                            "Depot remains unavailable for download."
+                                            tr('[ProcessZipTask] Depot {0} ({1}) has manifest {2} but lacks AES decryption key. Depot remains unavailable for download.').format(m_did, m_name, actual_mid)
                                         )
                                 else:
                                     missing_depots_info.setdefault(str(m_did), {})["hubcap_status"] = "missing"
@@ -968,8 +954,7 @@ class ProcessZipTask:
 
                             if missing_from_hubcap:
                                 logger.warning(
-                                    f"[DepotCheck {game_data.get('appid')}] Hubcap manifest is missing "
-                                    f"{len(missing_from_hubcap)} official depot(s) listed on Steam: {missing_from_hubcap}"
+                                    tr('[DepotCheck {0}] Hubcap manifest is missing {1} official depot(s) listed on Steam: {2}').format(game_data.get('appid'), len(missing_from_hubcap), missing_from_hubcap)
                                 )
                                 game_data["missing_depots_from_hubcap"] = missing_from_hubcap
                                 game_data["missing_depots_info"] = missing_depots_info
@@ -998,7 +983,7 @@ class ProcessZipTask:
                                             str(game_data.get("appid", "")), _depots_to_track
                                         )
                                     except Exception as _dbe:
-                                        logger.debug(f"[ProcessZipTask] Failed to persist missing depots to DB: {_dbe}")
+                                        logger.debug(tr('[ProcessZipTask] Failed to persist missing depots to DB: {0}').format(_dbe))
 
                         enriched_depots = {}
                         filter_soundtracks = get_settings().value("filter_soundtracks", True, type=bool)
@@ -1007,7 +992,7 @@ class ProcessZipTask:
                             from managers.db_manager import DatabaseManager
                             db_enrichments = DatabaseManager().get_depot_enrichments(str(game_data.get("appid", "")))
                         except Exception as e:
-                            logger.debug(f"[ProcessZipTask] depot enrichments unavailable: {e}")
+                            logger.debug(tr('[ProcessZipTask] depot enrichments unavailable: {0}').format(e))
 
                         for depot_id, lua_data in filtered_depots.items():
                             final_depot_data = {"key": lua_data["key"]}
@@ -1117,7 +1102,7 @@ class ProcessZipTask:
                                     r"\bost\b", lower_desc
                                 ):
                                     logger.info(
-                                        f"Filtering out soundtrack depot {depot_id} ('{final_description}')."
+                                        tr("Filtering out soundtrack depot {0} ('{1}').").format(depot_id, final_description)
                                     )
                                     continue
 
@@ -1134,7 +1119,7 @@ class ProcessZipTask:
                             if api_size:
                                 final_depot_data["size"] = str(api_size)
                                 logger.debug(
-                                    f"Using API size for depot {depot_id}: {api_size}"
+                                    tr('Using API size for depot {0}: {1}').format(depot_id, api_size)
                                 )
                             else:
                                 lua_size = game_data.get("manifest_sizes", {}).get(
@@ -1143,11 +1128,11 @@ class ProcessZipTask:
                                 if lua_size:
                                     final_depot_data["size"] = str(lua_size)
                                     logger.debug(
-                                        f"Using LUA fallback size for depot {depot_id}: {lua_size}"
+                                        tr('Using LUA fallback size for depot {0}: {1}').format(depot_id, lua_size)
                                     )
                                 else:
                                     logger.debug(
-                                        f"No size found for depot {depot_id} in API or LUA."
+                                        tr('No size found for depot {0} in API or LUA.').format(depot_id)
                                     )
 
                             final_depot_data["desc"] = final_description
@@ -1162,7 +1147,7 @@ class ProcessZipTask:
                     _fallback_name = f"App_{game_data.get('appid', 'Unknown')}"
                     game_data["game_name"] = _fallback_name
                     logger.warning(
-                        f"Could not determine game name from Lua or API. Fallback to {_fallback_name}"
+                        tr('Could not determine game name from Lua or API. Fallback to {0}').format(_fallback_name)
                     )
 
                 manifest_dir = os.path.join(
@@ -1174,12 +1159,12 @@ class ProcessZipTask:
                         from utils.manifest_resolver import sanitize_manifest_bytes
                         content = sanitize_manifest_bytes(content)
                     except Exception as e:
-                        logger.warning(f"[ProcessZipTask] manifest {name} could not be sanitised: {e}")
+                        logger.warning(tr('[ProcessZipTask] manifest {0} could not be sanitised: {1}').format(name, e))
                     with open(os.path.join(manifest_dir, name), "wb") as f:
                         f.write(content)
 
-            logger.info("Zip processing task completed successfully.")
+            logger.info(tr("Zip processing task completed successfully."))
             return game_data
         except Exception as e:
-            logger.error(f"Zip processing failed: {e}", exc_info=True)
+            logger.error(tr('Zip processing failed: {0}').format(e), exc_info=True)
             raise

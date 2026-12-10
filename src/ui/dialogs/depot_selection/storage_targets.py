@@ -16,6 +16,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ def steam_libraries() -> list[str]:
                 if real not in drives:
                     drives.append(real)
     except Exception as e:
-        logger.warning(f"Error discovering Steam storage libraries: {e}")
+        logger.warning(tr('Error discovering Steam storage libraries: {0}').format(e))
     return drives
 
 
@@ -95,11 +96,11 @@ def drive_label(path: str, *, steam_root: Optional[str] = None) -> str:
 
     folded = path.lower()
     if steam_root and os.path.realpath(path) == os.path.realpath(steam_root):
-        return "Primary"
+        return tr('Primary')
     if "/.local/share/steam" in folded or "/.steam/steam" in folded:
-        return "Primary"
+        return tr('Primary')
     if any(marker in folded for marker in _SD_MARKERS):
-        return "SD Card"
+        return tr('SD Card')
 
     parts = Path(path).parts
     label = Path(path).name
@@ -190,7 +191,7 @@ def installed_library(app_id, game_manager, drives: list[str]) -> Optional[str]:
     try:
         game = get_game(str(app_id))
     except Exception as e:
-        logger.warning(f"Could not look up the installed library for {app_id}: {e}")
+        logger.warning(tr('Could not look up the installed library for {0}: {1}').format(app_id, e))
         return None
     if not isinstance(game, dict) or not game.get("library_path"):
         return None

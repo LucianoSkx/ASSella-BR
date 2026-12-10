@@ -1,5 +1,6 @@
 """Network diagnostics, live peer probes, and 5 MB burst benchmarking for Kuroko tunnels."""
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -88,11 +89,11 @@ def test_connection(proxy_url: str, timeout: float = 6.0) -> Tuple[bool, str]:
                         label = parser(resp.json())
                     return True, label
             except Exception as endpoint_err:
-                logger.debug(f"[Kuroko] Endpoint {url} failed: {endpoint_err}")
+                logger.debug(tr('[Kuroko] Endpoint {0} failed: {1}').format(url, endpoint_err))
                 continue
         return False, "Failed to verify connection through proxy across all verification endpoints."
     except ImportError as e:
-        logger.debug(f"[Kuroko] curl_cffi not installed: {e}")
+        logger.debug(tr('[Kuroko] curl_cffi not installed: {0}').format(e))
 
     # 2. Fallback: shell out to curl only if curl_cffi is missing
     curl_bin = shutil.which("curl")
@@ -109,7 +110,7 @@ def test_connection(proxy_url: str, timeout: float = 6.0) -> Tuple[bool, str]:
                     label = parser(json.loads(out))
                 return True, label
             except Exception as endpoint_err:
-                logger.debug(f"[Kuroko] curl check {url} failed: {endpoint_err}")
+                logger.debug(tr('[Kuroko] curl check {0} failed: {1}').format(url, endpoint_err))
                 continue
 
     return False, "Failed to verify connection through proxy across all verification endpoints."
@@ -144,11 +145,11 @@ def probe_alive(proxy_url: str, timeout: float = 8.0) -> bool:
                 if resp.status_code < 500:
                     return True
             except Exception as probe_err:
-                logger.debug(f"[Kuroko] probe_alive cffi probe to {u} failed: {probe_err}")
+                logger.debug(tr('[Kuroko] probe_alive cffi probe to {0} failed: {1}').format(u, probe_err))
                 continue
         return False
     except ImportError as e:
-        logger.debug(f"[Kuroko] probe_alive curl_cffi unavailable, falling back to curl: {e}")
+        logger.debug(tr('[Kuroko] probe_alive curl_cffi unavailable, falling back to curl: {0}').format(e))
 
     # 2. Fallback: shell out to curl only if curl_cffi is missing
     curl_bin = shutil.which("curl")
@@ -179,7 +180,7 @@ def probe_alive(proxy_url: str, timeout: float = 8.0) -> bool:
                 if res.returncode == 0:
                     return True
             except Exception as curl_err:
-                logger.debug(f"[Kuroko] probe_alive curl probe to {u} failed: {curl_err}")
+                logger.debug(tr('[Kuroko] probe_alive curl probe to {0} failed: {1}').format(u, curl_err))
                 continue
 
     return False
@@ -222,7 +223,7 @@ def measure_speed(proxy_url: str, timeout: float = 8.0) -> Tuple[bool, int, floa
             if p_resp.status_code < 500:
                 ping_ms = max(1, int((time.perf_counter() - t0) * 1000))
         except Exception as pe:
-            logger.debug(f"[Kuroko] cffi ping probe failed: {pe}")
+            logger.debug(tr('[Kuroko] cffi ping probe failed: {0}').format(pe))
 
         try:
             t1 = time.perf_counter()
@@ -244,9 +245,9 @@ def measure_speed(proxy_url: str, timeout: float = 8.0) -> Tuple[bool, int, floa
                     ping_ms = max(1, int(elapsed * 200))
                 return True, ping_ms, speed_mbps, f"Ping: {ping_ms}ms | Speed: {speed_mbps} Mbps"
         except Exception as se:
-            logger.debug(f"[Kuroko] cffi speed download failed: {se}")
+            logger.debug(tr('[Kuroko] cffi speed download failed: {0}').format(se))
     except ImportError as e:
-        logger.debug(f"[Kuroko] curl_cffi not installed for speed test: {e}")
+        logger.debug(tr('[Kuroko] curl_cffi not installed for speed test: {0}').format(e))
 
     # Attempt 2: shell curl
     curl_bin = shutil.which("curl")
@@ -277,9 +278,9 @@ def measure_speed(proxy_url: str, timeout: float = 8.0) -> Tuple[bool, int, floa
             try:
                 ping_ms = max(1, int(float(p_out.strip()) * 1000))
             except ValueError as ve:
-                logger.debug(f"[Kuroko] Could not parse curl ping time: {ve}")
+                logger.debug(tr('[Kuroko] Could not parse curl ping time: {0}').format(ve))
         except Exception as pe:
-            logger.debug(f"[Kuroko] curl ping probe failed: {pe}")
+            logger.debug(tr('[Kuroko] curl ping probe failed: {0}').format(pe))
 
         try:
             s_out = subprocess.check_output(
@@ -308,9 +309,9 @@ def measure_speed(proxy_url: str, timeout: float = 8.0) -> Tuple[bool, int, floa
                 speed_mbps = round((bytes_sec * 8.0) / 1_000_000.0, 2)
                 return True, ping_ms, speed_mbps, f"Ping: {ping_ms}ms | Speed: {speed_mbps} Mbps"
             except ValueError as ve:
-                logger.debug(f"[Kuroko] Could not parse curl speed_download: {ve}")
+                logger.debug(tr('[Kuroko] Could not parse curl speed_download: {0}').format(ve))
         except Exception as se:
-            logger.debug(f"[Kuroko] curl speed test failed: {se}")
+            logger.debug(tr('[Kuroko] curl speed test failed: {0}').format(se))
 
     if ping_ms > 0:
         return True, ping_ms, 0.0, f"Ping: {ping_ms}ms (Speed test rate-limited)"
@@ -364,7 +365,7 @@ def test_and_benchmark_endpoint(
             )
             return True, exit_label, ping_ms, speed_mbps, "" if ok_speed else speed_msg
         except Exception as e:
-            logger.debug(f"[Kuroko] WARP test & benchmark error: {e}")
+            logger.debug(tr('[Kuroko] WARP test & benchmark error: {0}').format(e))
             return False, "", 0, 0.0, f"WARP error: {e}"
         finally:
             manager.stop()
@@ -394,7 +395,7 @@ def test_and_benchmark_endpoint(
             )
             return True, exit_label, ping_ms, speed_mbps, "" if ok_speed else speed_msg
         except Exception as e:
-            logger.debug(f"[Kuroko] WireGuard test & benchmark error: {e}")
+            logger.debug(tr('[Kuroko] WireGuard test & benchmark error: {0}').format(e))
             return False, "", 0, 0.0, f"WireGuard error: {e}"
         finally:
             manager.stop()
@@ -421,7 +422,7 @@ def test_and_benchmark_endpoint(
             )
             return True, exit_label, ping_ms, speed_mbps, "" if ok_speed else speed_msg
         except Exception as e:
-            logger.debug(f"[Kuroko] Custom proxy test & benchmark error: {e}")
+            logger.debug(tr('[Kuroko] Custom proxy test & benchmark error: {0}').format(e))
             return False, "", 0, 0.0, f"Custom proxy error: {e}"
 
     else:
@@ -453,7 +454,7 @@ def test_stealth_proxy_connection(
                 return False, "Failed to start stealth proxy for Cloudflare WARP."
             return manager.test_connection(manager.proxy_url, timeout=timeout)
         except Exception as e:
-            logger.debug(f"[Kuroko] WARP connection test error: {e}")
+            logger.debug(tr('[Kuroko] WARP connection test error: {0}').format(e))
             return False, f"WARP error: {e}"
         finally:
             manager.stop()
@@ -468,7 +469,7 @@ def test_stealth_proxy_connection(
                 return False, "Failed to start stealth proxy with WireGuard config."
             return manager.test_connection(manager.proxy_url, timeout=timeout)
         except Exception as e:
-            logger.debug(f"[Kuroko] WireGuard connection test error: {e}")
+            logger.debug(tr('[Kuroko] WireGuard connection test error: {0}').format(e))
             return False, f"WireGuard error: {e}"
         finally:
             manager.stop()

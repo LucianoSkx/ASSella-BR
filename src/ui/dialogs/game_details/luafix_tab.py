@@ -24,6 +24,7 @@ from core.lua_tools_api import LuaToolsAPI
 from managers.fix_manager import FixManager
 from ui.dialogs.game_details.fix_preview_dialog import show_fix_preview_dialog, show_restore_preview_dialog
 from utils.qt_utils import clear_layout
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -85,12 +86,12 @@ def init_luafix_tab(dialog) -> None:
 
     # Title & Header
     header_box = QHBoxLayout()
-    header_lbl = QLabel("lua.tools Game Fixes")
+    header_lbl = QLabel(tr("lua.tools Game Fixes"))
     header_lbl.setStyleSheet("color: #FFFFFF; font-size: 11pt; font-weight: bold;")
     header_box.addWidget(header_lbl)
     header_box.addStretch()
 
-    dialog.luafix_refresh_btn = QPushButton("↻ Refresh")
+    dialog.luafix_refresh_btn = QPushButton(tr("↻ Refresh"))
     dialog.luafix_refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.luafix_refresh_btn.setStyleSheet("""
         QPushButton {
@@ -123,7 +124,7 @@ def init_luafix_tab(dialog) -> None:
         # Clear existing widgets
         clear_layout(dialog.luafix_content_box)
 
-        loading_lbl = QLabel("Fetching fixes from lua.tools...")
+        loading_lbl = QLabel(tr("Fetching fixes from lua.tools..."))
         loading_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 9pt; padding: 20px;")
         loading_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         dialog.luafix_content_box.addWidget(loading_lbl)
@@ -145,7 +146,7 @@ def init_luafix_tab(dialog) -> None:
         clear_layout(dialog.luafix_content_box)
 
         if not res or not res.get("success"):
-            err_lbl = QLabel(f"Failed to load fixes: {res.get('error', 'Network error') if res else 'Unknown error'}")
+            err_lbl = QLabel(tr('Failed to load fixes: {0}').format(res.get('error', 'Network error') if res else 'Unknown error',))
             err_lbl.setStyleSheet("color: #f87171; font-size: 9pt; padding: 15px;")
             dialog.luafix_content_box.addWidget(err_lbl)
             return
@@ -154,9 +155,9 @@ def init_luafix_tab(dialog) -> None:
         ignore_online = dialog.settings.value("luatools_ignore_online_fixes", False, type=bool)
         fixes_list = LuaToolsAPI.filter_fixes(raw_fixes, ignore_online=ignore_online)
         if not fixes_list:
-            msg = "No fixes found on lua.tools for this game."
+            msg = tr("No fixes found on lua.tools for this game.")
             if raw_fixes and ignore_online:
-                msg = "No offline fixes available for this game ('Ignore Online Fixes' is enabled in Settings)."
+                msg = tr("No offline fixes available for this game ('Ignore Online Fixes' is enabled in Settings).")
             no_lbl = QLabel(msg)
             no_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.45); font-size: 9pt; padding: 20px;")
             no_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -242,7 +243,7 @@ def init_luafix_tab(dialog) -> None:
             is_this_applied = fix_id in applied_receipts
 
             if is_this_applied:
-                applied_badge = QLabel("✓ Applied")
+                applied_badge = QLabel(tr("✓ Applied"))
                 applied_badge.setStyleSheet("""
                     QLabel {
                         background: rgba(34, 197, 94, 0.15);
@@ -256,7 +257,7 @@ def init_luafix_tab(dialog) -> None:
                 """)
                 action_row.addWidget(applied_badge)
 
-                restore_btn = QPushButton("Restore")
+                restore_btn = QPushButton(tr("Restore"))
                 restore_btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 restore_btn.setStyleSheet("""
                     QPushButton {
@@ -275,7 +276,7 @@ def init_luafix_tab(dialog) -> None:
                 )
                 action_row.addWidget(restore_btn)
             else:
-                apply_btn = QPushButton("Apply Fix")
+                apply_btn = QPushButton(tr("Apply Fix"))
                 apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 apply_btn.setStyleSheet("""
                     QPushButton {
@@ -299,7 +300,7 @@ def init_luafix_tab(dialog) -> None:
 
     def on_apply_fix_clicked(fix, game_path, btn=None):
         if not game_path or not Path(game_path).is_dir():
-            ThemedMessageBox.critical(dialog, "Error", f"Game directory not found at:\n{game_path}")
+            ThemedMessageBox.critical(dialog, tr("Error"), tr('Game directory not found at:\n{0}').format(game_path,))
             return
 
         # Check authentication
@@ -307,9 +308,9 @@ def init_luafix_tab(dialog) -> None:
         if not auth_status.get("authenticated"):
             reply = ThemedMessageBox.question(
                 dialog,
-                "Authentication Required",
-                "Downloading fixes from lua.tools requires connecting your free account.\n\n"
-                "Would you like to open Settings to sign in now?",
+                tr("Authentication Required"),
+                tr("Downloading fixes from lua.tools requires connecting your free account.\n\n"
+                "Would you like to open Settings to sign in now?"),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.Yes,
             )
@@ -327,10 +328,8 @@ def init_luafix_tab(dialog) -> None:
 
         confirm = ThemedMessageBox.question(
             dialog,
-            "Apply Fix",
-            f"Are you sure you want to apply '{fix_title}' to {dialog.game_data.get('game_name', 'this game')}?\n\n"
-            f"Archive: {fix_filename}\n"
-            "Existing game files will be backed up automatically for safe removal.",
+            tr("Apply Fix"),
+            tr("Are you sure you want to apply '{0}' to {1}?\n\nArchive: {2}\nExisting game files will be backed up automatically for safe removal.").format(fix_title, dialog.game_data.get('game_name', 'this game'), fix_filename),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes,
         )
@@ -346,14 +345,14 @@ def init_luafix_tab(dialog) -> None:
         from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
 
         dl_dialog = ThemedProgressDialog(
-            labelText=f"Connecting and downloading {fix_title}...",
+            labelText=tr('Connecting and downloading {0}...').format(fix_title),
             cancelButtonText=None,
             minimum=0,
             maximum=100,
             parent=dialog,
         )
         dl_dialog.setWindowModality(Qt.WindowModality.WindowModal)
-        dl_dialog.setWindowTitle("Downloading Fix")
+        dl_dialog.setWindowTitle(tr("Downloading Fix"))
         dl_dialog.show()
         QApplication.processEvents()
 
@@ -363,10 +362,10 @@ def init_luafix_tab(dialog) -> None:
                 dl_dialog.setValue(pct)
                 mb_down = downloaded / (1024 * 1024)
                 mb_tot = total / (1024 * 1024)
-                dl_dialog.setLabelText(f"Downloading {fix_title}...\n{mb_down:.1f} MB of {mb_tot:.1f} MB ({pct}%)")
+                dl_dialog.setLabelText(tr('Downloading {0}...\n{1:.1f} MB of {2:.1f} MB ({3}%)').format(fix_title, mb_down, mb_tot, pct))
             else:
                 mb_down = downloaded / (1024 * 1024)
-                dl_dialog.setLabelText(f"Downloading {fix_title}...\n{mb_down:.1f} MB")
+                dl_dialog.setLabelText(tr('Downloading {0}...\n{1:.1f} MB').format(fix_title, mb_down))
             QApplication.processEvents()
 
         try:
@@ -379,7 +378,7 @@ def init_luafix_tab(dialog) -> None:
                 btn.setEnabled(True)
 
         if not zip_path:
-            ThemedMessageBox.critical(dialog, "Download Failed", f"Could not download fix:\n{err}")
+            ThemedMessageBox.critical(dialog, tr("Download Failed"), tr('Could not download fix:\n{0}').format(err,))
             return
 
         # Show preview dialog to let user select files
@@ -396,9 +395,9 @@ def init_luafix_tab(dialog) -> None:
         if not selected_files:
             ThemedMessageBox.information(
                 dialog,
-                "No Files Selected",
-                "You haven't selected any files to apply.\n\n"
-                "No changes will be made to the game."
+                tr("No Files Selected"),
+                tr("You haven't selected any files to apply.\n\n"
+                "No changes will be made to the game.")
             )
             return
 
@@ -409,7 +408,7 @@ def init_luafix_tab(dialog) -> None:
                 if hasattr(dialog, 'setStatusMessage'):
                     dialog.setStatusMessage(msg)
                 else:
-                    dialog.setWindowTitle(f"Applying Fix - {msg}")
+                    dialog.setWindowTitle(tr('Applying Fix - {0}').format(msg,))
 
             ok, msg = FixManager.apply_fix(
                 game_path=game_path,
@@ -425,13 +424,13 @@ def init_luafix_tab(dialog) -> None:
             try:
                 Path(zip_path).unlink(missing_ok=True)
             except Exception as e:
-                logger.debug(f"[LuaFix] Could not delete temp zip {zip_path}: {e}")
+                logger.debug(tr('[LuaFix] Could not delete temp zip {0}: {1}').format(zip_path, e))
 
             if ok:
-                ThemedMessageBox.information(dialog, "Success", msg)
+                ThemedMessageBox.information(dialog, tr("Success"), msg)
                 load_fixes()
             else:
-                ThemedMessageBox.critical(dialog, "Application Failed", msg)
+                ThemedMessageBox.critical(dialog, tr("Application Failed"), msg)
         finally:
             if hasattr(dialog, 'setStatusMessage'):
                 dialog.setStatusMessage("")
@@ -445,8 +444,8 @@ def init_luafix_tab(dialog) -> None:
         if not preview_data.get("receipt"):
             ThemedMessageBox.critical(
                 dialog,
-                "Restore Error",
-                preview_data.get("error") or "No active fix receipt found in game directory."
+                tr("Restore Error"),
+                preview_data.get("error") or tr("No active fix receipt found in game directory.")
             )
             return
 
@@ -476,7 +475,7 @@ def init_luafix_tab(dialog) -> None:
                 ThemedMessageBox.information(dialog, success_title, msg)
                 load_fixes(force_refresh=True)
             else:
-                ThemedMessageBox.critical(dialog, "Restore Failed", msg)
+                ThemedMessageBox.critical(dialog, tr("Restore Failed"), msg)
         finally:
             QApplication.restoreOverrideCursor()
 

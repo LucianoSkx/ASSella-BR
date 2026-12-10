@@ -9,6 +9,7 @@ SLSsteam plugins:
 Strictly NO emojis used anywhere.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -30,7 +31,7 @@ def get_sls_config_dir() -> Path:
         if cfg and cfg.parent:
             return cfg.parent
     except Exception as exc:
-        logger.debug(f"[SlsLuaConfig] Error getting user config path: {exc}")
+        logger.debug(tr('[SlsLuaConfig] Error getting user config path: {0}').format(exc))
 
     # Fallback to standard XDG / home path
     xdg_config = os.environ.get("XDG_CONFIG_HOME")
@@ -109,7 +110,7 @@ def _parse_int(val_str: str) -> Optional[int]:
         try:
             return int(m.group(1))
         except ValueError as err:
-            logger.debug(f"[SlsLuaConfig] Failed to parse int from {val_str}: {err}")
+            logger.debug(tr('[SlsLuaConfig] Failed to parse int from {0}: {1}').format(val_str, err))
     return None
 
 
@@ -141,7 +142,7 @@ def read_lobster_conf(conf_path: Optional[Path] = None) -> Dict[str, Any]:
                 if b is not None:
                     cfg[key] = b
     except Exception as exc:
-        logger.error(f"[SlsLuaConfig] Failed to read {path}: {exc}")
+        logger.error(tr('[SlsLuaConfig] Failed to read {0}: {1}').format(path, exc))
 
     return cfg
 
@@ -169,7 +170,7 @@ def write_lobster_conf(cfg: Dict[str, Any], conf_path: Optional[Path] = None) ->
         path.write_text(lua_code, encoding="utf-8")
         return True
     except Exception as exc:
-        logger.error(f"[SlsLuaConfig] Failed to write {path}: {exc}")
+        logger.error(tr('[SlsLuaConfig] Failed to write {0}: {1}').format(path, exc))
         return False
 
 
@@ -210,7 +211,7 @@ def _timestamp_to_sort_key(ts: int) -> int:
             year = int(padded[6:10])
             return (year * 100000000) + (day * 1000000) + (hour * 10000) + minute
         except ValueError as exc:
-            logger.debug(f"[SlsLuaConfig] Could not parse legacy custom timestamp {s}: {exc}")
+            logger.debug(tr('[SlsLuaConfig] Could not parse legacy custom timestamp {0}: {1}').format(s, exc))
 
     return ts
 
@@ -257,14 +258,14 @@ def sync_hubcap_api_key(settings, conf_path: Optional[Path] = None) -> Tuple[boo
     if lua_sort > local_sort and is_valid_hubcap_key(lua_key):
         settings.setValue("morrenus_api_key", lua_key)
         settings.setValue("morrenus_api_key_timestamp", str(lua_ts))
-        logger.info(f"[SlsLuaConfig] Synced newer Hubcap API key from katamari.conf.lua (ts: {lua_ts}) to ASSella")
+        logger.info(tr('[SlsLuaConfig] Synced newer Hubcap API key from katamari.conf.lua (ts: {0}) to ASSella').format(lua_ts))
         return True, "Synced API key from katamari.conf.lua to ASSella"
 
     if (local_sort > lua_sort or (local_sort > 0 and lua_sort == 0)) and is_valid_hubcap_key(local_key):
         ok = KatamariConfigManager.set_hubcap_api_key(local_key, local_ts, path)
         if not ok:
             return False, "Could not write katamari.conf.lua"
-        logger.info(f"[SlsLuaConfig] Synced newer Hubcap API key from ASSella (ts: {local_ts}) to katamari.conf.lua")
+        logger.info(tr('[SlsLuaConfig] Synced newer Hubcap API key from ASSella (ts: {0}) to katamari.conf.lua').format(local_ts))
         return True, "Synced API key from ASSella to katamari.conf.lua"
 
     return False, "Already in sync"

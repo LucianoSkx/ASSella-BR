@@ -1,5 +1,6 @@
 """Steam library scanning, ACF parsing, and background size calculation mixin."""
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -56,10 +57,10 @@ class GameManagerScanningMixin:
         The UI will update automatically when the scan completes via signals.
         """
         if self.is_scanning or (self.scan_runner is not None and self.scan_runner.is_running()):
-            logger.info("Cancelling in-progress Steam library scan before starting a new scan")
+            logger.info(tr("Cancelling in-progress Steam library scan before starting a new scan"))
             self.cancel_scan()
 
-        logger.info("Starting async scan of Steam libraries for installed Steam games...")
+        logger.info(tr("Starting async scan of Steam libraries for installed Steam games..."))
 
         self._scan_cancelled = False
         self.is_scanning = True
@@ -91,7 +92,7 @@ class GameManagerScanningMixin:
             try:
                 self.scan_runner.stop(wait_ms=0, terminate_on_timeout=False)
             except Exception as e:
-                logger.debug(f"Error stopping scan runner: {e}")
+                logger.debug(tr('Error stopping scan runner: {0}').format(e))
         self.is_scanning = False
 
     def _perform_scan(self, generation: int | None = None):
@@ -105,7 +106,7 @@ class GameManagerScanningMixin:
         steam_libraries = get_steam_libraries()
 
         if not steam_libraries:
-            logger.warning("No Steam libraries found")
+            logger.warning(tr('No Steam libraries found'))
             if generation == getattr(self, "_scan_generation", generation):
                 QMetaObject.invokeMethod(
                     self,
@@ -115,7 +116,7 @@ class GameManagerScanningMixin:
                 )
             return 0
 
-        logger.info(f"Found {len(steam_libraries)} Steam library location(s)")
+        logger.info(tr('Found {0} Steam library location(s)').format(len(steam_libraries)))
 
         games_found = 0
         scanned_libraries = 0
@@ -135,7 +136,7 @@ class GameManagerScanningMixin:
                     if k not in global_acf_cache:
                         global_acf_cache[k] = v
         logger.debug(
-            f"Built global ACF cache with {len(global_acf_cache)} entries across {len(steam_libraries)} library(ies)"
+            tr('Built global ACF cache with {0} entries across {1} library(ies)').format(len(global_acf_cache), len(steam_libraries))
         )
 
         scanned_games = []
@@ -145,9 +146,9 @@ class GameManagerScanningMixin:
 
         for library_path in steam_libraries:
             if self._scan_cancelled or generation != getattr(self, "_scan_generation", generation):
-                logger.info("Scan cancelled before scanning remaining libraries")
+                logger.info(tr("Scan cancelled before scanning remaining libraries"))
                 break
-            logger.info(f"Scanning library: {library_path}")
+            logger.info(tr('Scanning library: {0}').format(library_path))
             scanned_libraries += 1
 
             games_found += self._scan_library(
@@ -160,7 +161,7 @@ class GameManagerScanningMixin:
             )
 
         if self._scan_cancelled or generation != getattr(self, "_scan_generation", generation):
-            logger.info("Discarding cancelled or superseded library scan results")
+            logger.info(tr("Discarding cancelled or superseded library scan results"))
             return games_found
 
         # Discover registered standalone custom folder games
@@ -176,14 +177,13 @@ class GameManagerScanningMixin:
                     # Try to remove the row so the library stops advertising a
                     # game that cannot be launched; a DB error only logs.
                     logger.info(
-                        f"[GameManager] Removing stale standalone record {appid} "
-                        f"(install path {inst_path!r} is gone)"
+                        tr('[GameManager] Removing stale standalone record {0} (install path {1!r} is gone)').format(appid, inst_path)
                     )
                     try:
                         DatabaseManager().remove_standalone_game(str(appid))
                     except Exception as e:
                         logger.debug(
-                            f"[GameManager] Could not remove stale standalone record {appid}: {e}"
+                            tr('[GameManager] Could not remove stale standalone record {0}: {1}').format(appid, e)
                         )
                     continue
                 # Skip empty directory
@@ -191,7 +191,7 @@ class GameManagerScanningMixin:
                     if not os.listdir(inst_path):
                         continue
                 except Exception as e:
-                    logger.debug(f"[GameManager] Could not scan directory {inst_path}: {e}")
+                    logger.debug(tr('[GameManager] Could not scan directory {0}: {1}').format(inst_path, e))
                     continue
 
                 # Avoid duplicates if already discovered
@@ -229,14 +229,14 @@ class GameManagerScanningMixin:
                 scanned_games.append(standalone_game)
                 games_found += 1
         except Exception as e:
-            logger.error(f"[GameManager] Error scanning standalone games: {e}")
+            logger.error(tr('[GameManager] Error scanning standalone games: {0}').format(e))
 
         accela_games_found = sum(
             1 for game in scanned_games if game.get("is_accela_install")
         )
         logger.info(
-            "Scan complete. Scanned %s library location(s), found %s installed Steam "
-            "game(s) (%s ACCELA-managed).",
+            tr("Scan complete. Scanned %s library location(s), found %s installed Steam "
+            "game(s) (%s ACCELA-managed)."),
             scanned_libraries,
             games_found,
             accela_games_found,
@@ -263,9 +263,7 @@ class GameManagerScanningMixin:
             keep = self._prefer_tracked_install(existing, g)
             self._games_by_appid[appid] = keep
             logger.warning(
-                "Duplicate install of AppID %s: '%s' and '%s'. Steam tracks '%s'; "
-                "the other folder is ignored for updates, launching and "
-                "AdditionalApps.",
+                tr("Duplicate install of AppID %s: '%s' and '%s'. Steam tracks '%s'; the other folder is ignored for updates, launching and AdditionalApps."),
                 appid,
                 existing.get("game_name"),
                 g.get("game_name"),
@@ -273,16 +271,16 @@ class GameManagerScanningMixin:
             )
         if duplicate_installs:
             logger.info(
-                "%s installed folder(s) duplicate an AppID already in the library",
+                tr("%s installed folder(s) duplicate an AppID already in the library"),
                 duplicate_installs,
             )
-        logger.debug(f"Rebuilt _games_by_appid with {len(self._games_by_appid)} entries")
+        logger.debug(tr('Rebuilt _games_by_appid with {0} entries').format(len(self._games_by_appid)))
 
         try:
             from utils.update_status_cache import get_update_status_cache
             get_update_status_cache().prune_orphans(set(self._games_by_appid.keys()))
         except Exception as _e:
-            logger.debug(f"[Scanning] Prune orphaned update status cache failed: {_e}")
+            logger.debug(tr('[Scanning] Prune orphaned update status cache failed: {0}').format(_e))
 
         if hasattr(self, "games_cache"):
             self.games_cache.save(self.games)
@@ -346,7 +344,7 @@ class GameManagerScanningMixin:
             active_thread = getattr(self, "_size_calc_thread", None)
             if active_thread is not None and active_thread.is_alive():
                 logger.debug(
-                    "Queued %d path(s) onto active SizeCalculator thread",
+                    tr("Queued %d path(s) onto active SizeCalculator thread"),
                     len(pending),
                 )
                 return
@@ -376,7 +374,7 @@ class GameManagerScanningMixin:
                                         if os.path.isfile(filepath) or os.path.islink(filepath):
                                             size += os.lstat(filepath).st_size
                                     except OSError as e:
-                                        logger.debug(f"  Skipped unreadable file {filepath}: {e}")
+                                        logger.debug(tr('  Skipped unreadable file {0}: {1}').format(filepath, e))
 
                             if (
                                 size > 0
@@ -391,7 +389,7 @@ class GameManagerScanningMixin:
                                         updated = True
                                         break
                         except Exception as e:
-                            logger.debug(f"Error calculating size for {game_name}: {e}")
+                            logger.debug(tr('Error calculating size for {0}: {1}').format(game_name, e))
                 finally:
                     with self._size_calc_lock:
                         if getattr(self, "_size_calc_thread", None) is threading.current_thread():
@@ -423,12 +421,12 @@ class GameManagerScanningMixin:
         games_found = 0
         steamapps_path = os.path.join(library_path, "steamapps")
         if not os.path.exists(steamapps_path):
-            logger.warning(f"Steamapps directory not found at: {steamapps_path}")
+            logger.warning(tr('Steamapps directory not found at: {0}').format(steamapps_path))
             return 0
 
         common_path = os.path.join(steamapps_path, "common")
         if not os.path.exists(common_path):
-            logger.warning(f"Common directory not found at: {common_path}")
+            logger.warning(tr('Common directory not found at: {0}').format(common_path))
             return 0
 
         acf_cache = (
@@ -436,7 +434,7 @@ class GameManagerScanningMixin:
             if global_acf_cache is not None
             else self._build_acf_cache(steamapps_path)
         )
-        logger.debug(f"Using ACF cache with {len(acf_cache)} entries for {library_path}")
+        logger.debug(tr('Using ACF cache with {0} entries for {1}').format(len(acf_cache), library_path))
 
         seen_paths = {game.get("install_path") for game in scanned_games}
 
@@ -453,7 +451,7 @@ class GameManagerScanningMixin:
             if cfg_path and cfg_path.exists():
                 decryption_keys = dict(get_decryption_keys(cfg_path) or {})
         except Exception as e:
-            logger.debug(f"Could not read DecryptionKeys during library scan: {e}")
+            logger.debug(tr('Could not read DecryptionKeys during library scan: {0}').format(e))
 
         plugin_games_dict = {}
         dlc_to_base = {}
@@ -463,13 +461,13 @@ class GameManagerScanningMixin:
             plugin_games_dict = get_all_plugin_games()
             dlc_to_base = build_dlc_reverse_map()
         except Exception as e:
-            logger.warning(f"Plugin game list unavailable, plugin games are not scanned: {e}")
+            logger.warning(tr('Plugin game list unavailable, plugin games are not scanned: {0}').format(e))
 
         try:
             with os.scandir(common_path) as entries:
                 for entry in entries:
                     if self._scan_cancelled:
-                        logger.info("Scan cancelled during library scan")
+                        logger.info(tr("Scan cancelled during library scan"))
                         break
                     try:
                         if not entry.is_dir():
@@ -482,7 +480,7 @@ class GameManagerScanningMixin:
                             continue
 
                         if not self._has_game_content(game_path):
-                            logger.debug(f"  Skipped empty game folder: {game_name}")
+                            logger.debug(tr('  Skipped empty game folder: {0}').format(game_name))
                             continue
 
                         marker_path = self._get_accela_marker_path(game_path)
@@ -504,14 +502,14 @@ class GameManagerScanningMixin:
                                     is_vapor = is_atom_target
                                 elif appid_str in owned_appids:
                                     logger.debug(
-                                        f"  Skipped owned Steam game: {game_name} ({appid_str})"
+                                        tr('  Skipped owned Steam game: {0} ({1})').format(game_name, appid_str)
                                     )
                                     continue
                                 else:
-                                    logger.debug(f"  Skipped non-ACCELA game: {game_name}")
+                                    logger.debug(tr('  Skipped non-ACCELA game: {0}').format(game_name))
                                     continue
                             else:
-                                logger.debug(f"  Skipped non-ACCELA game: {game_name}")
+                                logger.debug(tr('  Skipped non-ACCELA game: {0}').format(game_name))
                                 continue
 
                         game_data = self._collect_game_data(
@@ -532,7 +530,7 @@ class GameManagerScanningMixin:
                             seen_paths.add(game_path)
                             games_found += 1
                             logger.debug(
-                                "  Found %s game: %s",
+                                tr("  Found %s game: %s"),
                                 game_data.get(
                                     "source",
                                     "Vapor"
@@ -542,11 +540,11 @@ class GameManagerScanningMixin:
                                 game_data.get("game_name", game_name),
                             )
                     except OSError as e:
-                        logger.debug(f"  Skipped unreadable entry in {common_path}: {e}")
+                        logger.debug(tr('  Skipped unreadable entry in {0}: {1}').format(common_path, e))
                         continue
 
         except OSError as e:
-            logger.error(f"Error scanning {common_path}: {e}")
+            logger.error(tr('Error scanning {0}: {1}').format(common_path, e))
 
         # Second pass: directly discover any game in SLSsteam AdditionalApps or plugin_library
         # whose appmanifest resides in this library, verifying the installdir exists and has content.
@@ -592,8 +590,7 @@ class GameManagerScanningMixin:
                 seen_paths.add(game_path)
                 games_found += 1
                 logger.debug(
-                    f"  Found {game_data.get('source', 'managed')} game via manifest lookup: "
-                    f"{game_data.get('game_name', installdir)} ({appid_str})"
+                    tr('  Found {0} game via manifest lookup: {1} ({2})').format(game_data.get('source', 'managed'), game_data.get('game_name', installdir), appid_str)
                 )
 
         return games_found
@@ -625,10 +622,10 @@ class GameManagerScanningMixin:
                             cache[installdir.lower()] = (manifest_path, appid)
                             cache[f"appid:{appid}"] = (manifest_path, installdir)
                     except OSError as e:
-                        logger.debug(f"  Skipped unreadable appmanifest {manifest_path}: {e}")
+                        logger.debug(tr('  Skipped unreadable appmanifest {0}: {1}').format(manifest_path, e))
                         continue
         except OSError as e:
-            logger.debug(f"Error building ACF cache for {steamapps_path}: {e}")
+            logger.debug(tr('Error building ACF cache for {0}: {1}').format(steamapps_path, e))
         return cache
 
     @staticmethod
@@ -652,7 +649,7 @@ class GameManagerScanningMixin:
                         if entry.is_file() or entry.is_dir():
                             return True
                     except OSError as e:
-                        logger.debug(f"  Skipped unreadable entry in {game_path}: {e}")
+                        logger.debug(tr('  Skipped unreadable entry in {0}: {1}').format(game_path, e))
                         continue
 
             return False
@@ -726,7 +723,7 @@ class GameManagerScanningMixin:
                     "experimental_acf_independent", False, type=bool
                 )
             except Exception as e:
-                logger.debug(f"Could not read experimental_acf_independent setting: {e}")
+                logger.debug(tr('Could not read experimental_acf_independent setting: {0}').format(e))
                 experimental_mode = False
 
             meta_data = None
@@ -736,13 +733,13 @@ class GameManagerScanningMixin:
 
                     meta_data = load_accela_metadata(game_path)
                 except Exception as e:
-                    logger.debug(f"Failed to load ACCELA metadata fallback for {game_name}: {e}")
+                    logger.debug(tr('Failed to load ACCELA metadata fallback for {0}: {1}').format(game_name, e))
 
             if not appid and meta_data:
                 appid = meta_data.get("appid")
                 if appid:
                     logger.info(
-                        f"Resolved AppID {appid} from ACCELA metadata fallback for '{game_name}'"
+                        tr("Resolved AppID {0} from ACCELA metadata fallback for '{1}'").format(appid, game_name)
                     )
 
             if not acf_installdir and acf_cache and appid:
@@ -757,8 +754,7 @@ class GameManagerScanningMixin:
 
             if not appid:
                 logger.warning(
-                    f"FAILED to determine AppID for '{game_name}'. Game will have AppID='0' (unknown). "
-                    "This may happen if the ACF file's installdir doesn't match the folder name exactly."
+                    tr("FAILED to determine AppID for '{0}'. Game will have AppID='0' (unknown). This may happen if the ACF file's installdir doesn't match the folder name exactly.").format(game_name)
                 )
 
             plugin_record = None
@@ -768,7 +764,7 @@ class GameManagerScanningMixin:
 
                     plugin_record = get_plugin_game(appid, active_only=True)
                 except Exception as e:
-                    logger.debug(f"  Plugin library lookup failed for {appid}: {e}")
+                    logger.debug(tr('  Plugin library lookup failed for {0}: {1}').format(appid, e))
 
             is_plugin_game = bool(plugin_record)
 
@@ -793,7 +789,7 @@ class GameManagerScanningMixin:
                         if cfg_keys is None:
                             resolved_cfg_keys = dict(get_decryption_keys(cfg_path) or {})
                 except Exception as e:
-                    logger.debug(f"[GameManager] Config load error for {appid}: {e}")
+                    logger.debug(tr('[GameManager] Config load error for {0}: {1}').format(appid, e))
 
             valid_appid = bool(appid and appid not in ("0", "N/A", "unknown"))
             in_add = bool(
@@ -815,7 +811,7 @@ class GameManagerScanningMixin:
                     )
                     is_dlc_only = False if is_unowned_physical_accela else raw_dlc_only
                 except Exception as e:
-                    logger.debug(f"  DLC-only check failed for {appid}: {e}")
+                    logger.debug(tr('  DLC-only check failed for {0}: {1}').format(appid, e))
 
             if is_dlc_only:
                 self._scrub_dlc_only_base_appid(appid)
@@ -860,7 +856,7 @@ class GameManagerScanningMixin:
                                 appid, resolved_cfg_keys, c_deps.keys()
                             )
                     except Exception as e:
-                        logger.debug(f"[GameManager] Depot DB lookup skipped for {appid}: {e}")
+                        logger.debug(tr('[GameManager] Depot DB lookup skipped for {0}: {1}').format(appid, e))
 
             if is_dlc_only:
                 is_accela_install = False
@@ -887,18 +883,17 @@ class GameManagerScanningMixin:
                             m_data = json.load(mf)
                             marker_ts = float(m_data.get("last_updated") or 0)
                     except (OSError, ValueError, TypeError) as e:
-                        logger.debug(f"  Could not read {meta_json_path}: {e}")
+                        logger.debug(tr('  Could not read {0}: {1}').format(meta_json_path, e))
                 if marker_ts == 0 and marker_path and os.path.exists(marker_path):
                     try:
                         marker_ts = os.path.getmtime(marker_path)
                     except OSError as e:
-                        logger.debug(f"  Could not stat marker {marker_path}: {e}")
+                        logger.debug(tr('  Could not stat marker {0}: {1}').format(marker_path, e))
                         marker_ts = 0
 
                 if marker_ts >= plugin_ts:
                     logger.info(
-                        f"[MethodResolution] Game '{game_name}' ({appid}) has newer ACCELA marker "
-                        f"({marker_ts} >= {plugin_ts}); converting stale AT0-M record to ACCELA."
+                        tr("[MethodResolution] Game '{0}' ({1}) has newer ACCELA marker ({2} >= {3}); converting stale AT0-M record to ACCELA.").format(game_name, appid, marker_ts, plugin_ts)
                     )
                     try:
                         from utils.plugin_games import convert_plugin_game_to_accela
@@ -906,14 +901,13 @@ class GameManagerScanningMixin:
                         convert_plugin_game_to_accela(appid)
                     except Exception as e:
                         logger.debug(
-                            f"Failed to auto-clean stale plugin record for {appid}: {e}"
+                            tr('Failed to auto-clean stale plugin record for {0}: {1}').format(appid, e)
                         )
                     is_plugin_game = False
                     plugin_record = None
                 else:
                     logger.info(
-                        f"[MethodResolution] Game '{game_name}' ({appid}) was installed via AT0-M more recently "
-                        f"({plugin_ts} > {marker_ts}); removing legacy ACCELA marker."
+                        tr("[MethodResolution] Game '{0}' ({1}) was installed via AT0-M more recently ({2} > {3}); removing legacy ACCELA marker.").format(game_name, appid, plugin_ts, marker_ts)
                     )
                     try:
                         if os.path.isdir(marker_path):
@@ -921,7 +915,7 @@ class GameManagerScanningMixin:
                         else:
                             os.remove(marker_path)
                     except Exception as e:
-                        logger.debug(f"Failed to clean legacy marker for {appid}: {e}")
+                        logger.debug(tr('Failed to clean legacy marker for {0}: {1}').format(appid, e))
                     marker_path = None
                     is_accela_install = False
 
@@ -1007,7 +1001,7 @@ class GameManagerScanningMixin:
                                     get_settings().setValue(f"dlc_only_mode/{appid}", True)
                                 except Exception as e:
                                     logger.debug(
-                                        f"  Could not persist dlc_only_mode for {appid}: {e}"
+                                        tr('  Could not persist dlc_only_mode for {0}: {1}').format(appid, e)
                                     )
                                 if is_accela_install and not appmanifest_path:
                                     dlc_info = db.get_app_info(
@@ -1018,7 +1012,7 @@ class GameManagerScanningMixin:
                                     else:
                                         game_data["game_name"] = f"{game_name} [DLC]"
                     except Exception as e:
-                        logger.error(f"Error checking DLC-only status for {appid}: {e}")
+                        logger.error(tr('Error checking DLC-only status for {0}: {1}').format(appid, e))
 
             if is_accela_install:
                 persisted_selected_dlcs = load_selected_dlcs(game_path)
@@ -1038,7 +1032,7 @@ class GameManagerScanningMixin:
                         }
                         if persist_selected_dlcs(game_path, inferred_selected_dlcs):
                             logger.debug(
-                                f"Migrated and persisted {len(inferred_selected_dlcs)} DLC ID(s) for AppID {appid}"
+                                tr('Migrated and persisted {0} DLC ID(s) for AppID {1}').format(len(inferred_selected_dlcs), appid)
                             )
 
             size_on_disk = 0
@@ -1071,7 +1065,7 @@ class GameManagerScanningMixin:
                     acf_size_available = True
                     game_data["size_on_disk"] = size_on_disk
                     logger.debug(
-                        f"Using ACCELA metadata SizeOnDisk for {game_name}: {size_on_disk} bytes"
+                        tr('Using ACCELA metadata SizeOnDisk for {0}: {1} bytes').format(game_name, size_on_disk)
                     )
 
             if is_accela_install and depot_file and depot_file.exists():
@@ -1086,7 +1080,7 @@ class GameManagerScanningMixin:
                                 game_data.setdefault("installed_depots", {})[did] = {"manifest": mid}
                                 game_data.setdefault("depots", {})[did] = {"manifest": mid}
                 except Exception as e:
-                    logger.debug(f"Could not enrich depots from {depot_file}: {e}")
+                    logger.debug(tr('Could not enrich depots from {0}: {1}').format(depot_file, e))
 
             if game_data.pop("_acf_placeholder_name", False) or is_placeholder_game_name(
                 game_data.get("game_name"), appid
@@ -1115,7 +1109,7 @@ class GameManagerScanningMixin:
                     acf_size_available = True
                     game_data["size_on_disk"] = size_on_disk
                     logger.debug(
-                        f"Using cached SizeOnDisk for {game_name}: {size_on_disk} bytes"
+                        tr('Using cached SizeOnDisk for {0}: {1} bytes').format(game_name, size_on_disk)
                     )
 
             if not acf_size_available:
@@ -1127,7 +1121,7 @@ class GameManagerScanningMixin:
                     self._pending_size_calculations.append((game_path, appid, game_name))
                 else:
                     logger.debug(
-                        f"ACF SizeOnDisk not available, calculating size manually for {game_name}"
+                        tr('ACF SizeOnDisk not available, calculating size manually for {0}').format(game_name)
                     )
                     try:
                         for dirpath, _dirnames, filenames in os.walk(game_path):
@@ -1144,11 +1138,11 @@ class GameManagerScanningMixin:
                                         size_on_disk += os.lstat(filepath).st_size
                                 except OSError as e:
                                     logger.debug(
-                                        f"  Skipped unreadable file {filepath}: {e}"
+                                        tr('  Skipped unreadable file {0}: {1}').format(filepath, e)
                                     )
                     except OSError as e:
                         logger.debug(
-                            f"  Size scan incomplete for {game_path}, size may be low: {e}"
+                            tr('  Size scan incomplete for {0}, size may be low: {1}').format(game_path, e)
                         )
                     game_data["size_on_disk"] = size_on_disk
             else:
@@ -1182,7 +1176,7 @@ class GameManagerScanningMixin:
                             game_data["pin_build"] = True
                     except Exception as e:
                         logger.debug(
-                            f"  AT0-M ManifestIds pin check failed for {appid}: {e}"
+                            tr('  AT0-M ManifestIds pin check failed for {0}: {1}').format(appid, e)
                         )
                     if not is_at0m_pinned:
                         try:
@@ -1197,7 +1191,7 @@ class GameManagerScanningMixin:
                                 game_data["at0m_update_details"] = stat
                         except Exception as e:
                             logger.debug(
-                                f"  AT0-M update status lookup failed for {appid}: {e}"
+                                tr('  AT0-M update status lookup failed for {0}: {1}').format(appid, e)
                             )
                 game_data["update_status"] = at0m_status
                 game_data["installed_branch"] = "public"
@@ -1209,7 +1203,7 @@ class GameManagerScanningMixin:
                         _s.setValue(f"selected_branch/{appid}", "public")
                     except Exception as e:
                         logger.debug(
-                            f"  Could not record the public branch for {appid}: {e}"
+                            tr('  Could not record the public branch for {0}: {1}').format(appid, e)
                         )
                 return game_data
 
@@ -1223,7 +1217,7 @@ class GameManagerScanningMixin:
                 if cached_status is not None:
                     game_data["update_status"] = cached_status
                     logger.debug(
-                        f"Restored cached update status for {game_name} ({appid}): {cached_status}"
+                        tr('Restored cached update status for {0} ({1}): {2}').format(game_name, appid, cached_status)
                     )
                 else:
                     raw_status = get_update_cache().get_raw_status(appid)
@@ -1241,7 +1235,7 @@ class GameManagerScanningMixin:
 
         except Exception as e:
             logger.error(
-                f"Error collecting game data for {game_name}: {e}", exc_info=True
+                tr('Error collecting game data for {0}: {1}').format(game_name, e), exc_info=True
             )
             return None
 
@@ -1254,16 +1248,16 @@ class GameManagerScanningMixin:
             result = acf_cache.get(game_name) or acf_cache.get(game_name.lower())
             if result:
                 appmanifest_path, appid = result
-                logger.debug(f"ACF cache hit for '{game_name}': AppID={appid}")
+                logger.debug(tr("ACF cache hit for '{0}': AppID={1}").format(game_name, appid))
                 return appmanifest_path, appid
-            logger.debug(f"ACF cache miss for '{game_name}' — no matching manifest found")
+            logger.debug(tr("ACF cache miss for '{0}' — no matching manifest found").format(game_name))
             return None, None
 
         appmanifest_path = None
         appid = None
         steamapps_path = os.path.join(library_path, "steamapps")
         if os.path.exists(steamapps_path):
-            logger.debug(f"Looking for ACF match for game (no cache): '{game_name}'")
+            logger.debug(tr("Looking for ACF match for game (no cache): '{0}'").format(game_name))
             try:
                 with os.scandir(steamapps_path) as entries:
                     for entry in entries:
@@ -1290,20 +1284,20 @@ class GameManagerScanningMixin:
                                         appid = entry.name.replace(
                                             "appmanifest_", ""
                                         ).replace(".acf", "")
-                                        logger.debug(f"  ✓ Match found! AppID: {appid}")
+                                        logger.debug(tr('  ✓ Match found! AppID: {0}').format(appid))
                                         break
                             except OSError as e:
                                 logger.debug(
-                                    f"  Skipped unreadable appmanifest {test_manifest_path}: {e}"
+                                    tr('  Skipped unreadable appmanifest {0}: {1}').format(test_manifest_path, e)
                                 )
                                 continue
                         except OSError as e:
                             logger.debug(
-                                f"  Skipped unreadable entry while matching {game_name}: {e}"
+                                tr('  Skipped unreadable entry while matching {0}: {1}').format(game_name, e)
                             )
                             continue
             except OSError as e:
-                logger.debug(f"  Error scanning steamapps directory: {e}")
+                logger.debug(tr('  Error scanning steamapps directory: {0}').format(e))
 
         return appmanifest_path, appid
 
@@ -1341,9 +1335,7 @@ class GameManagerScanningMixin:
                         # duplicate folder rename the game (and rewrite the
                         # AdditionalApps comment) on every scan.
                         logger.info(
-                            f"'{game_data.get('game_name')}' is a duplicate install of "
-                            f"AppID {aid_val} (Steam tracks '{acf_name}'); keeping the "
-                            "tracked folder's title"
+                            tr("'{0}' is a duplicate install of AppID {1} (Steam tracks '{2}'); keeping the tracked folder's title").format(game_data.get('game_name'), aid_val, acf_name)
                         )
                     else:
                         game_data["game_name"] = acf_name
@@ -1369,7 +1361,7 @@ class GameManagerScanningMixin:
                             if _appid:
                                 _s.setValue(f"installed_branch/{_appid}", betakey_val)
                         except Exception as e:
-                            logger.debug(f"  Could not record the installed branch: {e}")
+                            logger.debug(tr('  Could not record the installed branch: {0}').format(e))
 
                 sizeon_disk_match = re.search(r'"SizeOnDisk"\s+"([^"]+)"', content)
                 if sizeon_disk_match:
@@ -1378,7 +1370,7 @@ class GameManagerScanningMixin:
                         game_data["size_on_disk"] = acf_size
                         acf_size_available = True
                         logger.debug(
-                            f"Using ACF SizeOnDisk for {game_data['game_name']}: {acf_size} bytes"
+                            tr('Using ACF SizeOnDisk for {0}: {1} bytes').format(game_data['game_name'], acf_size)
                         )
 
                 try:
@@ -1397,7 +1389,7 @@ class GameManagerScanningMixin:
                                 for k, v in installed_depots.items()
                             }
                 except Exception as ex_depots:
-                    logger.debug(f"VDF depot parse fallback for {appmanifest_path}: {ex_depots}")
+                    logger.debug(tr('VDF depot parse fallback for {0}: {1}').format(appmanifest_path, ex_depots))
                     depot_matches = re.findall(
                         r'"(\d{4,9})"\s*\{[^}]*"manifest"\s*"(\d+)"', content
                     )
@@ -1407,6 +1399,6 @@ class GameManagerScanningMixin:
                         if not game_data.get("depots"):
                             game_data["depots"] = d_dict
         except Exception as e:
-            logger.debug(f"Could not parse ACF file {appmanifest_path}: {e}")
+            logger.debug(tr('Could not parse ACF file {0}: {1}').format(appmanifest_path, e))
 
         return acf_size_available

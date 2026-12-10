@@ -1,0 +1,158 @@
+#Exemplo de configuração de AppIds para quem não conhece YAML:
+#AppIds:
+#  - 440
+#  - 730
+#Cuidado para não bagunçar os espaços! Senão não vai funcionar
+
+#Exemplo de DlcData:
+#DlcData:
+#  AppId:
+#    FirstDlcAppId: "Dlc Name"
+#    SecondDlcAppId: "Dlc Name"
+
+#Exemplo de DenuvoGames:
+#DenuvoGames:
+#  SteamId:
+#    -  AppId1
+#    -  AppId2
+
+#Exemplo de FakeAppIds:
+#FakeAppIds:
+#  AppId1: FakeAppId1
+#  AppId2: FakeAppId2
+
+#Desativa o bloqueio de licença do Compartilhamento Familiar para você e outros
+DisableFamilyShareLock: yes
+
+#Troca para lista de permissões em vez da lista de bloqueio padrão
+UseWhitelist: no
+
+#Lista de AppIds para incluir/excluir. Especifique cada DLC que você quer incluir/excluir individualmente
+#ou adicione o AppId pai do DLC (o do jogo) para permitir desbloquear todos os seus AppIds filhos
+AppIds:
+
+#AppIds adicionais a injetar (sobrescreve OwnerIds de apps compartilhados com você! Isso quebra downloads)
+#É melhor usar isto apenas em jogos que NÃO estão na sua biblioteca.
+#AppIds desta lista são adicionados automaticamente à sua configuração de AppIds, mas só na verificação inicial.
+#Eles são ignorados nas verificações de exclusão do AppId pai
+AdditionalApps:
+
+#Dados extras para DLCs de um AppId específico. Só é necessário
+#quando o app que você está jogando bate no limite de 64 DLCs do Steam
+DlcData:
+
+#Usado para obter ProductInfo dos servidores do Steam para alguns jogos
+AppTokens:
+
+#Chaves de CD legadas exigidas por alguns jogos
+#Se não for especificado, o SLSsteam gera uma chave aleatória 4 * 4 usando A-Z + 0-9 com base no seu accountId + appId
+#Para excluir chaves de CD injetadas, apague cdk_[número] do seu localconfig.vdf
+CDKeys:
+
+#Simula o Steam offline para AppIds específicos. Mesmo formato de AppIds
+FakeOffline:
+
+#Muda AppIds de jogos para ativar recursos de rede
+#Use 0 como chave para definir para todos os apps não possuídos
+#Não execute vários apps sob o mesmo AppId ao mesmo tempo! É possível, mas
+#logo causará comportamento indefinido
+#Requer acesso a /proc para ler o AppId real dos processos a partir do ambiente deles (a maioria das distros permite isso por padrão)
+FakeAppIds:
+
+#Substitui IDs de manifesto de depot
+#Use isto para baixar versões antigas ou travar um jogo numa versão específica
+ManifestIds:
+
+#Nunca baixar estes depots
+DepotBlacklist:
+
+#Status personalizados no jogo. Defina AppId como 0 para desativar
+IdleStatus:
+  AppId: 0
+  Title: ""
+
+#Substitui títulos de jogos. Só funciona com appIds possuídos! Para appIds injetados, use UnownedStatus ou combine com FakeAppIds
+GameTitles:
+
+#Substitui datas de compra
+SubscriptionTimestamps:
+
+#Impede jogos de desbloquear em contas erradas
+DenuvoGames:
+
+#Substitui o SteamId que um app enxerga. Só é necessário quando a falsificação automática de SteamId
+#falha (alguns jogos chamam GetSteamId antes de pedir seu ticket)
+#Também pode ser usado para contornar saves bloqueados
+#Defina como SteamId ou 0 para usar o SteamId do AppOwnershipTicket em cache
+SteamIdOverride:
+
+#Torna a falsificação de steamId bem mais inteligente que o padrão, ao analisar
+#Obtém automaticamente os esquemas de Conquistas da CDN do Steam, mantendo-os sempre atualizados
+#Deixa a página de carregamento do jogo mais lenta na primeira vez que você a abre
+#Se não quiser isso, defina como 0 e use tools/schema-grabber para obtê-los fora do Steam
+#para obter os esquemas de conquistas. Isso volta ao comportamento anterior de recorrer ao
+#cache offline (appcache/stats) quando uma requisição GetUserStats falha
+MaxSchemaTries: 10
+
+#Substitui comandos direto no CUser::SpawnGame. Use %command% como string especial, como no próprio Steam
+#Existem duas chaves especiais:
+#4294967294: Define a opção de inicialização para todos os apps não possuídos
+#4294967295: Define a opção de inicialização para todos os apps (a de não possuídos sobrescreve, se existir)
+LaunchOptions:
+
+#Desativa o SLSsteam automaticamente quando steamclient.so não corresponde a um hash de arquivo predefinido sabidamente funcional
+#Ative isto se você planeja usar o SLSsteam no modo de jogo do Steam Deck
+SafeMode: no
+
+#Avisa o usuário por notificação quando o hash do steamclient.so difere do hash seguro conhecido
+#Útil principalmente para desenvolvimento, para eu não perder uma atualização sem querer
+WarnHashMissmatch: no
+
+#Notifica quando o SLSsteam termina de inicializar
+NotifyInit: yes
+
+#Permite enviar comandos ao SLSsteam via /tmp/SLSsteam.API
+API: no
+
+#Permite o uso de plugins Lua do subdiretório de plugins
+#Plugins do SLSsteam podem executar código arbitrário! Execute apenas plugins confiáveis
+Plugins: no
+
+#Desativa saves em nuvem para jogos desbloqueados. Defina "no" se você usa CloudRedirect ou similar.
+DisableCloud: yes
+
+#Desativa atualizações para AppIds em AdditionalApps
+#Só funciona para jogos não possuídos, pois eles não recebem depots de CUserAppManager::BuildDepotDependency.
+#Para jogos possuídos, use ManifestIds
+DisableUpdates: yes
+
+#Muda o nome da sua Persona no cliente
+FakeName: ""
+
+#Muda o e-mail da sua conta no cliente. Deixe em branco para desativar
+FakeEmail: ""
+
+#Muda o saldo da sua carteira no cliente. 0 para desativar
+FakeWalletBalance: 0
+
+#Níveis de log:
+#Trace = 0x1 #Rastreamento
+#Once = 0x2 #Registrar só uma vez
+#Debug = 0x4 #Declarações de depuração
+#Warn = 0x8 #Algo deu errado, mas não é terrível
+#Error = 0x10 #Algo deu errado e é terrível/irrecuperável. A função falhou
+#Info = 0x20 #Log para usuários/ferramentas externas
+#NotifyShort = 0x40
+#NotifyLong = 0x80
+#LogLevels abaixo de Warn são removidos das versões de lançamento
+#Se quiser usá-los, use uma versão debug
+#LogLevels são flags bit a bit; por exemplo, para mostrar apenas
+#Notificações Longas e Erros, use 0x90 (calculado via 0x80 ou 0x10)
+#O padrão ativa tudo
+LogLevels: 0xff
+
+#Despeja todos os IClientInterfaceMaps usados
+DumpClientInterfaces: no
+
+#Registra todas as chamadas ao Steamworks (isso deixa o log enorme! Útil só para depuração/análise
+ExtendedLogging: no

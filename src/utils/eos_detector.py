@@ -6,6 +6,7 @@ EOSSDK-Win64-Shipping.dll (or the renamed EOSSDK-Win64-Shipping.yes) is present.
 Also handles hash-based detection and applying/removing the EOS proxy.
 """
 
+from utils.i18n import tr
 import hashlib
 import logging
 import os
@@ -56,17 +57,17 @@ def ensure_eos_proxy_dll(target_path: Optional[Union[str, Path]] = None) -> Opti
 
     try:
         import urllib.request
-        logger.info(f"EOS proxy DLL not found locally. Auto-downloading from {EOS_PROXY_URL}...")
+        logger.info(tr('EOS proxy DLL not found locally. Auto-downloading from {0}...').format(EOS_PROXY_URL))
         dest.parent.mkdir(parents=True, exist_ok=True)
         req = urllib.request.Request(EOS_PROXY_URL, headers={"User-Agent": "ASSella/3.0"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = resp.read()
         if data:
             dest.write_bytes(data)
-            logger.info(f"Successfully downloaded EOS proxy DLL ({len(data)} bytes) to {dest}")
+            logger.info(tr('Successfully downloaded EOS proxy DLL ({0} bytes) to {1}').format(len(data), dest))
             return dest
     except Exception as exc:
-        logger.error(f"Failed to auto-download EOS proxy DLL from GitHub: {exc}")
+        logger.error(tr('Failed to auto-download EOS proxy DLL from GitHub: {0}').format(exc))
 
     return None
 
@@ -89,7 +90,7 @@ class EOSDetector:
                     h.update(chunk)
             return h.hexdigest()
         except Exception as e:
-            logger.debug(f"Failed to calculate SHA-256 for {file_path}: {e}")
+            logger.debug(tr('Failed to calculate SHA-256 for {0}: {1}').format(file_path, e))
             return None
 
     @classmethod
@@ -195,7 +196,7 @@ class EOSDetector:
         """
         proxy_src = ensure_eos_proxy_dll(proxy_src_path)
         if not proxy_src or not proxy_src.exists():
-            logger.error("EOS proxy DLL not found and could not be downloaded")
+            logger.error(tr("EOS proxy DLL not found and could not be downloaded"))
             return False
 
         dir_path = Path(game_directory)
@@ -228,7 +229,7 @@ class EOSDetector:
                         try:
                             found_yes.unlink()
                         except Exception as e:
-                            logger.warning(f"Could not remove stale {found_yes}: {e}")
+                            logger.warning(tr('Could not remove stale {0}: {1}').format(found_yes, e))
                     found_dll.rename(yes_target)
                     shutil.copy2(proxy_src, dll_target)
                     applied = True
@@ -237,7 +238,7 @@ class EOSDetector:
                     shutil.copy2(proxy_src, dll_target)
                     applied = True
         except Exception as e:
-            logger.error(f"Error applying EOS proxy in {game_directory}: {e}", exc_info=True)
+            logger.error(tr('Error applying EOS proxy in {0}: {1}').format(game_directory, e), exc_info=True)
             return False
 
         return applied
@@ -275,11 +276,11 @@ class EOSDetector:
                         try:
                             found_dll.unlink()
                         except Exception as e:
-                            logger.warning(f"Could not remove proxy DLL {found_dll}: {e}")
+                            logger.warning(tr('Could not remove proxy DLL {0}: {1}').format(found_dll, e))
                     found_yes.rename(dll_target)
                     removed = True
         except Exception as e:
-            logger.error(f"Error removing EOS proxy in {game_directory}: {e}", exc_info=True)
+            logger.error(tr('Error removing EOS proxy in {0}: {1}').format(game_directory, e), exc_info=True)
             return False
 
         return removed

@@ -4,6 +4,7 @@ Provides centralized logic for checking DLC-only mode state, parsing installed D
 syncing SLSsteam config, and formatting user-facing uninstall messages.
 """
 
+from utils.i18n import tr
 import os
 import re
 import shutil
@@ -145,7 +146,7 @@ def filter_dlc_depots_only(
             if app_info and isinstance(app_info.get("depots"), dict):
                 meta_dict = app_info["depots"]
         except Exception as e:
-            logger.debug(f"[DLCHelpers] depot metadata lookup failed for {appid_str}: {e}")
+            logger.debug(tr('[DLCHelpers] depot metadata lookup failed for {0}: {1}').format(appid_str, e))
 
     dlc_mapped_depots: Set[str] = set()
     try:
@@ -154,7 +155,7 @@ def filter_dlc_depots_only(
             if aid != appid_str and (not dlc_set or aid in dlc_set):
                 dlc_mapped_depots.update(str(d).strip() for d in dids)
     except Exception as e:
-        logger.debug(f"[DLCHelpers] build_app_to_depots_map in filter_dlc_depots_only failed: {e}")
+        logger.debug(tr('[DLCHelpers] build_app_to_depots_map in filter_dlc_depots_only failed: {0}').format(e))
 
     filtered = []
     for d in depot_ids:
@@ -233,7 +234,7 @@ def build_app_to_depots_map(
                     for did in a_info["depots"].keys():
                         mapping.setdefault(aid, set()).add(str(did).strip())
     except Exception as e:
-        logger.debug(f"[DLCHelpers] DB map error for {appid_str}: {e}")
+        logger.debug(tr('[DLCHelpers] DB map error for {0}: {1}').format(appid_str, e))
 
     # 2. Check game_data / installed_depots from ACF & game_data depots
     inst_depots = gd.get("installed_depots") or {}
@@ -300,7 +301,7 @@ def build_app_to_depots_map(
                         if did != appid_str:
                             mapping.setdefault(current_target_appid, set()).add(did)
     except Exception as e:
-        logger.debug(f"[DLCHelpers] Lua parse error for {appid_str}: {e}")
+        logger.debug(tr('[DLCHelpers] Lua parse error for {0}: {1}').format(appid_str, e))
 
     # 4. Check Plugin Library for all target apps
     try:
@@ -329,7 +330,7 @@ def build_app_to_depots_map(
             for dlc_id in dlc_ids:
                 target_apps.add(dlc_id)
     except Exception as e:
-        logger.warning(f"[DLCHelpers] plugin library unreadable, plugin DLCs are not mapped: {e}")
+        logger.warning(tr('[DLCHelpers] plugin library unreadable, plugin DLCs are not mapped: {0}').format(e))
 
     # 5. Direct match: where DLC AppID == DepotID (strictly for DLCs, NEVER base game)
     for aid in target_apps:
@@ -435,7 +436,7 @@ def resolve_dlc_mapping_for_selection(
         from managers.db_manager import DatabaseManager
         db = DatabaseManager()
     except Exception as e:
-        logger.debug(f"[DLCHelpers] DLC names cannot be read from the DB: {e}")
+        logger.debug(tr('[DLCHelpers] DLC names cannot be read from the DB: {0}').format(e))
 
     # If user explicitly included/selected the parent AppID, allow it in AdditionalApps
     if include_parent:
@@ -463,7 +464,7 @@ def is_dlc_only_mode(appid: str) -> bool:
         settings = get_settings()
         return settings.value(f"dlc_only_mode/{appid}", False, type=bool)
     except Exception as e:
-        logger.error(f"Error checking dlc_only_mode setting for {appid}: {e}")
+        logger.error(tr('Error checking dlc_only_mode setting for {0}: {1}').format(appid, e))
         return False
 
 
@@ -658,13 +659,13 @@ def discover_dlc_depots(
 
                 fetcher = get_depot_info_from_api
             except Exception:
-                logger.debug("DLC discovery: no depot fetcher available", exc_info=True)
+                logger.debug(tr("DLC discovery: no depot fetcher available"), exc_info=True)
                 fetcher = None
         if fetcher is not None:
             try:
                 info = fetcher(appid)
             except Exception:
-                logger.debug("DLC discovery: depot lookup failed for %s", appid, exc_info=True)
+                logger.debug(tr("DLC discovery: depot lookup failed for %s"), appid, exc_info=True)
                 info = None
             if _absorb_app_info(appid, info, catalog, found):
                 sources.append("pics")
@@ -676,7 +677,7 @@ def discover_dlc_depots(
         try:
             names = lookup(appid)
         except Exception:
-            logger.debug("DLC discovery: store lookup failed for %s", appid, exc_info=True)
+            logger.debug(tr("DLC discovery: store lookup failed for %s"), appid, exc_info=True)
             names = None
         if isinstance(names, dict):
             pairs = list(names.items())
@@ -758,7 +759,7 @@ def get_dlc_only_info(base_appid: str) -> List[Dict[str, str]]:
                         finally:
                             conn.close()
                     except sqlite3.Error as e:
-                        logger.debug(f"[DLCMode] app name lookup for {dlc_appid} failed: {e}")
+                        logger.debug(tr('[DLCMode] app name lookup for {0} failed: {1}').format(dlc_appid, e))
 
                 if not dlc_name and desc:
                     dlc_name = desc.replace(" - Depot " + did, "").strip()
@@ -770,7 +771,7 @@ def get_dlc_only_info(base_appid: str) -> List[Dict[str, str]]:
                     "base_game_name": base_game_name
                 })
     except Exception as e:
-        logger.error(f"Error checking dlc_only_mode for {base_appid}: {e}")
+        logger.error(tr('Error checking dlc_only_mode for {0}: {1}').format(base_appid, e))
 
     return results
 
@@ -852,7 +853,7 @@ def get_all_dlcs_for_app(appid: str, game_data: Optional[dict] = None, allow_net
                     "base_game_name": game_name,
                 })
     except Exception as e:
-        logger.debug(f"Could not fetch DLC list for {appid_str} from Steam Store API: {e}")
+        logger.debug(tr('Could not fetch DLC list for {0} from Steam Store API: {1}').format(appid_str, e))
 
     return list(results_by_id.values())
 
@@ -892,7 +893,7 @@ def restore_goldberg_backups(game_dir: str) -> List[str]:
                 try:
                     os.remove(aid_txt)
                 except OSError as e:
-                    logger.debug(f"[DLCMode] could not remove {aid_txt}: {e}")
+                    logger.debug(tr('[DLCMode] could not remove {0}: {1}').format(aid_txt, e))
             for fname in files:
                 if fname.lower().endswith((".dll.valve", ".so.valve")):
                     orig_name = fname[:-6]
@@ -902,13 +903,13 @@ def restore_goldberg_backups(game_dir: str) -> List[str]:
                         try:
                             os.remove(orig_path)
                         except OSError as e:
-                            logger.debug(f"[DLCMode] could not remove {orig_path} before restoring {orig_name}: {e}")
+                            logger.debug(tr('[DLCMode] could not remove {0} before restoring {1}: {2}').format(orig_path, orig_name, e))
                     try:
                         os.rename(bak_path, orig_path)
                         restored.append(orig_name)
-                        logger.info(f"[DLCMode] Restored Goldberg backup {orig_name} in {root}")
+                        logger.info(tr('[DLCMode] Restored Goldberg backup {0} in {1}').format(orig_name, root))
                     except Exception as r_err:
-                        logger.warning(f"Failed to restore {bak_path}: {r_err}")
+                        logger.warning(tr('Failed to restore {0}: {1}').format(bak_path, r_err))
     return restored
 
 
@@ -947,7 +948,7 @@ def get_base_depot_ids_for_app(appid: str, game_data: Optional[dict] = None) -> 
                 else:
                     base_depots.add(did_str)
     except Exception as e:
-        logger.debug(f"Could not load depots from DB for {appid_str}: {e}")
+        logger.debug(tr('Could not load depots from DB for {0}: {1}').format(appid_str, e))
 
     # 3. Exclude any known DLC AppIDs
     try:
@@ -955,7 +956,7 @@ def get_base_depot_ids_for_app(appid: str, game_data: Optional[dict] = None) -> 
         dlc_appids = {str(d["dlc_appid"]) for d in dlc_list}
         base_depots = {d for d in base_depots if d not in dlc_appids}
     except Exception as e:
-        logger.debug(f"[DLCHelpers] DLC AppIDs unavailable for {appid_str}, DLC depots stay in the base list: {e}")
+        logger.debug(tr('[DLCHelpers] DLC AppIDs unavailable for {0}, DLC depots stay in the base list: {1}').format(appid_str, e))
 
     return sorted(list(base_depots))
 
@@ -989,7 +990,7 @@ def get_installed_depot_ids(appid: str) -> List[str]:
                     depots.append(did)
         return depots
     except Exception as e:
-        logger.debug(f"[DLCHelpers] installed depot list for {appid_str} is unreadable: {e}")
+        logger.debug(tr('[DLCHelpers] installed depot list for {0} is unreadable: {1}').format(appid_str, e))
         return []
 
 
@@ -1018,7 +1019,7 @@ def resolve_depot_scope(
         if saved:
             scope = {str(d) for d in saved}
     except Exception as e:
-        logger.debug(f"[DLCHelpers] saved scope for {appid_str} is unreadable: {e}")
+        logger.debug(tr('[DLCHelpers] saved scope for {0} is unreadable: {1}').format(appid_str, e))
 
     if extra_scope:
         scope = (scope or set()) | {str(d) for d in extra_scope}
@@ -1056,7 +1057,7 @@ def get_saved_depot_selection(appid: str) -> List[str]:
             elif isinstance(data, list):
                 return [str(d) for d in data]
     except Exception as e:
-        logger.debug(f"[DLCHelpers] saved selection for {appid_str} is unreadable: {e}")
+        logger.debug(tr('[DLCHelpers] saved selection for {0} is unreadable: {1}').format(appid_str, e))
 
     try:
         from utils.helpers import get_base_path
@@ -1072,7 +1073,7 @@ def get_saved_depot_selection(appid: str) -> List[str]:
             if depots:
                 return depots
     except Exception as e:
-        logger.debug(f"[DLCHelpers] depot file fallback for {appid_str} failed: {e}")
+        logger.debug(tr('[DLCHelpers] depot file fallback for {0} failed: {1}').format(appid_str, e))
 
     return []
 
@@ -1174,7 +1175,7 @@ def purge_and_sanitize_for_dlc_only(
         if app_info and app_info.get("depots"):
             all_game_depots.update(str(d) for d in app_info["depots"].keys())
     except Exception as e:
-        logger.debug(f"[DLCMode] known depot list limited to the in-memory data for {appid_str}: {e}")
+        logger.debug(tr('[DLCMode] known depot list limited to the in-memory data for {0}: {1}').format(appid_str, e))
 
     if config_path and config_path.exists():
         # 1. Resolve smart DLC & depot mapping
@@ -1225,7 +1226,7 @@ def purge_and_sanitize_for_dlc_only(
                 if remove_additional_app(config_path, stale_id):
                     summary["dlcs_removed"].append(stale_id)
         except Exception as e:
-            logger.debug(f"[DLCMode] Could not prune stale DLC AppIDs for {appid_str}: {e}")
+            logger.debug(tr('[DLCMode] Could not prune stale DLC AppIDs for {0}: {1}').format(appid_str, e))
 
         if len(pure_dlcs) >= DLC_DATA_THRESHOLD:
             add_dlc_data_batch(config_path, appid_str, pure_dlcs)
@@ -1294,7 +1295,7 @@ def purge_and_sanitize_for_dlc_only(
                 for k, v in cached_dkm.items():
                     depot_keys.setdefault(str(k), v)
         except Exception as e:
-            logger.debug(f"[DLCMode] Error querying DepotKeyManager for {appid_str}: {e}")
+            logger.debug(tr('[DLCMode] Error querying DepotKeyManager for {0}: {1}').format(appid_str, e))
 
         # Add decryption keys for selected DLC depots (and selected DLC appids / parent if keyed)
         for d in (sel_dlc_depots | set(sel_dlcappid_set.keys())):
@@ -1316,7 +1317,7 @@ def purge_and_sanitize_for_dlc_only(
             from core.native_steam.native_steam_handoff import sync_manifests_to_depotcache
             sync_manifests_to_depotcache(appid_str)
         except Exception as e:
-            logger.debug(f"[DLCMode] Error syncing manifests to depotcache: {e}")
+            logger.debug(tr('[DLCMode] Error syncing manifests to depotcache: {0}').format(e))
 
         # 5. Remove FakeAppIds for this app (disable SLSonline)
         if remove_fake_app_id(config_path, appid_str):
@@ -1347,7 +1348,7 @@ def purge_and_sanitize_for_dlc_only(
             settings = get_settings()
             target_install = settings.value(f"game_dir/{appid_str}", "")
         except Exception as e:
-            logger.debug(f"[DLCMode] no install path recorded for {appid_str}: {e}")
+            logger.debug(tr('[DLCMode] no install path recorded for {0}: {1}').format(appid_str, e))
 
     if target_install and os.path.isdir(target_install):
         # A. Goldberg restore
@@ -1356,7 +1357,7 @@ def purge_and_sanitize_for_dlc_only(
             if restored:
                 summary["goldberg_restored"].extend(restored)
         except Exception as ge:
-            logger.warning(f"Error restoring Goldberg in {target_install}: {ge}")
+            logger.warning(tr('Error restoring Goldberg in {0}: {1}').format(target_install, ge))
 
         # B. EOS proxy remove
         try:
@@ -1366,7 +1367,7 @@ def purge_and_sanitize_for_dlc_only(
                 if EOSDetector.remove_proxy(target_install):
                     summary["eos_proxy_removed"] = True
         except Exception as ee:
-            logger.warning(f"Error removing EOS proxy in {target_install}: {ee}")
+            logger.warning(tr('Error removing EOS proxy in {0}: {1}').format(target_install, ee))
 
     return summary
 
@@ -1478,7 +1479,7 @@ def sync_dlc_only_sls_config(
                 add_additional_app_outcome(config_path, dlc_id, comment)
 
         logger.info(
-            "[DLC Sync] AppID %s: selected=%d, removed=%d, storage=%s",
+            tr("[DLC Sync] AppID %s: selected=%d, removed=%d, storage=%s"),
             appid_str,
             len(selected_dlcs),
             len(unselected_dlcs),
@@ -1566,7 +1567,7 @@ def has_game_dlcs(appid: str, depots: Optional[Dict[str, Any]] = None) -> bool:
                     if d_data.get("is_dlc") or d_data.get("dlcappid"):
                         return True
     except Exception as e:
-        logger.debug(f"[DLCMode] DB DLC check error for {appid_str}: {e}")
+        logger.debug(tr('[DLCMode] DB DLC check error for {0}: {1}').format(appid_str, e))
 
     # 3. Live Steam PICS / SteamCMD app/depot info
     try:
@@ -1584,7 +1585,7 @@ def has_game_dlcs(appid: str, depots: Optional[Dict[str, Any]] = None) -> bool:
                 if isinstance(listofdlc, int) and listofdlc > 0:
                     return True
     except Exception as e:
-        logger.debug(f"[DLCMode] API DLC check error for {appid_str}: {e}")
+        logger.debug(tr('[DLCMode] API DLC check error for {0}: {1}').format(appid_str, e))
 
     # 4. Check saved .depot file for multi-depot non-base entries
     try:
@@ -1598,7 +1599,7 @@ def has_game_dlcs(appid: str, depots: Optional[Dict[str, Any]] = None) -> bool:
                     if did and did != appid_str:
                         return True
     except Exception as e:
-        logger.debug(f"[DLCMode] saved depot listing for {appid_str} could not be read: {e}")
+        logger.debug(tr('[DLCMode] saved depot listing for {0} could not be read: {1}').format(appid_str, e))
 
     return False
 
@@ -1620,7 +1621,7 @@ def get_injected_dlcs_from_config(base_appid: str, config_path: Optional[Path] =
                     if str(k).strip().isdigit() and str(k).strip() != base_appid_str
                 }
     except Exception as e:
-        logger.debug(f"[DLCMode] Error reading injected DLCs for {base_appid_str}: {e}")
+        logger.debug(tr('[DLCMode] Error reading injected DLCs for {0}: {1}').format(base_appid_str, e))
     return set()
 
 
@@ -1661,7 +1662,7 @@ def get_owned_dlcs_from_steam(base_appid: str, steam_userdata_path: Optional[str
             try:
                 content = cfg_file.read_text(encoding="utf-8", errors="ignore")
             except OSError as exc:
-                logger.debug("[DLC] Could not read %s: %s", cfg_file, exc)
+                logger.debug(tr("[DLC] Could not read %s: %s"), cfg_file, exc)
                 continue
 
             match = re.search(rf"\"{base_appid_str}\"\s+\"([0-9a-fA-F]+)\"", content)
@@ -1685,7 +1686,7 @@ def get_owned_dlcs_from_steam(base_appid: str, steam_userdata_path: Optional[str
                         owned_dlcs.add(str(dlc_id))
                     offset += 6
             except Exception as e:
-                logger.debug(f"[DLCMode] Failed parsing ticket for {base_appid_str} in {cfg_file}: {e}")
+                logger.debug(tr('[DLCMode] Failed parsing ticket for {0} in {1}: {2}').format(base_appid_str, cfg_file, e))
 
     return owned_dlcs
 
@@ -1740,7 +1741,7 @@ def enrich_dlc_names_with_byparr_or_store(
                             if d_id in needs_lookup:
                                 needs_lookup.remove(d_id)
     except Exception as e:
-        logger.debug(f"[DLCMode] Byparr DLC name lookup failed for {base_appid_str}: {e}")
+        logger.debug(tr('[DLCMode] Byparr DLC name lookup failed for {0}: {1}').format(base_appid_str, e))
 
     # 2. Local database app_info lookup
     if needs_lookup:
@@ -1754,7 +1755,7 @@ def enrich_dlc_names_with_byparr_or_store(
                     enriched[dlc_id] = clean_n or app_info["name"]
                     needs_lookup.remove(dlc_id)
         except Exception as e_db:
-            logger.debug(f"[DLCMode] DB app_info lookup failed: {e_db}")
+            logger.debug(tr('[DLCMode] DB app_info lookup failed: {0}').format(e_db))
 
     # 3. Store API batch fallback for any remaining needs_lookup
     if needs_lookup:
@@ -1779,6 +1780,6 @@ def enrich_dlc_names_with_byparr_or_store(
                                 clean_n = _clean_dlc_name(name)
                                 enriched[dlc_id] = clean_n or name
             except Exception as exc:
-                logger.debug(f"[DLC] Store batch lookup failed for {chunk}: {exc}")
+                logger.debug(tr('[DLC] Store batch lookup failed for {0}: {1}').format(chunk, exc))
 
     return enriched

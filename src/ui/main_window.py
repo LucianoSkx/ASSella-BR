@@ -1,6 +1,7 @@
 import atexit
 import logging
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -59,6 +60,7 @@ from utils.paths import Paths
 from utils.settings import get_settings, is_canary_welcome_needed
 from utils.task_runner import TaskRunner
 from utils.web_server import WebServerManager
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -108,106 +110,106 @@ class MainWindow(
         self.bottom_titlebar = None
 
         self.quotes = [
-            ('FINISH HIM!', 'Mortal Kombat'),
-            ("It's dangerous to go alone, take this!", 'The Legend of Zelda'),
-            ('Thank you, Mario! But our Princess is in another castle!', 'Super Mario'),
-            ('Do a barrel roll!', 'Star Fox 64'),
-            ('Hey! Look! Listen!', 'The Legend of Zelda: Ocarina of Time'),
-            ('I used to be an adventurer like you until I took an arrow to the knee.', 'The Elder Scrolls V: Skyrim'),
-            ('You Have Died', 'Dark Souls'),
-            ('Waka Waka Waka', 'Pacman'),
-            ('Stay awhile and listen!', 'Diablo 2'),
-            ('The cake is a lie', 'Portal'),
-            ('You require more vespene gas.', 'StarCraft'),
-            ('Snake? Snake? SNAKE!', 'Metal Gear Solid'),
-            ('Praise the sun!', 'Dark Souls'),
-            ("It's a-me, Mario!", "Assassin's Creed II"),
-            ('Get over here!', 'Mortal Kombat'),
-            ('No Russian.', 'Call of Duty: Modern Warfare 2'),
-            ('War...war never changes', 'Fallout'),
-            ('A man chooses; a slave obeys.', 'Bioshock'),
-            ('Would you kindly...', 'Bioshock'),
-            ('The right man in the wrong place can make all the difference in the world.', 'Half-Life 2'),
-            ("You've met with a terrible fate, haven't you?", "The Legend of Zelda: Majora's Mask"),
-            ("It's time to kick ass and chew bubble gum...and I'm all outta gum.", 'Duke Nukem'),
-            ('All your base are belong to us.', 'Zero Wing'),
-            ('Stop right there, criminal scum!', 'The Elder Scrolls IV: Oblivion'),
-            ('Endure and survive.', 'The Last of Us'),
-            ('Hope is what makes us strong. It is why we are here. It is what we fight with when all else is lost.', 'God of War 3'),
-            ('A hero need not speak. When he is gone, the world will speak for him', 'Halo'),
-            ('Good! Now we can fight as warriors. Hand-to-hand, it is the basis of all combat. Only a fool trusts his life to a weapon.', 'Metal Gear Solid'),
-            ('The world fears the inevitable plummet into the abyss. Watch for that moment and when it comes, do not hesitate to leap. It is only when you fall that you learn whether you can fly.', 'Dragon Age: Origins'),
-            ('What is bravery, without a dash of recklessness?', 'Dark Souls'),
-            ("I don't need a weapon; my friends are my power!", 'Kingdom Hearts'),
-            ('Kept you waiting, huh?', 'Metal Gear Solid 5: Ground Zeroes'),
-            ("Don't make a girl a promise if you know you can't keep it.", 'Halo 3'),
-            ('Now is the time to choose! Die and be free of pain, or live and fight your sorrow. Now is the time to shape your stories! Your fate is in your hands.', 'Final Fantasy X'),
-            ("The thing about happiness is that you only know you had it when it's gone...", 'Fallout 4'),
-            ("Life isn't just about passing on your genes... Building the future and keeping the past alive are one and the same thing.", 'Metal Gear Solid 2: Sons of Liberty'),
-            ('Men are but flesh and blood. They know their doom, but not the hour.', 'The Elder Scrolls: Oblivion'),
-            ("Dreams have a nasty habit of going bad when you're not looking.", 'Max Payne'),
-            ("Right and wrong are not what separate us and our enemies... There's no good or bad side. Just two sides holding different views.", 'Final Fantasy VIII'),
-            ('At the end of the day, as long as there are two people left on the planet, someone is gonna want someone dead.', 'Team Fortress 2'),
-            ("My past is not a memory. It's a force at my back... What's past is prologue.", 'Metroid: The Other M'),
-            ('Our world... has trained us to be miserly with forgiveness...', 'Braid'),
-            ("Some trees flourish, others die... Ain't nothing fair.", 'Red Dead Redemption'),
-            ("You can't break a man the way you break a dog or a horse... The harder you beat a man, the taller he stands.", 'Far Cry 2'),
-            ('War is where the young and stupid are tricked by the old and bitter into killing each other.', 'Grand Theft Auto IV'),
-            ('Why walk when you can ride?', 'The Elder Scrolls III: Morrowind'),
-            ("You mustn't allow yourself to be chained to fate... Human beings can choose the kind of life that they want to live.", 'Metal Gear Solid'),
-            ('All men dream – but not equally...', 'Uncharted 3'),
-            ('There are two ways of arguing with a woman, and neither one works.', 'Red Dead Redemption'),
-            ('Nothing is true, everything is permitted.', "Assassin's Creed franchise"),
-            ('What is a man but the sum of his memories? We are the stories we live, the tales we tell ourselves.', "Assassin's Creed: Revelations"),
-            ('Only a mind free of impediments is capable of grasping the chaotic beauty of the world.', "Assassin's Creed"),
-            ('You gave them the one thing that was stolen from them... a family.', 'Bioshock'),
-            ('Grass grows, birds fly, the sun shines, and brother, I hurt people.', 'Team Fortress 2'),
-            ("The healthy human mind doesn't wake up in the morning thinking this is its last day on Earth... To know you're close to the end is a kind of freedom.", 'Call of Duty: Modern Warfare'),
-            ('What is a drop of rain, compared to the storm? What is a thought, compared to the mind?', 'System Shock 2'),
-            ("So, I guess I'd become what they wanted me to be, a killer... I wouldn't know right from wrong if one of them was helping the poor and the other was banging my sister...", 'Max Payne 3'),
-            ("I am Andrew Ryan, and I'm here to ask you a question... I chose the impossible. I chose... Rapture.", 'Bioshock'),
-            ('They were all dead... The final gunshot... And then it was over.', 'Max Payne'),
-            ("I've struggled a long time with survivin', but no matter what you have to find something to fight for.", 'The Last of Us'),
-            ("I raised you, and loved you... All that's left for you to take is my life.", 'Metal Gear Solid 3: Snake Eater'),
-            ("Boss... you were right... It's about doing our best to leave the world... the way it is.", 'Metal Gear Solid IV'),
-            ('Stand in the ashes of a trillion dead souls and ask the ghosts if honor matters. Their silence is your answer.', 'Mass Effect 3'),
-            ("The truth, Walker, is that you're here because you wanted to feel like something you're not: A hero.", 'Spec Ops: The Line'),
-            ('Did I ever tell you the definition of insanity?', 'Far Cry 3'),
-            ('Force answers force, war breeds war, and death only brings death...', 'Metro 2033'),
-            ("You want to know something funny? Even after everything you've done, I would have saved you.", 'Batman: Arkham City'),
-            ("We're not tools of the government or anyone else... I always fought for what I believed in.", 'Metal Gear Solid'),
-            ('Most test subjects do experience some cognitive deterioration... try to hold onto that feeling...', 'Portal 2'),
-            ('It is a good life we lead, brother... And may it never change us.', "Assassin's Creed II"),
-            ('Do you like hurting other people?', 'Hotline Miami'),
-            ('Tell me Bats... Me, in a thong?', 'Batman: Arkham Asylum'),
-            ('The sun went down with practiced bravado... Front row center.', 'Max Payne'),
-            ('A famous explorer once said that the extraordinary is in what we do, not who we are.', 'Tomb Raider'),
-            ("I'm Commander Shepard, and this is my favorite store on the Citadel!", 'Mass Effect 2'),
-            ('What is a man? A Miserable little pile of secrets!', 'Castlevania: Symphony of the Night'),
-            ('The right man in the wrong place...', 'Half-Life 2'),
-            ("Good men mean well. We just don't always end up doing well.", 'Dead Space 3'),
-            ('Why walk when you can ride?', 'The Elder Scrolls III: Morrowind'),
-            ('You have died of dysentery.', 'Oregon Trail'),
-            ('Men are but flesh and blood...', 'Oblivion'),
-            ('Time passes, people move...', 'Ocarina of Time'),
-            ('At the end of the day, as long as there are two people left...', 'Team Fortress 2'),
-            ('The only thing that can defeat power, is more power.', 'Resident Evil: Umbrella Chronicles'),
-            ("Someday you're bound to lose everything. Everybody around you will be gone.", 'Final Fantasy VIII'),
-            ('Are you a bad enough dude to rescue the president?', 'Bad Dudes'),
-            ('Shadow and light are two sides of the same coin. One cannot exist without the other.', 'Twilight Princess'),
-            ('DEATH IS A PREFERABLE ALTERNATIVE TO COMMUNISM', 'Fallout 3'),
-            ('...it is merely an observation on the nature of reality... nothing is true... everything is permitted.', 'AC: Revelations'),
-            ("It ain't no secret I didn't get these scars falling over in church.", 'Red Dead Redemption'),
-            ('What is better – to be born good, or to overcome your evil nature through great effort?', 'Skyrim'),
-            ('I am Andrew Ryan... I chose the impossible. I chose... Rapture.', 'Bioshock'),
-            ('Love is just a chemical. We give it meaning by choice.', 'Bioshock 2'),
-            ('War has changed', 'Metal Gear Solid IV'),
-            ('If our lives are already written, it would take a courageous man to change the script.', 'Alan Wake'),
-            ('Had to be me... Someone else might have got it wrong.', 'Mass Effect 3'),
-            ('[silence]', 'The Legend of Zelda'),
-            ('NOTHING IS MORE BADASS THAN TREATING A WOMAN WITH RESPECT!', 'Borderlands 2'),
-            ('Frostmourne hungers', 'WarCraft III'),
-            ('Kept you waiting, huh?', 'Metal Gear Solid 5: Ground Zeroes'),
+            (tr('FINISH HIM!'), 'Mortal Kombat'),
+            (tr("It's dangerous to go alone, take this!"), 'The Legend of Zelda'),
+            (tr('Thank you, Mario! But our Princess is in another castle!'), 'Super Mario'),
+            (tr('Do a barrel roll!'), 'Star Fox 64'),
+            (tr('Hey! Look! Listen!'), 'The Legend of Zelda: Ocarina of Time'),
+            (tr('I used to be an adventurer like you until I took an arrow to the knee.'), 'The Elder Scrolls V: Skyrim'),
+            (tr('You Have Died'), 'Dark Souls'),
+            (tr('Waka Waka Waka'), 'Pacman'),
+            (tr('Stay awhile and listen!'), 'Diablo 2'),
+            (tr('The cake is a lie'), 'Portal'),
+            (tr('You require more vespene gas.'), 'StarCraft'),
+            (tr('Snake? Snake? SNAKE!'), 'Metal Gear Solid'),
+            (tr('Praise the sun!'), 'Dark Souls'),
+            (tr("It's a-me, Mario!"), "Assassin's Creed II"),
+            (tr('Get over here!'), 'Mortal Kombat'),
+            (tr('No Russian.'), 'Call of Duty: Modern Warfare 2'),
+            (tr('War...war never changes'), 'Fallout'),
+            (tr('A man chooses; a slave obeys.'), 'Bioshock'),
+            (tr('Would you kindly...'), 'Bioshock'),
+            (tr('The right man in the wrong place can make all the difference in the world.'), 'Half-Life 2'),
+            (tr("You've met with a terrible fate, haven't you?"), "The Legend of Zelda: Majora's Mask"),
+            (tr("It's time to kick ass and chew bubble gum...and I'm all outta gum."), 'Duke Nukem'),
+            (tr('All your base are belong to us.'), 'Zero Wing'),
+            (tr('Stop right there, criminal scum!'), 'The Elder Scrolls IV: Oblivion'),
+            (tr('Endure and survive.'), 'The Last of Us'),
+            (tr('Hope is what makes us strong. It is why we are here. It is what we fight with when all else is lost.'), 'God of War 3'),
+            (tr('A hero need not speak. When he is gone, the world will speak for him'), 'Halo'),
+            (tr('Good! Now we can fight as warriors. Hand-to-hand, it is the basis of all combat. Only a fool trusts his life to a weapon.'), 'Metal Gear Solid'),
+            (tr('The world fears the inevitable plummet into the abyss. Watch for that moment and when it comes, do not hesitate to leap. It is only when you fall that you learn whether you can fly.'), 'Dragon Age: Origins'),
+            (tr('What is bravery, without a dash of recklessness?'), 'Dark Souls'),
+            (tr("I don't need a weapon; my friends are my power!"), 'Kingdom Hearts'),
+            (tr('Kept you waiting, huh?'), 'Metal Gear Solid 5: Ground Zeroes'),
+            (tr("Don't make a girl a promise if you know you can't keep it."), 'Halo 3'),
+            (tr('Now is the time to choose! Die and be free of pain, or live and fight your sorrow. Now is the time to shape your stories! Your fate is in your hands.'), 'Final Fantasy X'),
+            (tr("The thing about happiness is that you only know you had it when it's gone..."), 'Fallout 4'),
+            (tr("Life isn't just about passing on your genes... Building the future and keeping the past alive are one and the same thing."), 'Metal Gear Solid 2: Sons of Liberty'),
+            (tr('Men are but flesh and blood. They know their doom, but not the hour.'), 'The Elder Scrolls: Oblivion'),
+            (tr("Dreams have a nasty habit of going bad when you're not looking."), 'Max Payne'),
+            (tr("Right and wrong are not what separate us and our enemies... There's no good or bad side. Just two sides holding different views."), 'Final Fantasy VIII'),
+            (tr('At the end of the day, as long as there are two people left on the planet, someone is gonna want someone dead.'), 'Team Fortress 2'),
+            (tr("My past is not a memory. It's a force at my back... What's past is prologue."), 'Metroid: The Other M'),
+            (tr('Our world... has trained us to be miserly with forgiveness...'), 'Braid'),
+            (tr("Some trees flourish, others die... Ain't nothing fair."), 'Red Dead Redemption'),
+            (tr("You can't break a man the way you break a dog or a horse... The harder you beat a man, the taller he stands."), 'Far Cry 2'),
+            (tr('War is where the young and stupid are tricked by the old and bitter into killing each other.'), 'Grand Theft Auto IV'),
+            (tr('Why walk when you can ride?'), 'The Elder Scrolls III: Morrowind'),
+            (tr("You mustn't allow yourself to be chained to fate... Human beings can choose the kind of life that they want to live."), 'Metal Gear Solid'),
+            (tr('All men dream – but not equally...'), 'Uncharted 3'),
+            (tr('There are two ways of arguing with a woman, and neither one works.'), 'Red Dead Redemption'),
+            (tr('Nothing is true, everything is permitted.'), "Assassin's Creed franchise"),
+            (tr('What is a man but the sum of his memories? We are the stories we live, the tales we tell ourselves.'), "Assassin's Creed: Revelations"),
+            (tr('Only a mind free of impediments is capable of grasping the chaotic beauty of the world.'), "Assassin's Creed"),
+            (tr('You gave them the one thing that was stolen from them... a family.'), 'Bioshock'),
+            (tr('Grass grows, birds fly, the sun shines, and brother, I hurt people.'), 'Team Fortress 2'),
+            (tr("The healthy human mind doesn't wake up in the morning thinking this is its last day on Earth... To know you're close to the end is a kind of freedom."), 'Call of Duty: Modern Warfare'),
+            (tr('What is a drop of rain, compared to the storm? What is a thought, compared to the mind?'), 'System Shock 2'),
+            (tr("So, I guess I'd become what they wanted me to be, a killer... I wouldn't know right from wrong if one of them was helping the poor and the other was banging my sister..."), 'Max Payne 3'),
+            (tr("I am Andrew Ryan, and I'm here to ask you a question... I chose the impossible. I chose... Rapture."), 'Bioshock'),
+            (tr('They were all dead... The final gunshot... And then it was over.'), 'Max Payne'),
+            (tr("I've struggled a long time with survivin', but no matter what you have to find something to fight for."), 'The Last of Us'),
+            (tr("I raised you, and loved you... All that's left for you to take is my life."), 'Metal Gear Solid 3: Snake Eater'),
+            (tr("Boss... you were right... It's about doing our best to leave the world... the way it is."), 'Metal Gear Solid IV'),
+            (tr('Stand in the ashes of a trillion dead souls and ask the ghosts if honor matters. Their silence is your answer.'), 'Mass Effect 3'),
+            (tr("The truth, Walker, is that you're here because you wanted to feel like something you're not: A hero."), 'Spec Ops: The Line'),
+            (tr('Did I ever tell you the definition of insanity?'), 'Far Cry 3'),
+            (tr('Force answers force, war breeds war, and death only brings death...'), 'Metro 2033'),
+            (tr("You want to know something funny? Even after everything you've done, I would have saved you."), 'Batman: Arkham City'),
+            (tr("We're not tools of the government or anyone else... I always fought for what I believed in."), 'Metal Gear Solid'),
+            (tr('Most test subjects do experience some cognitive deterioration... try to hold onto that feeling...'), 'Portal 2'),
+            (tr('It is a good life we lead, brother... And may it never change us.'), "Assassin's Creed II"),
+            (tr('Do you like hurting other people?'), 'Hotline Miami'),
+            (tr('Tell me Bats... Me, in a thong?'), 'Batman: Arkham Asylum'),
+            (tr('The sun went down with practiced bravado... Front row center.'), 'Max Payne'),
+            (tr('A famous explorer once said that the extraordinary is in what we do, not who we are.'), 'Tomb Raider'),
+            (tr("I'm Commander Shepard, and this is my favorite store on the Citadel!"), 'Mass Effect 2'),
+            (tr('What is a man? A Miserable little pile of secrets!'), 'Castlevania: Symphony of the Night'),
+            (tr('The right man in the wrong place...'), 'Half-Life 2'),
+            (tr("Good men mean well. We just don't always end up doing well."), 'Dead Space 3'),
+            (tr('Why walk when you can ride?'), 'The Elder Scrolls III: Morrowind'),
+            (tr('You have died of dysentery.'), 'Oregon Trail'),
+            (tr('Men are but flesh and blood...'), 'Oblivion'),
+            (tr('Time passes, people move...'), 'Ocarina of Time'),
+            (tr('At the end of the day, as long as there are two people left...'), 'Team Fortress 2'),
+            (tr('The only thing that can defeat power, is more power.'), 'Resident Evil: Umbrella Chronicles'),
+            (tr("Someday you're bound to lose everything. Everybody around you will be gone."), 'Final Fantasy VIII'),
+            (tr('Are you a bad enough dude to rescue the president?'), 'Bad Dudes'),
+            (tr('Shadow and light are two sides of the same coin. One cannot exist without the other.'), 'Twilight Princess'),
+            (tr('DEATH IS A PREFERABLE ALTERNATIVE TO COMMUNISM'), 'Fallout 3'),
+            (tr('...it is merely an observation on the nature of reality... nothing is true... everything is permitted.'), 'AC: Revelations'),
+            (tr("It ain't no secret I didn't get these scars falling over in church."), 'Red Dead Redemption'),
+            (tr('What is better – to be born good, or to overcome your evil nature through great effort?'), 'Skyrim'),
+            (tr('I am Andrew Ryan... I chose the impossible. I chose... Rapture.'), 'Bioshock'),
+            (tr('Love is just a chemical. We give it meaning by choice.'), 'Bioshock 2'),
+            (tr('War has changed'), 'Metal Gear Solid IV'),
+            (tr('If our lives are already written, it would take a courageous man to change the script.'), 'Alan Wake'),
+            (tr('Had to be me... Someone else might have got it wrong.'), 'Mass Effect 3'),
+            (tr('[silence]'), 'The Legend of Zelda'),
+            (tr('NOTHING IS MORE BADASS THAN TREATING A WOMAN WITH RESPECT!'), 'Borderlands 2'),
+            (tr('Frostmourne hungers'), 'WarCraft III'),
+            (tr('Kept you waiting, huh?'), 'Metal Gear Solid 5: Ground Zeroes'),
         ]
         self.quote_timer = None
         self.quote_label = None
@@ -318,7 +320,7 @@ class MainWindow(
                 from utils.slssteam_integration import check_slssteam_binary_is_latest
                 check_slssteam_binary_is_latest()
             except Exception as e:
-                logger.debug(f"SLS binary boot version check skipped/failed: {e}")
+                logger.debug(tr('SLS binary boot version check skipped/failed: {0}').format(e))
             run_boot_config_check()
 
             # Pre-warm static depots.ini cache in background so opening Game Details has zero latency
@@ -326,7 +328,7 @@ class MainWindow(
                 from core.ini_parser import parse_depots_ini
                 parse_depots_ini()
             except Exception as e:
-                logger.debug(f"depots.ini background warmup skipped/failed: {e}")
+                logger.debug(tr('depots.ini background warmup skipped/failed: {0}').format(e))
 
             # Plugin check (background thread): only works out what would
             # change (retired / remotely disabled plugins, missing family
@@ -337,7 +339,7 @@ class MainWindow(
                 if actions:
                     self.plugin_check_ready_signal.emit(actions)
             except Exception as e:
-                logger.debug(f"Plugin boot check skipped/failed: {e}")
+                logger.debug(tr('Plugin boot check skipped/failed: {0}').format(e))
 
             # The ProtonDB prefetch is queued behind the update check instead
             # of running here: it issues one HTTP request per installed game,
@@ -356,10 +358,10 @@ class MainWindow(
                     if cfg and cfg.exists():
                         clean_denuvo_games_section(cfg)
                     self.settings.setValue("denuvo_config_cleaned_v255", True)
-                    logger.info("Executed one-time SLS Denuvo blocklist cleanup for v2.5.5")
+                    logger.info(tr("Executed one-time SLS Denuvo blocklist cleanup for v2.5.5"))
                 sync_denuvo_cache_and_config(main_window=self, force=False)
             except Exception as e:
-                logger.debug(f"Denuvo boot prefetch skipped/failed: {e}")
+                logger.debug(tr('Denuvo boot prefetch skipped/failed: {0}').format(e))
 
             # Safely refresh system status labels on the main window dashboard
             self.refresh_system_status_signal.emit()
@@ -369,7 +371,7 @@ class MainWindow(
                 from utils.image_fetcher import ImageFetcher
                 ImageFetcher.cleanup_uninstalled_cache()
             except Exception as e:
-                logger.debug(f"Image cache cleanup skipped/failed: {e}")
+                logger.debug(tr('Image cache cleanup skipped/failed: {0}').format(e))
 
         threading.Thread(target=run_boot_checks, daemon=True).start()
 
@@ -399,7 +401,7 @@ class MainWindow(
             ):
                 get_cef_injector().start()
         except Exception as e:
-            logger.debug(f"[MainWindow] CEF store injector start skipped: {e}")
+            logger.debug(tr('[MainWindow] CEF store injector start skipped: {0}').format(e))
 
     def _on_plugin_check_ready(self, actions: list) -> None:
         """Ask the user what to do about the plugin check findings."""
@@ -417,7 +419,7 @@ class MainWindow(
             elif dlg.choice == "never":
                 snooze_plugin_actions(actions)
         except Exception as e:
-            logger.warning(f"[MainWindow] Plugin check prompt failed: {e}")
+            logger.warning(tr('[MainWindow] Plugin check prompt failed: {0}').format(e))
 
     def _check_legacy_plugins_startup(self) -> None:
         """Check for legacy or foreign plugins on startup and prompt user if needed."""
@@ -425,7 +427,7 @@ class MainWindow(
             from utils.plugin_manager import check_and_prompt_legacy_plugins
             check_and_prompt_legacy_plugins(parent_window=self)
         except Exception as e:
-            logger.debug(f"[MainWindow] Error checking legacy plugins on startup: {e}")
+            logger.debug(tr('[MainWindow] Error checking legacy plugins on startup: {0}').format(e))
 
     def _show_canary_welcome(self) -> None:
         """Display the Canary Welcome Slideshow onboarding dialog."""
@@ -434,7 +436,7 @@ class MainWindow(
             dlg = CanaryWelcomeDialog(parent=self, manual=False)
             dlg.exec()
         except Exception as e:
-            logger.error(f"Failed to display Canary Welcome dialog: {e}", exc_info=True)
+            logger.error(tr('Failed to display Canary Welcome dialog: {0}').format(e), exc_info=True)
 
     def _prompt_experimental_features_once_if_needed(self) -> None:
         """Prompt user once on startup to try experimental features if not already enabled."""
@@ -444,7 +446,7 @@ class MainWindow(
 
         if not has_prompted and (not isp_bypass or not sls_acf):
             dlg = QDialog(self)
-            dlg.setWindowTitle("Experimental Features — Try & Feedback")
+            dlg.setWindowTitle(tr("Experimental Features — Try & Feedback"))
             dlg.setFixedWidth(540)
             dlg.setStyleSheet("""
                 QDialog {
@@ -471,39 +473,39 @@ class MainWindow(
             layout.setContentsMargins(20, 20, 20, 20)
             layout.setSpacing(10)
 
-            title_lbl = QLabel("Try ASSella Experimental Features!", dlg)
+            title_lbl = QLabel(tr("Try ASSella Experimental Features!"), dlg)
             title_lbl.setStyleSheet("font-size: 16px; font-weight: bold; color: #7aa2f7;")
             layout.addWidget(title_lbl)
 
             desc_lbl = QLabel(
-                "Enhance your download stability and Steam integration by testing our experimental features. "
-                "You can change these anytime in Settings -> Experimental.",
+                tr("Enhance your download stability and Steam integration by testing our experimental features. "
+                "You can change these anytime in Settings -> Experimental."),
                 dlg,
             )
             desc_lbl.setWordWrap(True)
             desc_lbl.setStyleSheet("color: #a9b1d6; font-size: 12px; margin-bottom: 6px;")
             layout.addWidget(desc_lbl)
 
-            chk_isp = QCheckBox("Enable ISP Bypass (Hubcap API)", dlg)
+            chk_isp = QCheckBox(tr("Enable ISP Bypass (Hubcap API)"), dlg)
             chk_isp.setChecked(True)
             layout.addWidget(chk_isp)
 
             isp_sub = QLabel(
-                "Bypasses ISP DNS censorship on Hubcap API requests using Google/Cloudflare DNS (1.1.1.1/8.8.8.8) "
-                "with background Tor fallback. (Only affects API calls, not game file downloads).",
+                tr("Bypasses ISP DNS censorship on Hubcap API requests using Google/Cloudflare DNS (1.1.1.1/8.8.8.8) "
+                "with background Tor fallback. (Only affects API calls, not game file downloads)."),
                 dlg,
             )
             isp_sub.setWordWrap(True)
             isp_sub.setStyleSheet("color: #565f89; font-size: 11px; margin-left: 22px; margin-bottom: 8px;")
             layout.addWidget(isp_sub)
 
-            chk_acf = QCheckBox("Enable 'Let SLS handle ACF' (Native ACF Mode)", dlg)
+            chk_acf = QCheckBox(tr("Enable 'Let SLS handle ACF' (Native ACF Mode)"), dlg)
             chk_acf.setChecked(True)
             layout.addWidget(chk_acf)
 
             acf_sub = QLabel(
-                "Delegates .acf file creation and updates directly to Steam via SLSsteam API instead of writing them manually. "
-                "Fixes 'Content Encrypted' errors, play instantly without Steam restarts, and clean native uninstallation.",
+                tr("Delegates .acf file creation and updates directly to Steam via SLSsteam API instead of writing them manually. "
+                "Fixes 'Content Encrypted' errors, play instantly without Steam restarts, and clean native uninstallation."),
                 dlg,
             )
             acf_sub.setWordWrap(True)
@@ -513,11 +515,11 @@ class MainWindow(
             btn_box = QHBoxLayout()
             btn_box.addStretch()
 
-            skip_btn = QPushButton("Skip for Now", dlg)
+            skip_btn = QPushButton(tr("Skip for Now"), dlg)
             skip_btn.setStyleSheet("background-color: transparent; color: #565f89;")
             skip_btn.clicked.connect(dlg.reject)
 
-            save_btn = QPushButton("Enable Selected & Continue", dlg)
+            save_btn = QPushButton(tr("Enable Selected & Continue"), dlg)
             save_btn.clicked.connect(dlg.accept)
 
             btn_box.addWidget(skip_btn)
@@ -534,11 +536,11 @@ class MainWindow(
                         from utils.yaml_config_manager import ensure_slssteam_prerequisites
                         ensure_slssteam_prerequisites()
                     except Exception as e:
-                        logger.debug(f"[MainWindow] Could not ensure SLSsteam prerequisites: {e}")
+                        logger.debug(tr('[MainWindow] Could not ensure SLSsteam prerequisites: {0}').format(e))
 
     def _setup_window_properties(self) -> None:
         """Configure basic window properties."""
-        self.setWindowTitle("ASSELA")
+        self.setWindowTitle(tr("ASSELA"))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
 
         screen = QApplication.primaryScreen()
@@ -557,7 +559,7 @@ class MainWindow(
         if not app_icon.isNull():
             self.setWindowIcon(app_icon)
         else:
-            logger.warning("Could not load window icon from logo/icon.svg or fallbacks.")
+            logger.warning(tr('Could not load window icon from logo/icon.svg or fallbacks.'))
 
         if sys.platform == "win32":
             MainWindow._setup_windows_taskbar()
@@ -566,7 +568,7 @@ class MainWindow(
         """Setup Ctrl+Q shortcut to exit the application."""
         self.exit_shortcut = QShortcut(QKeySequence("Ctrl+Q"), self)
         self.exit_shortcut.activated.connect(self.close)
-        logger.info("Ctrl+Q exit shortcut registered")
+        logger.info(tr("Ctrl+Q exit shortcut registered"))
 
     def _setup_key_sequence_detector(self) -> None:
         """Setup key sequence detection for Easter egg."""
@@ -591,7 +593,7 @@ class MainWindow(
 
     def _on_lain_sequence_activated(self) -> None:
         """Handle L->A->I->N sequence activation."""
-        logger.info("LAIN sequence detected!")
+        logger.info(tr("LAIN sequence detected!"))
         self.open_lain_minigame()
 
     def open_lain_minigame(self) -> None:
@@ -604,11 +606,11 @@ class MainWindow(
 
     def on_minigame_completed(self, score: int) -> None:
         """Handle minigame completion."""
-        logger.info(f"Lain minigame completed with score: {score}")
+        logger.info(tr('Lain minigame completed with score: {0}').format(score))
         ThemedMessageBox.information(
             self,
-            "The Wired",
-            f"Connection Terminated\n\nFinal Score: {score}",
+            tr("The Wired"),
+            tr('Connection Terminated\n\nFinal Score: {0}').format(score,),
         )
 
     @staticmethod
@@ -621,7 +623,7 @@ class MainWindow(
             # noinspection PyUnresolvedReferences
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
         except (ImportError, AttributeError) as e:
-            logger.warning(f"Could not set AppUserModelID: {e}")
+            logger.warning(tr('Could not set AppUserModelID: {0}').format(e))
 
     def _deferred_post_init_refresh(self) -> None:
         """Runs one event-loop tick after full UI construction.
@@ -657,7 +659,7 @@ class MainWindow(
         self.web_command_timer.timeout.connect(self._refresh_web_status_snapshot)
         # Timer is started/stopped dynamically when web server starts/stops
 
-        logger.info("Starting initial game library scan...")
+        logger.info(tr("Starting initial game library scan..."))
         self.game_manager.scan_complete.connect(self._on_initial_scan_complete)
 
         # Connect game manager signals to update the dashboard's elements & FAB loading state
@@ -679,9 +681,9 @@ class MainWindow(
 
                     synced, msg = sync_hubcap_api_key(get_settings())
                     if synced:
-                        logger.info(f"[AT0-M Sync] {msg}")
+                        logger.info(tr('[AT0-M Sync] {0}').format(msg))
                 except Exception as e:
-                    logger.debug(f"[AT0-M Sync] startup sync skipped: {e}")
+                    logger.debug(tr('[AT0-M Sync] startup sync skipped: {0}').format(e))
 
             threading.Thread(target=_sync_hubcap_key, name="hubcap-key-sync", daemon=True).start()
 
@@ -695,7 +697,7 @@ class MainWindow(
         try:
             self.game_manager.scan_complete.disconnect(self._on_initial_scan_complete)
         except TypeError as e:
-            logger.debug(f"[MainWindow] scan_complete signal already disconnected: {e}")
+            logger.debug(tr('[MainWindow] scan_complete signal already disconnected: {0}').format(e))
 
         # Routine network work that used to run next to the update check is
         # queued behind it, so the window settles first and the network is used
@@ -703,13 +705,13 @@ class MainWindow(
         self._queue_after_update_check(self._run_boot_protondb_prefetch)
 
         if self.settings.value("check_updates_on_boot", True, type=bool):
-            logger.info(f"Initial game library scan completed ({games_found} games found). Triggering staggered game updates check.")
+            logger.info(tr('Initial game library scan completed ({0} games found). Triggering staggered game updates check.').format(games_found))
             if self.game_manager:
                 # Stagger by 2 seconds so the UI finishes rendering before Steam API storms begin
                 self._gui_phase = "boot update check"
                 QTimer.singleShot(2000, lambda: self.game_manager.check_game_updates_async())
         else:
-            logger.info(f"Initial game library scan completed ({games_found} games found). Background boot updates check is disabled.")
+            logger.info(tr('Initial game library scan completed ({0} games found). Background boot updates check is disabled.').format(games_found))
             # No update check will run, so nothing will drain the queue.
             self._drain_after_update_check_queue()
 
@@ -729,7 +731,7 @@ class MainWindow(
             queue = []
             self._after_update_check_queue = queue
         queue.append(callback)
-        logger.debug(f"Queued {len(queue)} task(s) to run after the update check.")
+        logger.debug(tr('Queued {0} task(s) to run after the update check.').format(len(queue)))
 
         if getattr(self, "_after_update_check_connected", False):
             return
@@ -742,7 +744,7 @@ class MainWindow(
                 Qt.ConnectionType.QueuedConnection,
             )
         except Exception as e:
-            logger.debug(f"Could not connect the post-update-check queue: {e}")
+            logger.debug(tr('Could not connect the post-update-check queue: {0}').format(e))
             self._after_update_check_connected = False
 
     def _drain_after_update_check_queue(self) -> None:
@@ -750,12 +752,12 @@ class MainWindow(
         queue = getattr(self, "_after_update_check_queue", None) or []
         self._after_update_check_queue = []
         if queue:
-            logger.info(f"Running {len(queue)} routine task(s) queued behind the update check.")
+            logger.info(tr('Running {0} routine task(s) queued behind the update check.').format(len(queue)))
         for callback in queue:
             try:
                 callback()
             except Exception as e:
-                logger.debug(f"Queued post-update-check task failed: {e}")
+                logger.debug(tr('Queued post-update-check task failed: {0}').format(e))
 
     def _run_boot_protondb_prefetch(self) -> None:
         """Queue ProtonDB ratings fetches for every installed game.
@@ -775,9 +777,9 @@ class MainWindow(
             ]
             if all_appids:
                 prefetch_protondb_for_appids(all_appids)
-                logger.debug(f"ProtonDB ratings prefetch queued for {len(all_appids)} game(s).")
+                logger.debug(tr('ProtonDB ratings prefetch queued for {0} game(s).').format(len(all_appids)))
         except Exception as e:
-            logger.debug(f"ProtonDB boot prefetch failed: {e}")
+            logger.debug(tr('ProtonDB boot prefetch failed: {0}').format(e))
 
     def _run_depot_key_migration(self) -> None:
         """
@@ -795,14 +797,13 @@ class MainWindow(
 
         self._migration_runner = TaskRunner(self)
         self._migration_runner.run(migration_task.run)
-        logger.info("[Depot Key Cache] Background migration started...")
+        logger.info(tr("[Depot Key Cache] Background migration started..."))
 
     def _on_depot_key_migration_finished(self, migrated: int, skipped: int) -> None:
         """Called when depot key migration completes."""
         if migrated > 0:
             logger.info(
-                f"[Depot Key Cache] Migration done: {migrated} game(s) migrated, "
-                f"{skipped} skipped. Smart Update Mode is now available."
+                tr('[Depot Key Cache] Migration done: {0} game(s) migrated, {1} skipped. Smart Update Mode is now available.').format(migrated, skipped)
             )
 
     def _setup_system_status_timer(self) -> None:
@@ -840,8 +841,7 @@ class MainWindow(
             gap = now - last
             if gap > 0.5:
                 logger.warning(
-                    f"[GUI] Main thread stalled for {gap:.2f}s "
-                    f"(phase: {getattr(self, '_gui_phase', 'unknown')})"
+                    tr('[GUI] Main thread stalled for {0:.2f}s (phase: {1})').format(gap, getattr(self, '_gui_phase', 'unknown'))
                 )
                 if gap > 1.0:
                     self._log_gui_stall_stack(gap)
@@ -854,11 +854,16 @@ class MainWindow(
             if frame is None:
                 return
             stack = "".join(traceback.format_stack(frame))
+            stack = re.sub(
+                r'File "([^"]+)", line (\d+), in (\S+)',
+                lambda m: tr('File "{0}", line {1}, in {2}').format(m.group(1), m.group(2), m.group(3)),
+                stack,
+            )
             logger.warning(
-                f"[GUI] Stall of {gap:.2f}s - main thread stack:\n{stack}"
+                tr('[GUI] Stall of {0:.2f}s - main thread stack:\n{1}').format(gap, stack)
             )
         except Exception as e:
-            logger.debug(f"[GUI] Could not capture the stall stack: {e}")
+            logger.debug(tr('[GUI] Could not capture the stall stack: {0}').format(e))
 
     def _schedule_steamdb_warmup(self) -> None:
         """Start the Byparr/Chromium solver once the boot update storm settles."""
@@ -873,7 +878,7 @@ class MainWindow(
             try:
                 self.check_steamdb_status()
             except Exception as e:
-                logger.debug(f"[SteamDB] Warm-up failed: {e}")
+                logger.debug(tr('[SteamDB] Warm-up failed: {0}').format(e))
 
         def _begin() -> None:
             """Let the window settle before the solver warms up.
@@ -899,7 +904,7 @@ class MainWindow(
                 _begin, Qt.ConnectionType.QueuedConnection
             )
         except Exception as e:
-            logger.debug(f"[SteamDB] Could not schedule the warm-up: {e}")
+            logger.debug(tr('[SteamDB] Could not schedule the warm-up: {0}').format(e))
         self._steamdb_warmup_fallback.start()
 
     def _setup_update_timer(self) -> None:
@@ -913,17 +918,17 @@ class MainWindow(
         interval_mins = self.settings.value("update_check_interval_minutes", 5, type=int)
         if interval_mins > 0:
             self.update_check_timer.start(interval_mins * 60 * 1000)
-            logger.info(f"Update check timer started with interval: {interval_mins} minutes")
+            logger.info(tr('Update check timer started with interval: {0} minutes').format(interval_mins))
         else:
             self.update_check_timer.stop()
-            logger.info("Update check timer disabled")
+            logger.info(tr("Update check timer disabled"))
 
     def _on_update_timer_timeout(self) -> None:
         if self.game_manager:
             if getattr(self, "task_manager", None) and getattr(self.task_manager, "is_processing", False):
-                logger.info("Download in progress — deferring periodic game update check")
+                logger.info(tr("Download in progress — deferring periodic game update check"))
                 return
-            logger.info("Running periodic game update check")
+            logger.info(tr("Running periodic game update check"))
             # On a periodic check, reset 'up_to_date' games so they get re-verified.
             # 'update_available' games are left as-is (status won't change until downloaded).
             self.game_manager.reset_up_to_date_for_recheck()
@@ -1139,9 +1144,9 @@ class MainWindow(
         row1_layout.addStretch()
 
         # 1. Hubcap API Stats
-        hubcap_api_lbl = QLabel("Hubcap:")
+        hubcap_api_lbl = QLabel(tr("Hubcap:"))
         hubcap_api_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.hubcap_api_value = QLabel("API: --/-- | --")
+        self.hubcap_api_value = QLabel(tr("API: --/-- | --"))
         self.hubcap_api_value.setStyleSheet(row_item_style)
         hubcap_api_item = QHBoxLayout()
         hubcap_api_item.setSpacing(4)
@@ -1150,9 +1155,9 @@ class MainWindow(
         row1_layout.addLayout(hubcap_api_item)
 
         # 2. SLS Config (hidden)
-        self.sls_lbl = QLabel("SLS Config:")
+        self.sls_lbl = QLabel(tr("SLS Config:"))
         self.sls_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.sls_status_value = QLabel("Checking...")
+        self.sls_status_value = QLabel(tr('Checking...'))
         self.sls_status_value.setStyleSheet(self._get_status_style("neutral"))
         sls_item = QHBoxLayout()
         sls_item.setSpacing(4)
@@ -1160,9 +1165,9 @@ class MainWindow(
         sls_item.addWidget(self.sls_status_value)
 
         # 3. SLSsteam Status (Online/Offline)
-        self.slssteam_lbl = QLabel("SLSsteam:")
+        self.slssteam_lbl = QLabel(tr("SLSsteam:"))
         self.slssteam_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.slssteam_status_value = QLabel("Checking...")
+        self.slssteam_status_value = QLabel(tr('Checking...'))
         self.slssteam_status_value.setStyleSheet(self._get_status_style("neutral"))
         slssteam_item = QHBoxLayout()
         slssteam_item.setSpacing(4)
@@ -1171,9 +1176,9 @@ class MainWindow(
         row1_layout.addLayout(slssteam_item)
 
         # 4. Steam Client Process Status (Online/Offline)
-        steam_conn_lbl = QLabel("Steam:")
+        steam_conn_lbl = QLabel(tr("Steam:"))
         steam_conn_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.steam_conn_value = QLabel("Checking...")
+        self.steam_conn_value = QLabel(tr('Checking...'))
         self.steam_conn_value.setStyleSheet(self._get_status_style("neutral"))
         steam_conn_item = QHBoxLayout()
         steam_conn_item.setSpacing(4)
@@ -1182,12 +1187,12 @@ class MainWindow(
         row1_layout.addLayout(steam_conn_item)
 
         # 5. Overall System & SLS Health Status (lies after steam status thing but before steamdb status)
-        health_lbl = QLabel("Health:")
+        health_lbl = QLabel(tr("Health:"))
         health_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.health_status_value = QLabel("Checking...")
+        self.health_status_value = QLabel(tr('Checking...'))
         self.health_status_value.setStyleSheet(self._get_status_style("neutral"))
         self.health_status_value.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.health_status_value.setToolTip("System & SLSsteam Health Status. Click to open Health settings.")
+        self.health_status_value.setToolTip(tr("System & SLSsteam Health Status. Click to open Health settings."))
         self.health_status_value.mousePressEvent = lambda e: self.open_settings(initial_tab="Health")
         health_item = QHBoxLayout()
         health_item.setSpacing(4)
@@ -1202,9 +1207,9 @@ class MainWindow(
         self.steamdb_item.setContentsMargins(0, 0, 0, 0)
         self.steamdb_item.setSpacing(4)
 
-        self.steamdb_lbl = QLabel("SteamDB:")
+        self.steamdb_lbl = QLabel(tr("SteamDB:"))
         self.steamdb_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.steamdb_status_value = QLabel("Checking...")
+        self.steamdb_status_value = QLabel(tr('Checking...'))
         self.steamdb_status_value.setStyleSheet(self._get_status_style("neutral"))
         self.steamdb_item.addWidget(self.steamdb_lbl)
         self.steamdb_item.addWidget(self.steamdb_status_value)
@@ -1215,7 +1220,7 @@ class MainWindow(
             from core.steamdb_scraper import ByparrManager
             has_byparr = ByparrManager.find_byparr_dir() is not None
         except Exception as e:
-            logger.debug(f"[MainWindow] Could not check Byparr directory during UI setup: {e}")
+            logger.debug(tr('[MainWindow] Could not check Byparr directory during UI setup: {0}').format(e))
             has_byparr = False
         self.steamdb_container.setVisible(has_byparr)
 
@@ -1228,9 +1233,9 @@ class MainWindow(
         row2_layout.addStretch()
 
         # 1. Hubcap Connection Status
-        hubcap_conn_lbl = QLabel("Hubcap:")
+        hubcap_conn_lbl = QLabel(tr("Hubcap:"))
         hubcap_conn_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.hubcap_conn_value = QLabel("Connecting...")
+        self.hubcap_conn_value = QLabel(tr('Connecting...'))
         self.hubcap_conn_value.setStyleSheet(self._get_status_style("neutral"))
         hubcap_conn_item = QHBoxLayout()
         hubcap_conn_item.setSpacing(4)
@@ -1239,15 +1244,15 @@ class MainWindow(
         row2_layout.addLayout(hubcap_conn_item)
 
         # 2. Stealth Status
-        stealth_lbl = QLabel("Stealth:")
+        stealth_lbl = QLabel(tr("Stealth:"))
         stealth_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
         stealth_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
-        stealth_lbl.setToolTip("Click to open Stealth settings")
+        stealth_lbl.setToolTip(tr("Click to open Stealth settings"))
         stealth_lbl.mousePressEvent = lambda e: self.open_settings(initial_tab="stealth")
-        self.stealth_status_value = QLabel("Checking...")
+        self.stealth_status_value = QLabel(tr('Checking...'))
         self.stealth_status_value.setStyleSheet(self._get_status_style("neutral"))
         self.stealth_status_value.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stealth_status_value.setToolTip("Click to open Stealth settings")
+        self.stealth_status_value.setToolTip(tr("Click to open Stealth settings"))
         self.stealth_status_value.mousePressEvent = lambda e: self.open_settings(initial_tab="stealth")
         stealth_item = QHBoxLayout()
         stealth_item.setSpacing(4)
@@ -1256,9 +1261,9 @@ class MainWindow(
         row2_layout.addLayout(stealth_item)
 
         # 3. ASSella Status
-        assella_lbl = QLabel("ASSella:")
+        assella_lbl = QLabel(tr("ASSella:"))
         assella_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.assella_status_value = QLabel("Checking...")
+        self.assella_status_value = QLabel(tr('Checking...'))
         self.assella_status_value.setStyleSheet(self._get_status_style("neutral"))
         assella_item = QHBoxLayout()
         assella_item.setSpacing(4)
@@ -1267,9 +1272,9 @@ class MainWindow(
         row2_layout.addLayout(assella_item)
 
         # 4. Library Size
-        library_lbl = QLabel("Library:")
+        library_lbl = QLabel(tr("Library:"))
         library_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.70); font-size: 11px; background: transparent; border: none;")
-        self.library_size_value = QLabel("-- GB (-- games)")
+        self.library_size_value = QLabel(tr("-- GB (-- games)"))
         self.library_size_value.setStyleSheet(row_item_style)
         library_item = QHBoxLayout()
         library_item.setSpacing(4)
@@ -1323,8 +1328,8 @@ class MainWindow(
         self._sep_label = QLabel("·")
         self._sep_label.setVisible(False)
 
-        self.media_pause_button = QPushButton("Pause")
-        self.media_cancel_button = QPushButton("Stop")
+        self.media_pause_button = QPushButton(tr("Pause"))
+        self.media_cancel_button = QPushButton(tr("Stop"))
 
         self.media_pause_button.clicked.connect(self.task_manager.toggle_pause)
         self.media_cancel_button.clicked.connect(self.task_manager.cancel_current_job)
@@ -1491,17 +1496,17 @@ class MainWindow(
                             zip_ref.write(fpath, arcname=bname)
                             added_names.add(bname)
                 zips_to_queue.append(temp_path)
-                logger.info(f"Packaged {len(files_to_zip)} loose files into temporary zip: {temp_path}")
+                logger.info(tr('Packaged {0} loose files into temporary zip: {1}').format(len(files_to_zip), temp_path))
             except Exception as e:
-                logger.error(f"Failed to create temporary zip for dropped files: {e}")
-                ThemedMessageBox.critical(self, "Error", f"Failed to package dropped files: {e}")
+                logger.error(tr('Failed to create temporary zip for dropped files: {0}').format(e))
+                ThemedMessageBox.critical(self, tr("Error"), tr('Failed to package dropped files: {0}').format(e,))
 
         if not zips_to_queue:
             return
 
         from ui.dialogs.zip_confirm_dialog import ZipImportConfirmationDialog
 
-        logger.info(f"Inspecting {len(zips_to_queue)} file(s) for import via drag-drop.")
+        logger.info(tr('Inspecting {0} file(s) for import via drag-drop.').format(len(zips_to_queue)))
         for job_path in zips_to_queue:
             dlg = ZipImportConfirmationDialog(
                 parent=self,
@@ -1510,10 +1515,10 @@ class MainWindow(
             )
             if dlg.exec() == QDialog.DialogCode.Accepted:
                 meta = dlg.get_metadata()
-                logger.info(f"User confirmed import for {job_path} with metadata: {meta}")
+                logger.info(tr('User confirmed import for {0} with metadata: {1}').format(job_path, meta))
                 self.job_queue.add_job(job_path, metadata=meta)
             else:
-                logger.info(f"User cancelled import for {job_path}")
+                logger.info(tr('User cancelled import for {0}').format(job_path))
 
     def closeEvent(self, event) -> None:
         """Handle application shutdown."""
@@ -1527,30 +1532,30 @@ class MainWindow(
                 from utils.isp_bypass import TorManager
                 TorManager.stop_tor()
             except Exception as e:
-                logger.debug(f"[MainWindow] Error stopping TorManager on exit: {e}")
+                logger.debug(tr('[MainWindow] Error stopping TorManager on exit: {0}').format(e))
             try:
                 from core.steamdb_scraper import ByparrManager
                 ByparrManager.stop()
             except Exception as e:
-                logger.debug(f"[MainWindow] Error stopping ByparrManager on exit: {e}")
+                logger.debug(tr('[MainWindow] Error stopping ByparrManager on exit: {0}').format(e))
             # Signal SLS background retry workers to stop before teardown
             try:
                 from utils.slssteam_integration import register_shutdown
                 register_shutdown()
             except Exception as e:
-                logger.debug(f"[MainWindow] Error registering SLS shutdown: {e}")
+                logger.debug(tr('[MainWindow] Error registering SLS shutdown: {0}').format(e))
             from utils.update_status_cache import get_update_cache
             get_update_cache().save()  # Force synchronous save of status cache before exit
             try:
                 from utils.task_runner import TaskRunner
                 TaskRunner.stop_all_active()
             except Exception as e:
-                logger.debug(f"[MainWindow] Error stopping active TaskRunners: {e}")
+                logger.debug(tr('[MainWindow] Error stopping active TaskRunners: {0}').format(e))
             self.task_manager.cleanup()
             self.job_queue.clear()
             self.game_manager.cleanup()
         except Exception as e:
-            logger.error(f"Error during shutdown: {e}")
+            logger.error(tr('Error during shutdown: {0}').format(e))
         finally:
             MainWindow._cleanup_logging()
 
@@ -1683,7 +1688,7 @@ class MainWindow(
             self.layout.addWidget(self.bottom_titlebar)
 
         self.titlebar_position = position
-        logger.info(f"Titlebar repositioned to: {position}")
+        logger.info(tr('Titlebar repositioned to: {0}').format(position))
 
     @staticmethod
     def _cleanup_logging() -> None:
@@ -1692,7 +1697,7 @@ class MainWindow(
             atexit.unregister(logging.shutdown)
             logging.getLogger().removeHandler(qt_log_handler)
             qt_log_handler.close()
-            logger.info("QtLogHandler removed and atexit hook unregistered.")
+            logger.info(tr("QtLogHandler removed and atexit hook unregistered."))
             logging.shutdown()
         except Exception as e:
             # Last resort: the logger is being torn down here, so emit to stderr

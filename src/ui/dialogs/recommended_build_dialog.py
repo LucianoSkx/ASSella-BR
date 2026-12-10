@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
 
 from utils.color_utils import get_dark_container_color, get_best_foreground_color
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 
 ACTION_RECOMMENDED = "recommended"
@@ -46,12 +47,12 @@ class RecommendedBuildPromptDialog(QDialog):
         self.game_name = game_name or (f"App {self.app_id}" if self.app_id else "Game")
         self.recommended_build_id = str(recommended_build_id).strip()
         self.current_build_id = str(current_build_id).strip()
-        self.reason = reason or "A specific build is recommended for optimal compatibility."
+        self.reason = reason or tr("A specific build is recommended for optimal compatibility.")
         self.accent_color = accent_color or "#4c8df5"
 
         self.selected_action = ACTION_CANCEL
 
-        self.setWindowTitle(f"Voices38 Version — {self.game_name}")
+        self.setWindowTitle(tr('Voices38 Version — {0}').format(self.game_name,))
         self.setMinimumWidth(480)
 
         self._build_ui()
@@ -65,7 +66,7 @@ class RecommendedBuildPromptDialog(QDialog):
         header_layout.setSpacing(4)
         header_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        title_lbl = QLabel("Voices38 version available.")
+        title_lbl = QLabel(tr("Voices38 version available."))
         title_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title_lbl.setStyleSheet("font-size: 13.5pt; font-weight: bold; color: #FFFFFF; border: none; background: transparent;")
         header_layout.addWidget(title_lbl)
@@ -127,9 +128,9 @@ class RecommendedBuildPromptDialog(QDialog):
 
         # 2. Latest Version Button (showing latest build id)
         if self.current_build_id:
-            btn_latest_text = f"Download Latest Version (Build {self.current_build_id})"
+            btn_latest_text = tr('Download Latest Version (Build {0})').format(self.current_build_id)
         else:
-            btn_latest_text = "Download Latest Version"
+            btn_latest_text = tr("Download Latest Version")
         self.btn_latest = QPushButton(btn_latest_text)
         self.btn_latest.setFixedHeight(36)
         self.btn_latest.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -155,7 +156,7 @@ class RecommendedBuildPromptDialog(QDialog):
         actions_layout.addWidget(self.btn_latest)
 
         # 3. Choose Another Build...
-        self.btn_browse = QPushButton("Choose Another Build...")
+        self.btn_browse = QPushButton(tr("Choose Another Build..."))
         self.btn_browse.setFixedHeight(36)
         self.btn_browse.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_browse.setStyleSheet("""

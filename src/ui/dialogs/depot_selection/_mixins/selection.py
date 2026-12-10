@@ -9,6 +9,7 @@ from PyQt6.QtCore import Qt, QPoint, QItemSelectionModel, QThread, QTimer, pyqtS
 from PyQt6.QtWidgets import (
     QApplication,
 )
+from utils.i18n import tr
 
 try:
     from ui.dialogs.dlc_warning_dialog import show_dlc_mode_warning
@@ -48,7 +49,7 @@ class _EditionResolveThread(QThread):
                 allow_network=True,
             )
         except Exception as exc:
-            logger.debug(f"[DepotSelection] store editions could not be resolved: {exc}")
+            logger.debug(tr('[DepotSelection] store editions could not be resolved: {0}').format(exc))
             editions = {}
         self.resolved.emit(editions or {})
 
@@ -237,7 +238,7 @@ class SelectionMixin:
             self.anchor_row = row
 
         if hasattr(self, "edition_button"):
-            self.edition_button.setText("Custom ▾")
+            self.edition_button.setText(tr("Custom ▾"))
 
         self._update_table_headers()
 
@@ -284,10 +285,10 @@ class SelectionMixin:
 
         reply = ThemedMessageBox.warning(
             self,
-            "Unlock DLC",
-            "SLSsteam auto unlocks all the DLCs for all the games you own. "
+            tr("Unlock DLC"),
+            tr("SLSsteam auto unlocks all the DLCs for all the games you own. "
             "You only need to enable this if the DLC is not showing up, there are more than 64 DLCs, "
-            "or if you are sure about this.",
+            "or if you are sure about this."),
             ThemedMessageBox.StandardButton.Ok | ThemedMessageBox.StandardButton.Cancel,
             ThemedMessageBox.StandardButton.Cancel,
         )
@@ -320,7 +321,7 @@ class SelectionMixin:
         self.table_widget.blockSignals(False)
 
         if hasattr(self, "edition_button"):
-            self.edition_button.setText("Custom ▾")
+            self.edition_button.setText(tr("Custom ▾"))
 
         self.anchor_row = -1
         self._update_table_headers()
@@ -407,7 +408,7 @@ class SelectionMixin:
             from utils.edition_helpers import get_available_platforms
             self._available_platforms = get_available_platforms(self.depots, self.app_id, allow_network=False)
         except Exception as e:
-            logger.debug(f"[DepotSelection] platform list could not be re-derived for {self.app_id}: {e}")
+            logger.debug(tr('[DepotSelection] platform list could not be re-derived for {0}: {1}').format(self.app_id, e))
         if getattr(self, "_edition_menu_open", False) and getattr(self, "_edition_menu", None) is not None:
             # Rebuild the open menu so the store tiers show up without a second click.
             self._reopen_edition_menu = True
@@ -510,7 +511,7 @@ class SelectionMixin:
                 if warn_fn:
                     warn_fn(self)
             except Exception as e:
-                logger.warning(f"DLC warning dialog error: {e}")
+                logger.warning(tr('DLC warning dialog error: {0}').format(e))
 
         self._dlc_only_mode = new_state
         self._refresh_dlc_only_style()

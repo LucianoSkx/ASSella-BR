@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from utils.helpers import create_checkbox_setting
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -28,27 +29,27 @@ def create_webui_tab(dialog) -> QWidget:
     layout.setContentsMargins(15, 15, 15, 15)
 
     # Web Server Group
-    server_group = QGroupBox("Web Server Configuration")
+    server_group = QGroupBox(tr("Web Server Configuration"))
     server_layout = QVBoxLayout()
 
     dialog.remote_web_ui_checkbox = create_checkbox_setting(
-        "Enable Remote Web UI",
+        tr('Enable Remote Web UI'),
         "enable_remote_web_ui",
         False,
         dialog,
-        "Access and queue updates for your game library from a mobile browser on your local network.",
+        tr('Access and queue updates for your game library from a mobile browser on your local network.'),
     )
     server_layout.addWidget(dialog.remote_web_ui_checkbox)
 
     # Port Layout
     port_layout = QHBoxLayout()
-    port_label = QLabel("Web UI Port:")
+    port_label = QLabel(tr("Web UI Port:"))
     dialog.web_ui_port_spinbox = QSpinBox()
     dialog.web_ui_port_spinbox.setRange(1024, 65535)
     dialog.web_ui_port_spinbox.setValue(dialog.settings.value("web_ui_port", 8765, type=int))
     dialog.web_ui_port_spinbox.setFixedWidth(100)
 
-    check_port_btn = QPushButton("Check Availability")
+    check_port_btn = QPushButton(tr("Check Availability"))
     check_port_btn.clicked.connect(lambda: check_port_availability(dialog))
 
     port_layout.addWidget(port_label)
@@ -62,19 +63,19 @@ def create_webui_tab(dialog) -> QWidget:
 
     # Background Service Group (Linux only)
     if sys.platform != "win32":
-        service_group = QGroupBox("Background Service (systemd)")
+        service_group = QGroupBox(tr("Background Service (systemd)"))
         service_layout = QVBoxLayout()
 
-        dialog.service_status_label = QLabel("Background Service: Checking...")
-        dialog.service_boot_label = QLabel("Start on Boot: Checking...")
+        dialog.service_status_label = QLabel(tr("Background Service: Checking..."))
+        dialog.service_boot_label = QLabel(tr("Start on Boot: Checking..."))
         service_layout.addWidget(dialog.service_status_label)
         service_layout.addWidget(dialog.service_boot_label)
 
         # Control buttons
         control_layout = QHBoxLayout()
-        dialog.start_service_btn = QPushButton("Start Service")
+        dialog.start_service_btn = QPushButton(tr("Start Service"))
         dialog.start_service_btn.clicked.connect(lambda: start_service(dialog))
-        dialog.stop_service_btn = QPushButton("Stop Service")
+        dialog.stop_service_btn = QPushButton(tr("Stop Service"))
         dialog.stop_service_btn.clicked.connect(lambda: stop_service(dialog))
         control_layout.addWidget(dialog.start_service_btn)
         control_layout.addWidget(dialog.stop_service_btn)
@@ -82,9 +83,9 @@ def create_webui_tab(dialog) -> QWidget:
 
         # Boot buttons
         boot_layout = QHBoxLayout()
-        dialog.enable_boot_btn = QPushButton("Enable on Boot")
+        dialog.enable_boot_btn = QPushButton(tr("Enable on Boot"))
         dialog.enable_boot_btn.clicked.connect(lambda: enable_boot(dialog))
-        dialog.disable_boot_btn = QPushButton("Disable on Boot")
+        dialog.disable_boot_btn = QPushButton(tr("Disable on Boot"))
         dialog.disable_boot_btn.clicked.connect(lambda: disable_boot(dialog))
         boot_layout.addWidget(dialog.enable_boot_btn)
         boot_layout.addWidget(dialog.disable_boot_btn)
@@ -99,7 +100,7 @@ def create_webui_tab(dialog) -> QWidget:
         update_service_status(dialog)
 
     layout.addStretch()
-    dialog.tab_widget.addTab(tab, "WebUI")
+    dialog.tab_widget.addTab(tab, tr("WebUI"))
     return tab
 
 
@@ -115,8 +116,8 @@ def check_port_availability(dialog) -> None:
     if is_our_running_port:
         ThemedMessageBox.information(
             dialog,
-            "Port Check",
-            f"Port {port} is currently in use by this instance of ASSella (Active)."
+            tr("Port Check"),
+            tr('Port {0} is currently in use by this instance of ASSella (Active).').format(port,)
         )
         return
 
@@ -127,14 +128,14 @@ def check_port_availability(dialog) -> None:
         s.close()
         ThemedMessageBox.information(
             dialog,
-            "Port Check",
-            f"Port {port} is free and available!"
+            tr("Port Check"),
+            tr('Port {0} is free and available!').format(port,)
         )
     except OSError:
         ThemedMessageBox.warning(
             dialog,
-            "Port Check",
-            f"Port {port} is already in use by another application or the background service."
+            tr("Port Check"),
+            tr('Port {0} is already in use by another application or the background service.').format(port,)
         )
 
 
@@ -156,7 +157,7 @@ def get_service_status() -> str:
         else:
             return "stopped"
     except Exception as e:
-        logger.error(f"Error checking service status: {e}")
+        logger.error(tr('Error checking service status: {0}').format(e))
         return "unknown"
 
 
@@ -205,19 +206,19 @@ def _apply_service_status(dialog, status: str, enabled: bool) -> None:
         return
 
     if status == "running":
-        dialog.service_status_label.setText("Background Service: <font color='#44cc44'>Active (Running)</font>")
+        dialog.service_status_label.setText(tr("Background Service: <font color='#44cc44'>Active (Running)</font>"))
         dialog.start_service_btn.setEnabled(False)
         dialog.stop_service_btn.setEnabled(True)
     elif status == "stopped":
-        dialog.service_status_label.setText("Background Service: <font color='#cc4444'>Inactive (Stopped)</font>")
+        dialog.service_status_label.setText(tr("Background Service: <font color='#cc4444'>Inactive (Stopped)</font>"))
         dialog.start_service_btn.setEnabled(True)
         dialog.stop_service_btn.setEnabled(False)
     elif status == "not_installed":
-        dialog.service_status_label.setText("Background Service: <font color='#888888'>Not Configured / Installed</font>")
+        dialog.service_status_label.setText(tr("Background Service: <font color='#888888'>Not Configured / Installed</font>"))
         dialog.start_service_btn.setEnabled(False)
         dialog.stop_service_btn.setEnabled(False)
     else:
-        dialog.service_status_label.setText("Background Service: Unknown Status")
+        dialog.service_status_label.setText(tr("Background Service: Unknown Status"))
         dialog.start_service_btn.setEnabled(False)
         dialog.stop_service_btn.setEnabled(False)
 
@@ -225,11 +226,11 @@ def _apply_service_status(dialog, status: str, enabled: bool) -> None:
         dialog.enable_boot_btn.setEnabled(not enabled)
         dialog.disable_boot_btn.setEnabled(enabled)
         boot_text = "Enabled" if enabled else "Disabled"
-        dialog.service_boot_label.setText(f"Start on Boot: <b>{boot_text}</b>")
+        dialog.service_boot_label.setText(tr('Start on Boot: <b>{0}</b>').format(boot_text,))
     else:
         dialog.enable_boot_btn.setEnabled(False)
         dialog.disable_boot_btn.setEnabled(False)
-        dialog.service_boot_label.setText("Start on Boot: N/A")
+        dialog.service_boot_label.setText(tr("Start on Boot: N/A"))
 
     if dialog.main_window and hasattr(dialog.main_window, "_update_web_ui_status_label"):
         dialog.main_window._update_web_ui_status_label()
@@ -240,7 +241,7 @@ def start_service(dialog) -> None:
         subprocess.run(["systemctl", "--user", "start", "assella-testing.service"], timeout=5.0)
         update_service_status(dialog)
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Service Error", f"Failed to start service: {e}")
+        ThemedMessageBox.critical(dialog, tr("Service Error"), tr('Failed to start service: {0}').format(e,))
 
 
 def stop_service(dialog) -> None:
@@ -248,7 +249,7 @@ def stop_service(dialog) -> None:
         subprocess.run(["systemctl", "--user", "stop", "assella-testing.service"], timeout=5.0)
         update_service_status(dialog)
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Service Error", f"Failed to stop service: {e}")
+        ThemedMessageBox.critical(dialog, tr("Service Error"), tr('Failed to stop service: {0}').format(e,))
 
 
 def enable_boot(dialog) -> None:
@@ -256,7 +257,7 @@ def enable_boot(dialog) -> None:
         subprocess.run(["systemctl", "--user", "enable", "assella-testing.service"], timeout=5.0)
         update_service_status(dialog)
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Service Error", f"Failed to enable service on boot: {e}")
+        ThemedMessageBox.critical(dialog, tr("Service Error"), tr('Failed to enable service on boot: {0}').format(e,))
 
 
 def disable_boot(dialog) -> None:
@@ -264,4 +265,4 @@ def disable_boot(dialog) -> None:
         subprocess.run(["systemctl", "--user", "disable", "assella-testing.service"], timeout=5.0)
         update_service_status(dialog)
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Service Error", f"Failed to disable service on boot: {e}")
+        ThemedMessageBox.critical(dialog, tr("Service Error"), tr('Failed to disable service on boot: {0}').format(e,))

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,7 @@ class ThemedProgressDialog(QDialog):
         )
         row.addWidget(self.label, 1, Qt.AlignmentFlag.AlignVCenter)
 
-        self.timer_lbl = QLabel("0.0s", self.container)
+        self.timer_lbl = QLabel(tr("0.0s"), self.container)
         self.timer_lbl.setStyleSheet(
             "color: rgba(255, 255, 255, 0.5); font-family: monospace; font-size: 8.5pt;"
             " border: none; background: transparent;"
@@ -144,7 +145,7 @@ class ThemedProgressDialog(QDialog):
 
     def _tick(self):
         e = time.monotonic() - self._started
-        self.timer_lbl.setText(f"{e:.1f}s" if e < 60 else f"{int(e // 60)}m {e % 60:04.1f}s")
+        self.timer_lbl.setText(tr('{0:.1f}s').format(e) if e < 60 else tr('{0}m {1:04.1f}s').format(int(e // 60), e % 60))
 
     def showEvent(self, event):
         super().showEvent(event)

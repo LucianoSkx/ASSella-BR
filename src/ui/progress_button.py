@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 from PyQt6.QtWidgets import QPushButton
 from PyQt6.QtGui import QPainter, QColor, QPalette
@@ -58,7 +59,7 @@ class ProgressButton(QPushButton):
 
     def _safety_timeout_reset(self):
         if self._is_loading:
-            logger.warning("ProgressButton safety fallback timeout triggered; resetting loading state.")
+            logger.warning(tr('ProgressButton safety fallback timeout triggered; resetting loading state.'))
             self.set_loading(False)
 
 

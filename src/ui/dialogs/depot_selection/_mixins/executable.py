@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt
 from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from ui.dialogs.depot_selection import executable_probe
+from utils.i18n import tr
 
 
 class ExecutableVerifyMixin:
@@ -40,11 +41,8 @@ class ExecutableVerifyMixin:
         if depot_with_exe and str(depot_with_exe) not in [str(d) for d in selected_depots]:
             reply = ThemedMessageBox.warning(
                 self,
-                "Missing Game Executable",
-                f"The launch executable '{Path(exe_name).name}' was detected in Depot {depot_with_exe}, "
-                f"which is currently NOT selected.\n\n"
-                f"Without this depot, Steam will fail to launch the game ('Missing Executable').\n\n"
-                f"Would you like to select Depot {depot_with_exe} and proceed?",
+                tr("Missing Game Executable"),
+                tr("The launch executable '{0}' was detected in Depot {1}, which is currently NOT selected.\n\nWithout this depot, Steam will fail to launch the game ('Missing Executable').\n\nWould you like to select Depot {2} and proceed?").format(Path(exe_name).name, depot_with_exe, depot_with_exe),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.Ignore | ThemedMessageBox.StandardButton.Cancel,
                 ThemedMessageBox.StandardButton.Yes,
             )

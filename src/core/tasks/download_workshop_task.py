@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import os
 from pathlib import Path
 import re
@@ -21,8 +22,8 @@ try:
     import psutil
 except ImportError:
     logger.debug(
-        "Failed to import 'psutil'. Workshop cancels will only terminate the "
-        "top-level downloader process."
+        tr("Failed to import 'psutil'. Workshop cancels will only terminate the "
+        "top-level downloader process.")
     )
     psutil = None
 
@@ -64,7 +65,7 @@ class DownloadWorkshopTask(QObject):
             parent = psutil.Process(proc.pid)
             return parent.children(recursive=True) + [parent]
         except psutil.Error as ps_err:
-            logger.debug(f"[WorkshopDownload] psutil could not read the process tree: {ps_err}")
+            logger.debug(tr('[WorkshopDownload] psutil could not read the process tree: {0}').format(ps_err))
             return []
 
     @classmethod
@@ -74,11 +75,11 @@ class DownloadWorkshopTask(QObject):
             try:
                 p.kill()
             except psutil.Error as ps_err:
-                logger.debug(f"[WorkshopDownload] psutil kill skipped for {p.pid}: {ps_err}")
+                logger.debug(tr('[WorkshopDownload] psutil kill skipped for {0}: {1}').format(p.pid, ps_err))
         try:
             proc.kill()  # no-op if the tree kill already reaped it
         except Exception as e:
-            logger.error(f"Failed to kill Workshop DepotDownloader: {e}")
+            logger.error(tr('Failed to kill Workshop DepotDownloader: {0}').format(e))
 
     @classmethod
     def _terminate_process_tree(cls, proc: subprocess.Popen) -> None:
@@ -93,27 +94,27 @@ class DownloadWorkshopTask(QObject):
             try:
                 p.resume()
             except psutil.Error as ps_err:
-                logger.debug(f"[WorkshopDownload] psutil resume skipped for {p.pid}: {ps_err}")
+                logger.debug(tr('[WorkshopDownload] psutil resume skipped for {0}: {1}').format(p.pid, ps_err))
         import signal as _sig
         if hasattr(_sig, "SIGCONT"):
             try:
                 os.kill(proc.pid, _sig.SIGCONT)
             except OSError as sig_err:
-                logger.debug(f"[WorkshopDownload] SIGCONT skipped: {sig_err}")
+                logger.debug(tr('[WorkshopDownload] SIGCONT skipped: {0}').format(sig_err))
         # Signal the children too: they must stop with their parent, not be orphaned
         # mid-download. A child that already exited is simply skipped by psutil.
         for p in tree:
             try:
                 p.terminate()
             except psutil.Error as ps_err:
-                logger.debug(f"[WorkshopDownload] psutil terminate skipped for {p.pid}: {ps_err}")
+                logger.debug(tr('[WorkshopDownload] psutil terminate skipped for {0}: {1}').format(p.pid, ps_err))
         try:
             proc.terminate()
         except OSError as e:
-            logger.error(f"Failed to terminate Workshop DepotDownloader: {e}")
+            logger.error(tr('Failed to terminate Workshop DepotDownloader: {0}').format(e))
 
     def stop(self):
-        logger.info("Stopping Workshop Download Task...")
+        logger.info(tr("Stopping Workshop Download Task..."))
         self._is_running = False
         proc = self.process
         if proc and proc.poll() is None:
@@ -123,7 +124,7 @@ class DownloadWorkshopTask(QObject):
             try:
                 manager.stop()
             except Exception as e:
-                logger.debug(f"[WorkshopDownload] Error stopping stealth proxy manager on cancel: {e}")
+                logger.debug(tr('[WorkshopDownload] Error stopping stealth proxy manager on cancel: {0}').format(e))
 
     def log(self, msg: str):
         self.progress.emit(msg)
@@ -539,14 +540,14 @@ class DownloadWorkshopTask(QObject):
                         proc.wait(timeout=10)
                     except subprocess.TimeoutExpired:
                         logger.warning(
-                            "[WorkshopDownload] DepotDownloader ignored SIGTERM for 10s; killing it."
+                            tr('[WorkshopDownload] DepotDownloader ignored SIGTERM for 10s; killing it.')
                         )
                         self._kill_process_tree(proc)
                         try:
                             proc.wait(timeout=5)
                         except subprocess.TimeoutExpired:
                             logger.error(
-                                "[WorkshopDownload] Process tree survived SIGKILL; abandoning the wait."
+                                tr("[WorkshopDownload] Process tree survived SIGKILL; abandoning the wait.")
                             )
                     self.process = None
 
@@ -562,7 +563,7 @@ class DownloadWorkshopTask(QObject):
                                 )
                                 self.log(f"  -> Auto-tune: trouble seen, next: {current_n} (cap {_cap}).")
                             except Exception as _at_err:
-                                logger.debug(f"Auto-tune step failed: {_at_err}")
+                                logger.debug(tr('Auto-tune step failed: {0}').format(_at_err))
                         continue
                 except Exception as e:
                     self.log(f"  [Error] Failed to launch DepotDownloader: {e}")
@@ -572,7 +573,7 @@ class DownloadWorkshopTask(QObject):
                                 get_settings(), _best_key, current_n, 0.0, _cap, 1, dest_path=dest_path
                             )
                         except Exception as _at_err:
-                            logger.debug(f"Auto-tune step failed: {_at_err}")
+                            logger.debug(tr('Auto-tune step failed: {0}').format(_at_err))
                     continue
 
             if _auto_on:
@@ -581,8 +582,7 @@ class DownloadWorkshopTask(QObject):
                     _delta = max(0, self._get_dir_size(out_dir) - _size_before)
                     if not _auto_tune.should_learn(_delta):
                         logger.debug(
-                            f"Auto-tune: workshop {wid} moved {_delta} bytes — "
-                            f"validation-only, holding at {current_n}"
+                            tr('Auto-tune: workshop {0} moved {1} bytes — validation-only, holding at {2}').format(wid, _delta, current_n)
                         )
                         self.log(f"  → Auto-tune: validation-only, holding at {current_n} (cap {_cap}).")
                     else:
@@ -595,7 +595,7 @@ class DownloadWorkshopTask(QObject):
                             f"→ next: {current_n} (cap {_cap})."
                         )
                 except Exception as _at_err:
-                    logger.debug(f"Auto-tune step failed: {_at_err}")
+                    logger.debug(tr('Auto-tune step failed: {0}').format(_at_err))
 
             if steam_integration and dest_path:
                 self.log("  → Applying Steam integration...")
@@ -606,7 +606,7 @@ class DownloadWorkshopTask(QObject):
                 try:
                     manager.stop()
                 except Exception as e:
-                    logger.debug(f"[WorkshopDownload] Error stopping stealth proxy manager: {e}")
+                    logger.debug(tr('[WorkshopDownload] Error stopping stealth proxy manager: {0}').format(e))
 
         if not self._is_running:
             self.log("\n  Download task cancelled by user.")

@@ -30,6 +30,7 @@ from utils.color_utils import get_best_foreground_color, make_svg_icon
 from utils.qt_utils import clear_layout
 from utils.paths import Paths
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +47,12 @@ def init_workshop_tab(dialog) -> None:
     dialog.ws_layout.setSpacing(10)
 
     # Header Title
-    title_lbl = QLabel(f"Installed Workshop Mods ({dialog.game_data.get('game_name', 'Game')})")
+    title_lbl = QLabel(tr('Installed Workshop Mods ({0})').format(dialog.game_data.get('game_name', tr('Game')),))
     title_lbl.setStyleSheet(f"font-size: 11pt; font-weight: bold; color: {dialog.accent_color};")
     dialog.ws_layout.addWidget(title_lbl)
 
     # Loading placeholder
-    dialog.ws_loading_lbl = QLabel("Scanning local workshop directories...")
+    dialog.ws_loading_lbl = QLabel(tr("Scanning local workshop directories..."))
     dialog.ws_loading_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 9.5pt;")
     dialog.ws_layout.addWidget(dialog.ws_loading_lbl)
 
@@ -128,7 +129,7 @@ def scan_workshop_mods_async(dialog) -> None:
                     })
 
             except Exception as e:
-                logger.error(f"Error scanning workshop mods: {e}")
+                logger.error(tr('Error scanning workshop mods: {0}').format(e))
 
         QMetaObject.invokeMethod(
             dialog,
@@ -155,14 +156,14 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
     header_lay = QHBoxLayout(header_widget)
     header_lay.setContentsMargins(0, 0, 0, 6)
 
-    game_name = strip_emojis(dialog.game_data.get("game_name", "Game"))
-    title_lbl = QLabel(f"Installed Workshop Mods ({game_name})")
+    game_name = strip_emojis(dialog.game_data.get("game_name", tr('Game')))
+    title_lbl = QLabel(tr('Installed Workshop Mods ({0})').format(game_name,))
     title_lbl.setStyleSheet(f"font-size: 11pt; font-weight: bold; color: {dialog.accent_color};")
     header_lay.addWidget(title_lbl, 1)
 
     outdated_wids = [m["wid"] for m in ws_mods if m.get("update_available")]
     if outdated_wids:
-        btn_update_all = QPushButton(f"Update All ({len(outdated_wids)})")
+        btn_update_all = QPushButton(tr('Update All ({0})').format(len(outdated_wids),))
         btn_update_all.setFixedHeight(28)
         btn_update_all.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_update_all.setStyleSheet("""
@@ -182,7 +183,7 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
         btn_update_all.clicked.connect(lambda: update_workshop_items(dialog, outdated_wids))
         header_lay.addWidget(btn_update_all)
 
-    btn_rescan = QPushButton("Refresh")
+    btn_rescan = QPushButton(tr("Refresh"))
     btn_rescan.setFixedHeight(28)
     btn_rescan.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_rescan.setStyleSheet("""
@@ -210,8 +211,8 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
         empty_lay = QVBoxLayout(empty_box)
         empty_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
         empty_lbl = QLabel(
-            "No Workshop mods installed for this game yet.\n"
-            "Use 'Fetch Manifest' -> 'Workshop Downloader' to install mods."
+            tr("No Workshop mods installed for this game yet.\n"
+            "Use 'Fetch Manifest' -> 'Workshop Downloader' to install mods.")
         )
         empty_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 9.5pt; line-height: 1.4;")
         empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -313,7 +314,7 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
 
             # 1. Update button
             btn_upd = _mk_btn(
-                "Update mod to latest version",
+                tr("Update mod to latest version"),
                 Paths.icon("up1.svg"),
                 upd_color,
                 "rgba(229,169,60,0.15)",
@@ -327,7 +328,7 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
 
             # 2. View on Steam Workshop
             btn_view = _mk_btn(
-                "View on Steam Workshop",
+                tr("View on Steam Workshop"),
                 Paths.icon("link.svg"),
                 "rgba(255,255,255,0.70)",
                 "rgba(255,255,255,0.07)",
@@ -344,7 +345,7 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
 
             # 3. Open local folder
             btn_open = _mk_btn(
-                "Open local mod folder",
+                tr("Open local mod folder"),
                 Paths.icon("folder.svg"),
                 "rgba(255,255,255,0.70)",
                 "rgba(255,255,255,0.07)",
@@ -359,7 +360,7 @@ def on_workshop_mods_scanned(dialog, ws_mods: list) -> None:
 
             # 4. Delete / uninstall
             btn_del = _mk_btn(
-                "Uninstall / delete mod",
+                tr("Uninstall / delete mod"),
                 Paths.icon("bin.svg"),
                 del_color,
                 "rgba(239,68,68,0.12)",
@@ -384,8 +385,8 @@ def delete_workshop_item_dialog(dialog, wid: str, mod_path: str, title: str) -> 
     """Prompt user to confirm deletion of workshop item and refresh list."""
     reply = ThemedMessageBox.question(
         dialog,
-        "Delete Workshop Mod",
-        f"Are you sure you want to delete '{title}' (WID: {wid})?\nThis will permanently remove the item files.",
+        tr("Delete Workshop Mod"),
+        tr("Are you sure you want to delete '{0}' (WID: {1})?\nThis will permanently remove the item files.").format(title, wid),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -419,10 +420,10 @@ def update_workshop_items(dialog, wids: List[str]) -> None:
             mw.job_queue.add_workshop_job(wids, api_key, max_downloads, cellid, steam_integration, dest_path)
             ThemedMessageBox.information(
                 dialog,
-                "Workshop Update",
-                f"Queued update for {len(wids)} workshop mod(s)!\nCheck Job Manager for download progress.",
+                tr("Workshop Update"),
+                tr('Queued update for {0} workshop mod(s)!\nCheck Job Manager for download progress.').format(len(wids),),
             )
         else:
-            ThemedMessageBox.warning(dialog, "Error", "Job queue manager not available.")
+            ThemedMessageBox.warning(dialog, tr("Error"), tr("Job queue manager not available."))
     except Exception as e:
-        logger.error(f"Failed to queue workshop update: {e}")
+        logger.error(tr('Failed to queue workshop update: {0}').format(e))

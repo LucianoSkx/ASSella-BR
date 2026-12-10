@@ -15,6 +15,13 @@ depot dictionaries.
 """
 
 import logging
+
+try:
+    from utils.i18n import tr
+except Exception:  # standalone spec load in tests (src not on sys.path)
+
+    def tr(text, *args, **kwargs):
+        return text.format(*args, **kwargs) if (args or kwargs) else text
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -136,8 +143,7 @@ def dlc_auto_selection(rows: Iterable[DepotRowFacts], app_id) -> DlcAutoSelectio
     os_conflict = has_win_dlc and has_linux_dlc
     if os_conflict:
         logger.info(
-            f"[DepotSelection] App {app_id}: DLC depots detected for both Windows and Linux — "
-            "bypassing auto-selection so user can pick target platform manually."
+            tr('[DepotSelection] App {0}: DLC depots detected for both Windows and Linux — bypassing auto-selection so user can pick target platform manually.').format(app_id)
         )
 
     bypass_size_limit = len(dlc_ids) >= BYPASS_SIZE_LIMIT_AT
@@ -175,14 +181,14 @@ def recommended_depots(
 
                 steam_lookup = get_steam_recommended_depots
             except Exception as err:
-                logger.warning(f"[DepotSelection] Smart Select error: {err}")
+                logger.warning(tr('[DepotSelection] Smart Select error: {0}').format(err))
                 steam_lookup = None
 
         if steam_lookup is not None:
             try:
                 rec_depots = steam_lookup(app_id, depots, target_platform=platform)
             except Exception as err:
-                logger.warning(f"[DepotSelection] Smart Select error: {err}")
+                logger.warning(tr('[DepotSelection] Smart Select error: {0}').format(err))
                 rec_depots = []
             if rec_depots:
                 return list(rec_depots)

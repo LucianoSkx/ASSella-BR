@@ -11,6 +11,7 @@ from utils.version import (
     get_effective_update_channel,
     normalize_update_server,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class MainWindowSelfUpdateMixin:
         if self._tool_update_check_running:
             if force:
                 self._tool_update_recheck = True
-            logger.debug("Tool update check already in progress, skipping.")
+            logger.debug(tr("Tool update check already in progress, skipping."))
             return
         self._tool_update_recheck = False
         self._tool_update_check_running = True
@@ -63,18 +64,18 @@ class MainWindowSelfUpdateMixin:
                 if status == "update_available":
                     if res.get("is_cross_channel"):
                         logger.info(
-                            f"Cross-channel update available: {remote_clean} (channel: {res['channel']}, server: {remote_source or configured_server}, current: {res['local_version']})"
+                            tr('Cross-channel update available: {0} (channel: {1}, server: {2}, current: {3})').format(remote_clean, res['channel'], remote_source or configured_server, res['local_version'])
                         )
                     else:
                         logger.info(
-                            f"Tool update available: {remote_clean} (server: {remote_source or configured_server}, current: {res['local_version']})"
+                            tr('Tool update available: {0} (server: {1}, current: {2})').format(remote_clean, remote_source or configured_server, res['local_version'])
                         )
                 elif status == "up_to_date":
-                    logger.info(f"Tool is up to date ({res['local_version']}, via {remote_source or configured_server})")
+                    logger.info(tr("Tool is up to date ({0}, via {1})").format(res['local_version'], remote_source or configured_server))
                 else:
-                    logger.debug(f"Tool update check offline/unresolved: {res.get('error')}")
+                    logger.debug(tr('Tool update check offline/unresolved: {0}').format(res.get('error')))
             except Exception as e:
-                logger.warning(f"Failed to check tool updates: {e}")
+                logger.warning(tr('Failed to check tool updates: {0}').format(e))
                 status = "offline"
             finally:
                 self._tool_update_check_running = False
@@ -151,9 +152,9 @@ class MainWindowSelfUpdateMixin:
     def _on_update_success(self) -> None:
         ThemedMessageBox.information(
             self,
-            "Update Installed",
-            "The update has been downloaded and installed successfully.\n\n"
-            "Please restart ASSella to use the new version.",
+            tr("Update Installed"),
+            tr("The update has been downloaded and installed successfully.\n\n"
+            "Please restart ASSella to use the new version."),
         )
 
     @pyqtSlot(str)
@@ -170,22 +171,20 @@ class MainWindowSelfUpdateMixin:
         releases_url = "https://github.com/niwia/ASSella/releases"
         install_cmd = f"curl -fsSL https://raw.githubusercontent.com/niwia/ASSella/{inst_branch}/install.sh | bash"
         body = (
-            f"Failed to download or apply the update.\n\nError: {error_msg}\n\n"
-            f"GitHub Releases:\n{releases_url}\n\n"
-            f"Manual installer command:\n{install_cmd}"
+            tr('Failed to download or apply the update.\n\nError: {0}\n\nGitHub Releases:\n{1}\n\nManual installer command:\n{2}').format(error_msg, releases_url, install_cmd)
         )
 
         if failed_server == "github" and channel in ("stable", "beta"):
             choice = ThemedMessageBox.choices(
                 self,
-                "Update Failed",
+                tr("Update Failed"),
                 body,
                 [("Try R2 Mirror", "r2"), ("Open GitHub Releases", "releases"), ("Close", "close")],
                 default="r2",
                 severity="warning",
                 informative=(
-                    "Update Server is set to GitHub only. You can retry with Cloudflare R2, "
-                    "or download manually / run install.sh from GitHub."
+                    tr("Update Server is set to GitHub only. You can retry with Cloudflare R2, "
+                    "or download manually / run install.sh from GitHub.")
                 ),
             )
             if choice == "r2" and mgr is not None:
@@ -194,14 +193,14 @@ class MainWindowSelfUpdateMixin:
         else:
             choice = ThemedMessageBox.choices(
                 self,
-                "Update Failed",
+                tr("Update Failed"),
                 body,
                 [("Open GitHub Releases", "releases"), ("Close", "close")],
                 default="close",
                 severity="warning",
                 informative=(
-                    "Automatic delta and full-download sources failed. Please download the latest "
-                    "AppImage manually or run the install script from GitHub."
+                    tr("Automatic delta and full-download sources failed. Please download the latest "
+                    "AppImage manually or run the install script from GitHub.")
                 ),
             )
 

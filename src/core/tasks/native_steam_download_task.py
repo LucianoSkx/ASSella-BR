@@ -23,6 +23,7 @@ Workflow:
        incomplete ACF, and send uninstall|<appid> to Steam API.
 """
 
+from utils.i18n import tr
 import io
 import json
 import logging
@@ -104,7 +105,7 @@ class NativeSteamDownloadTask(QObject):
         self._is_running = False
 
     def toggle_pause(self, pause: bool):
-        logger.info(f"[NativeSteamDL] toggle_pause called (pause={pause}) - managed via Steam client")
+        logger.info(tr('[NativeSteamDL] toggle_pause called (pause={0}) - managed via Steam client').format(pause))
 
     def run(self, game_data: Dict[str, Any], selected_depots: List[str], dest_path: str):
         appid = str(game_data.get("appid", ""))
@@ -113,14 +114,14 @@ class NativeSteamDownloadTask(QObject):
         self._game_name = game_name
         self._game_data = game_data
 
-        logger.info(f"[NativeSteamDL] Starting native Steam download: {game_name} ({appid})")
+        logger.info(tr('[NativeSteamDL] Starting native Steam download: {0} ({1})').format(game_name, appid))
         self.progress.emit(f"[Native Steam] Starting download for {game_name} ({appid})")
 
         self._terminal_signal_emitted = False
         try:
             self._run_impl(game_data, selected_depots, dest_path, appid, game_name)
         except Exception as e:
-            logger.exception(f"[NativeSteamDL] Unexpected error: {e}")
+            logger.exception(tr('[NativeSteamDL] Unexpected error: {0}').format(e))
             self._cleanup_failure()
             self._emit_error((type(e), str(e), None))
         finally:
@@ -128,7 +129,7 @@ class NativeSteamDownloadTask(QObject):
             if not self._terminal_signal_emitted:
                 if self._is_running:
                     logger.error(
-                        "[NativeSteamDL] Task ended without reporting a result; emitting error."
+                        tr("[NativeSteamDL] Task ended without reporting a result; emitting error.")
                     )
                     self._emit_error(
                         (RuntimeError, "Native Steam download ended without reporting a result", None)
@@ -180,12 +181,12 @@ class NativeSteamDownloadTask(QObject):
             try:
                 txt = acf_path.read_text(encoding="utf-8", errors="ignore")
                 if '"StateFlags"\t\t"4"' in txt or '"StateFlags"\t"4"' in txt:
-                    logger.info(f"[NativeSteamDL] Game {appid} is already installed with StateFlags=4")
+                    logger.info(tr('[NativeSteamDL] Game {0} is already installed with StateFlags=4').format(appid))
                 elif '"buildid"\t\t"0"' in txt or '"buildid"\t"0"' in txt or '"StateFlags"\t\t"1026"' in txt:
-                    logger.info(f"[NativeSteamDL] Removing stale stub ACF: {acf_path}")
+                    logger.info(tr('[NativeSteamDL] Removing stale stub ACF: {0}').format(acf_path))
                     acf_path.unlink()
             except OSError as e:
-                logger.warning(f"[NativeSteamDL] Error checking existing ACF: {e}")
+                logger.warning(tr('[NativeSteamDL] Error checking existing ACF: {0}').format(e))
 
         self.progress.emit("[Native Steam] Prerequisites OK")
         if not self._is_running:
@@ -217,7 +218,7 @@ class NativeSteamDownloadTask(QObject):
                     f"[Native Steam] Pinning {len(pinned_manifests)} depot manifest(s) for build stability..."
                 )
         except Exception as e:
-            logger.warning(f"[NativeSteamDL] Error resolving pinned manifests: {e}")
+            logger.warning(tr('[NativeSteamDL] Error resolving pinned manifests: {0}').format(e))
 
         from utils.dlc_helpers import is_dlc_only_mode, get_all_dlcs_for_app
         is_dlc = is_dlc_only_mode(appid) or bool(game_data.get("is_dlc_only"))
@@ -266,7 +267,7 @@ class NativeSteamDownloadTask(QObject):
         license_ok = self._poll_license_unlocked(appid, log_offset, timeout_sec=20.0)
         if not license_ok:
             logger.warning(
-                f"[NativeSteamDL] License event for {appid} not seen in SLS log within 20s. Proceeding anyway."
+                tr('[NativeSteamDL] License event for {0} not seen in SLS log within 20s. Proceeding anyway.').format(appid)
             )
         else:
             self.progress.emit("[Native Steam] License unlocked in Steam")
@@ -283,9 +284,9 @@ class NativeSteamDownloadTask(QObject):
             synced_mfs = sync_manifests_to_depotcache(appid, dest_path)
             if synced_mfs > 0:
                 self.progress.emit(f"[Native Steam] Synced {synced_mfs} manifest(s) into Steam depotcache")
-                logger.info(f"[NativeSteamDL] Synced {synced_mfs} manifest(s) for {appid} into depotcache")
+                logger.info(tr('[NativeSteamDL] Synced {0} manifest(s) for {1} into depotcache').format(synced_mfs, appid))
         except Exception as e:
-            logger.warning(f"[NativeSteamDL] Error syncing manifests to depotcache: {e}")
+            logger.warning(tr('[NativeSteamDL] Error syncing manifests to depotcache: {0}').format(e))
 
         # 6. Resolve library index and trigger install with pulsing smart retry
         library_index = self._resolve_library_index(dest_path)
@@ -326,7 +327,7 @@ class NativeSteamDownloadTask(QObject):
                     d_info = get_all_dlcs_for_app(appid, game_data, allow_network=not is_dlc)
                     dlc_appids = [str(x["dlc_appid"]) for x in d_info if x.get("dlc_appid")]
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] DLC AppID lookup failed for {appid}: {e}")
+                    logger.debug(tr('[NativeSteamDL] DLC AppID lookup failed for {0}: {1}').format(appid, e))
                 if not dlc_appids:
                     for did in depot_keys.keys():
                         did_str = str(did)
@@ -365,9 +366,9 @@ class NativeSteamDownloadTask(QObject):
                                         shutil.rmtree(m_path, ignore_errors=True)
                                     else:
                                         m_path.unlink(missing_ok=True)
-                                    logger.info(f"[NativeSteamDL] Cleaned legacy ACCELA marker {m_path}")
+                                    logger.info(tr('[NativeSteamDL] Cleaned legacy ACCELA marker {0}').format(m_path))
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Could not clean legacy marker: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not clean legacy marker: {0}').format(e))
 
                 # Clean legacy .depot file and update status cache
                 try:
@@ -375,18 +376,18 @@ class NativeSteamDownloadTask(QObject):
                     depot_file = Path(get_base_path()) / "depots" / f"{appid}.depot"
                     if depot_file.exists():
                         depot_file.unlink()
-                        logger.info(f"[NativeSteamDL] Removed legacy depot file {depot_file}")
+                        logger.info(tr('[NativeSteamDL] Removed legacy depot file {0}').format(depot_file))
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Failed to remove legacy depot file: {e}")
+                    logger.debug(tr('[NativeSteamDL] Failed to remove legacy depot file: {0}').format(e))
 
                 try:
                     from utils.settings import get_settings
                     settings = get_settings()
                     settings.remove(f"game_update_status/{appid}")
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Could not clear game_update_status/{appid}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not clear game_update_status/{0}: {1}').format(appid, e))
             except Exception as e:
-                logger.warning(f"[NativeSteamDL] Could not register into plugin_library: {e}")
+                logger.warning(tr('[NativeSteamDL] Could not register into plugin_library: {0}').format(e))
 
             self._emit_completed()
         elif not self._is_running:
@@ -404,7 +405,7 @@ class NativeSteamDownloadTask(QObject):
             from utils.slssteam_integration import is_slssteam_process_active
             return is_slssteam_process_active()
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] _check_slssteam_active: {e}")
+            logger.debug(tr('[NativeSteamDL] _check_slssteam_active: {0}').format(e))
             return False
 
     def _get_config_dir(self) -> Optional[Path]:
@@ -415,7 +416,7 @@ class NativeSteamDownloadTask(QObject):
             if env.sls_config_dir and env.sls_config_dir.is_dir():
                 return env.sls_config_dir
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] SLS config dir lookup failed: {e}")
+            logger.debug(tr('[NativeSteamDL] SLS config dir lookup failed: {0}').format(e))
 
         flatpak = Path.home() / ".var/app/com.valvesoftware.Steam/.config/SLSsteam"
         native = Path.home() / ".config/SLSsteam"
@@ -428,7 +429,7 @@ class NativeSteamDownloadTask(QObject):
             native.mkdir(parents=True, exist_ok=True)
             return native
         except OSError as e:
-            logger.debug(f"[NativeSteamDL] Could not create {native}: {e}")
+            logger.debug(tr('[NativeSteamDL] Could not create {0}: {1}').format(native, e))
             return None
 
     def _get_primary_steamapps(self, dest_path: str) -> Optional[Path]:
@@ -446,7 +447,7 @@ class NativeSteamDownloadTask(QObject):
             if env.steamapps_paths:
                 return env.steamapps_paths[0]
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] Steam apps path lookup failed: {e}")
+            logger.debug(tr('[NativeSteamDL] Steam apps path lookup failed: {0}').format(e))
 
         for p in [
             Path.home() / ".local/share/Steam/steamapps",
@@ -463,10 +464,10 @@ class NativeSteamDownloadTask(QObject):
             from core.steam_helpers import get_library_index, find_steam_install
             steam_path = find_steam_install()
             idx = get_library_index(dest_path, steam_path)
-            logger.info(f"[NativeSteamDL] Resolved library index {idx} for path: {dest_path}")
+            logger.info(tr('[NativeSteamDL] Resolved library index {0} for path: {1}').format(idx, dest_path))
             return idx
         except Exception as e:
-            logger.warning(f"[NativeSteamDL] Failed to resolve library index: {e}, using 0")
+            logger.warning(tr('[NativeSteamDL] Failed to resolve library index: {0}, using 0').format(e))
             return 0
 
     def _fetch_hubcap_keys(
@@ -502,20 +503,19 @@ class NativeSteamDownloadTask(QObject):
                 cache_is_stale = age > 24 * 60 * 60
                 if not force_refresh and not cache_is_stale:
                     lua_txt = cached_txt
-                    logger.info(f"[NativeSteamDL] Using local cached Lua: {cached_lua}")
+                    logger.info(tr('[NativeSteamDL] Using local cached Lua: {0}').format(cached_lua))
                 elif cache_is_stale:
                     logger.info(
-                        f"[NativeSteamDL] Local Lua cache is {age / 3600:.1f}h old; "
-                        "refreshing from Hubcap"
+                        tr('[NativeSteamDL] Local Lua cache is {0:.1f}h old; refreshing from Hubcap').format(age / 3600)
                     )
             except Exception as e:
-                logger.debug(f"[NativeSteamDL] Error reading cached_luas: {e}")
+                logger.debug(tr('[NativeSteamDL] Error reading cached_luas: {0}').format(e))
 
         # 2. If not cached (or refresh requested/stale), fetch manifest from Hubcap API
         if not lua_txt:
             try:
                 from core import morrenus_api
-                logger.info(f"[NativeSteamDL] Resolving Lua metadata from Hubcap API for {appid_str}...")
+                logger.info(tr('[NativeSteamDL] Resolving Lua metadata from Hubcap API for {0}...').format(appid_str))
                 branch = morrenus_api.get_selected_branch(appid_str)
                 zip_path, err = morrenus_api.download_manifest(appid_str, branch=branch)
                 if zip_path and os.path.exists(zip_path):
@@ -528,9 +528,9 @@ class NativeSteamDownloadTask(QObject):
                             try:
                                 cached_lua.parent.mkdir(parents=True, exist_ok=True)
                                 cached_lua.write_text(lua_txt, encoding="utf-8")
-                                logger.info(f"[NativeSteamDL] Saved Lua to cache: {cached_lua}")
+                                logger.info(tr('[NativeSteamDL] Saved Lua to cache: {0}').format(cached_lua))
                             except Exception as e:
-                                logger.debug(f"[NativeSteamDL] Could not save Lua to cache: {e}")
+                                logger.debug(tr('[NativeSteamDL] Could not save Lua to cache: {0}').format(e))
 
                         for mf in manifest_files:
                             base = os.path.basename(mf).replace(".manifest", "")
@@ -538,15 +538,15 @@ class NativeSteamDownloadTask(QObject):
                             if len(parts) == 2:
                                 manifest_gids.setdefault(parts[0], parts[1])
                 else:
-                    logger.warning(f"[NativeSteamDL] Hubcap download failed: {err}")
+                    logger.warning(tr('[NativeSteamDL] Hubcap download failed: {0}').format(err))
             except Exception as e:
-                logger.exception(f"[NativeSteamDL] Hubcap fetch error: {e}")
+                logger.exception(tr('[NativeSteamDL] Hubcap fetch error: {0}').format(e))
 
         # A failed refresh must not throw away the last usable cache.
         if not lua_txt and cached_txt:
             lua_txt = cached_txt
             logger.warning(
-                "[NativeSteamDL] Hubcap refresh failed; falling back to cached Lua"
+                tr('[NativeSteamDL] Hubcap refresh failed; falling back to cached Lua')
             )
 
         # 3. Parse Lua if available to extract root app key, DLCs, and depot keys
@@ -578,7 +578,7 @@ class NativeSteamDownloadTask(QObject):
                     keys_to_save = {str(d): k for d, k in depot_keys.items()}
                     if keys_to_save:
                         dkm.save_depot_keys(appid_str, keys_to_save)
-                        logger.info(f"[NativeSteamDL] Persisted {len(keys_to_save)} keys to DepotKeyManager for {appid_str}")
+                        logger.info(tr('[NativeSteamDL] Persisted {0} keys to DepotKeyManager for {1}').format(len(keys_to_save), appid_str))
                     tokens_map = extract_all_tokens(lua_txt)
                     if not tokens_map:
                         single_t = extract_token(lua_txt, appid_str)
@@ -590,10 +590,10 @@ class NativeSteamDownloadTask(QObject):
                             game_data["token"] = tok
                             game_data["app_token"] = tok
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Error persisting keys/tokens to DepotKeyManager: {e}")
+                    logger.debug(tr('[NativeSteamDL] Error persisting keys/tokens to DepotKeyManager: {0}').format(e))
 
             except Exception as e:
-                logger.error(f"[NativeSteamDL] Error parsing Lua content: {e}")
+                logger.error(tr('[NativeSteamDL] Error parsing Lua content: {0}').format(e))
 
         # 4. Fallback/merge from DepotKeyManager (SQLite) if any keys are missing
         try:
@@ -607,7 +607,7 @@ class NativeSteamDownloadTask(QObject):
                 game_data.setdefault("token", cached_tok)
                 game_data.setdefault("app_token", cached_tok)
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] Error checking DepotKeyManager: {e}")
+            logger.debug(tr('[NativeSteamDL] Error checking DepotKeyManager: {0}').format(e))
 
         # 5. Fallback/merge from game_data
         depots_raw = game_data.get("depots")
@@ -642,7 +642,7 @@ class NativeSteamDownloadTask(QObject):
                             if raw_ws and str(raw_ws).strip().isdigit():
                                 ws_depot_id = str(raw_ws).strip()
                     except Exception as e:
-                        logger.debug(f"[NativeSteamDL] workshopdepot lookup: {e}")
+                        logger.debug(tr('[NativeSteamDL] workshopdepot lookup: {0}').format(e))
 
                 with open(ws_keys_file, "r", encoding="utf-8") as f:
                     for line in f:
@@ -660,9 +660,9 @@ class NativeSteamDownloadTask(QObject):
                                 if k_id == appid_str:
                                     game_data.setdefault("app_key", k_val)
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] Error reading workshop keys: {e}")
+            logger.debug(tr('[NativeSteamDL] Error reading workshop keys: {0}').format(e))
 
-        logger.info(f"[NativeSteamDL] Resolved {len(depot_keys)} depot keys and {len(game_data.get('dlcs', {}))} DLCs for {appid_str}")
+        logger.info(tr('[NativeSteamDL] Resolved {0} depot keys and {1} DLCs for {2}').format(len(depot_keys), len(game_data.get('dlcs', {})), appid_str))
         return depot_keys, manifest_gids
 
     def _deploy_plugin(self, plugins_dir: Path) -> bool:
@@ -675,7 +675,7 @@ class NativeSteamDownloadTask(QObject):
                 logger.info(f"[NativeSteamDL] {m}")
             return ok
         except Exception as e:
-            logger.error(f"[NativeSteamDL] Plugin deploy failed: {e}")
+            logger.error(tr('[NativeSteamDL] Plugin deploy failed: {0}').format(e))
             return False
 
     def _patch_config(
@@ -747,7 +747,7 @@ class NativeSteamDownloadTask(QObject):
         if not backup.exists():
             shutil.copy2(config_path, backup)
             self._config_backup_path = backup
-            logger.info(f"[NativeSteamDL] Backed up config.yaml to {backup}")
+            logger.info(tr('[NativeSteamDL] Backed up config.yaml to {0}').format(backup))
 
         content = config_path.read_text(encoding="utf-8", errors="ignore")
         # The AT0-M writer parses sections line by line; make flow-style
@@ -876,7 +876,7 @@ class NativeSteamDownloadTask(QObject):
         self.unkeyed_depots = list(excluded_missing)
         if excluded_missing:
             logger.warning(
-                f"[NativeSteamDL] Excluded {len(excluded_missing)} depot(s) without keys for {appid_str}: {excluded_missing}"
+                tr('[NativeSteamDL] Excluded {0} depot(s) without keys for {1}: {2}').format(len(excluded_missing), appid_str, excluded_missing)
             )
         new_depot_ids = filtered_depots
 
@@ -1030,7 +1030,7 @@ class NativeSteamDownloadTask(QObject):
                 if tok:
                     token_val = str(tok).strip()
             except Exception as e:
-                logger.debug(f"[NativeSteamDL] Could not query DepotKeyManager for token: {e}")
+                logger.debug(tr('[NativeSteamDL] Could not query DepotKeyManager for token: {0}').format(e))
 
         if token_val and not is_dlc:
             content, _ = _add_map_item_in_memory(
@@ -1063,7 +1063,7 @@ class NativeSteamDownloadTask(QObject):
                                 content, "AppTokens", did_str, str(depot_tok).strip(), f"[DLC Depot] {game_name} ({did_str})"
                             )
             except Exception as e:
-                logger.debug(f"[NativeSteamDL] Could not query DepotKeyManager for DLC tokens: {e}")
+                logger.debug(tr('[NativeSteamDL] Could not query DepotKeyManager for DLC tokens: {0}').format(e))
 
         # 4c. Format ManifestIds (for pinned/Voices builds) in the same single atomic pass.
         if pinned_manifests:
@@ -1090,7 +1090,7 @@ class NativeSteamDownloadTask(QObject):
                         )
                         content, _ = _remove_entry_in_memory(content, "ManifestIds", pattern_mid)
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Could not clear stale ManifestIds for {appid_str}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not clear stale ManifestIds for {0}: {1}').format(appid_str, e))
 
                 # A pinned install with uncovered depots still fetches the live
                 # manifest for them; surface that instead of silently mixing builds.
@@ -1104,11 +1104,10 @@ class NativeSteamDownloadTask(QObject):
                     uncovered = selected - set(pins) - set(shared_redists)
                     if uncovered:
                         logger.warning(
-                            f"[NativeSteamDL] {len(uncovered)} selected depot(s) have no pinned manifest for "
-                            f"{appid_str}; Steam will fetch the latest build for: {sorted(uncovered)}"
+                            tr('[NativeSteamDL] {0} selected depot(s) have no pinned manifest for {1}; Steam will fetch the latest build for: {2}').format(len(uncovered), appid_str, sorted(uncovered))
                         )
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Pin coverage check failed for {appid_str}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Pin coverage check failed for {0}: {1}').format(appid_str, e))
 
                 pin_comment = f"{game_name} Pinned Build".strip()
                 for did in sorted(pins, key=int):
@@ -1118,7 +1117,7 @@ class NativeSteamDownloadTask(QObject):
 
         # 5. Write atomically in a single pass to avoid multiple reload notifications
         if not _atomic_write(config_path, content):
-            logger.error(f"[NativeSteamDL] Failed to atomic-write {config_path}")
+            logger.error(tr('[NativeSteamDL] Failed to atomic-write {0}').format(config_path))
             return False
 
         if is_dlc:
@@ -1129,7 +1128,7 @@ class NativeSteamDownloadTask(QObject):
                 markers=("netsock.so", "LD_AUDIT", "#assella-bypass"),
             )
 
-        logger.info(f"[NativeSteamDL] config.yaml successfully patched in single pass ({len(content)} chars)")
+        logger.info(tr('[NativeSteamDL] config.yaml successfully patched in single pass ({0} chars)').format(len(content)))
         return True
 
     def _poll_license_unlocked(self, appid: str, start_offset: int, timeout_sec: float = 20.0) -> bool:
@@ -1152,11 +1151,11 @@ class NativeSteamDownloadTask(QObject):
                         f.seek(curr_offset)
                         for line in f:
                             if pattern.search(line):
-                                logger.info(f"[NativeSteamDL] License event confirmed: {line.strip()}")
+                                logger.info(tr('[NativeSteamDL] License event confirmed: {0}').format(line.strip()))
                                 return True
                     curr_offset = sz
             except OSError as e:
-                logger.debug(f"[NativeSteamDL] content_log poll failed: {e}")
+                logger.debug(tr('[NativeSteamDL] content_log poll failed: {0}').format(e))
             time.sleep(0.2)
         return False
 
@@ -1164,16 +1163,16 @@ class NativeSteamDownloadTask(QObject):
         """Send a command to the SLSsteam API pipe."""
         pipe = Path(SLSSTEAM_API_PIPE)
         if not pipe.exists():
-            logger.warning(f"[NativeSteamDL] SLS pipe not found: {SLSSTEAM_API_PIPE}")
+            logger.warning(tr('[NativeSteamDL] SLS pipe not found: {0}').format(SLSSTEAM_API_PIPE))
             return False
         try:
             with open(pipe, "w") as f:
                 f.write(command.strip() + "\n")
                 f.flush()
-            logger.info(f"[NativeSteamDL] SLS sent: {command!r}")
+            logger.info(tr('[NativeSteamDL] SLS sent: {0!r}').format(command))
             return True
         except OSError as e:
-            logger.warning(f"[NativeSteamDL] SLS send failed: {e}")
+            logger.warning(tr('[NativeSteamDL] SLS send failed: {0}').format(e))
             return False
 
     def _trigger_steam_install_with_retry(
@@ -1203,7 +1202,7 @@ class NativeSteamDownloadTask(QObject):
                 return False
 
             cmd = f"install|{appid}|{library_index}"
-            logger.info(f"[NativeSteamDL] Triggering install attempt {attempt}/{max_attempts}: {cmd}")
+            logger.info(tr('[NativeSteamDL] Triggering install attempt {0}/{1}: {2}').format(attempt, max_attempts, cmd))
             self._send_sls(cmd)
 
             # Poll for quick confirmation during the interval
@@ -1214,7 +1213,7 @@ class NativeSteamDownloadTask(QObject):
 
                 # 1. Check if ACF created or installing
                 if acf_path.exists():
-                    logger.info(f"[NativeSteamDL] ACF confirmed for {appid} on attempt {attempt}")
+                    logger.info(tr('[NativeSteamDL] ACF confirmed for {0} on attempt {1}').format(appid, attempt))
                     return True
 
                 # 2. Check content_log.txt for update started
@@ -1227,13 +1226,13 @@ class NativeSteamDownloadTask(QObject):
                                 for line in f:
                                     if started_pattern.search(line):
                                         logger.info(
-                                            f"[NativeSteamDL] Steam download started confirmed via content_log on attempt {attempt}"
+                                            tr('[NativeSteamDL] Steam download started confirmed via content_log on attempt {0}').format(attempt)
                                         )
                                         self.progress.emit("[Native Steam] Steam download started...")
                                         return True
                             c_offset = c_size
                     except OSError as e:
-                        logger.debug(f"[NativeSteamDL] content_log download poll failed: {e}")
+                        logger.debug(tr('[NativeSteamDL] content_log download poll failed: {0}').format(e))
 
                 # 3. Check SLS log for "Installed <appid>"
                 if sls_log and sls_log.exists():
@@ -1245,15 +1244,15 @@ class NativeSteamDownloadTask(QObject):
                                 for line in f:
                                     if installed_pattern.search(line):
                                         logger.info(
-                                            f"[NativeSteamDL] SLS log confirmed install for {appid} on attempt {attempt}"
+                                            tr('[NativeSteamDL] SLS log confirmed install for {0} on attempt {1}').format(appid, attempt)
                                         )
                             s_offset = s_size
                     except OSError as e:
-                        logger.debug(f"[NativeSteamDL] SLS log install poll failed: {e}")
+                        logger.debug(tr('[NativeSteamDL] SLS log install poll failed: {0}').format(e))
 
                 time.sleep(0.5)
 
-        logger.info(f"[NativeSteamDL] Retry loop completed for {appid}, proceeding to monitor")
+        logger.info(tr('[NativeSteamDL] Retry loop completed for {0}, proceeding to monitor').format(appid))
         return True
 
     def _monitor_download(
@@ -1302,7 +1301,7 @@ class NativeSteamDownloadTask(QObject):
                                     self.progress.emit("[Native Steam] Steam download started...")
                         content_log_offset = c_size
                 except OSError as e:
-                    logger.debug(f"[NativeSteamDL] content_log started poll failed: {e}")
+                    logger.debug(tr('[NativeSteamDL] content_log started poll failed: {0}').format(e))
 
             # 2. Check ACF file
             try:
@@ -1340,7 +1339,7 @@ class NativeSteamDownloadTask(QObject):
                                         f"{done_mb:.1f}/{total_mb:.1f} MB"
                                     )
             except OSError as e:
-                logger.debug(f"[NativeSteamDL] progress poll failed: {e}")
+                logger.debug(tr('[NativeSteamDL] progress poll failed: {0}').format(e))
 
             # 3. Check SLS log for debug lines
             if sls_log.exists():
@@ -1354,7 +1353,7 @@ class NativeSteamDownloadTask(QObject):
                                     self.progress.emit(f"[SLS] {line.strip()}")
                         sls_log_offset = s_size
                 except OSError as e:
-                    logger.debug(f"[NativeSteamDL] SLS log poll failed: {e}")
+                    logger.debug(tr('[NativeSteamDL] SLS log poll failed: {0}').format(e))
 
         if not self._is_running:
             return False
@@ -1367,7 +1366,7 @@ class NativeSteamDownloadTask(QObject):
                     self.progress_percentage.emit(100)
                     return True
             except OSError as e:
-                logger.debug(f"[NativeSteamDL] Could not read ACF {acf_path}: {e}")
+                logger.debug(tr('[NativeSteamDL] Could not read ACF {0}: {1}').format(acf_path, e))
 
         return False
 
@@ -1377,7 +1376,7 @@ class NativeSteamDownloadTask(QObject):
             from core.steam_helpers import get_steam_env
             return get_steam_env().sls_log_path
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] SLS log path lookup failed: {e}")
+            logger.debug(tr('[NativeSteamDL] SLS log path lookup failed: {0}').format(e))
         flatpak_log = Path.home() / ".var/app/com.valvesoftware.Steam/.SLSsteam.log"
         native_log = Path.home() / ".SLSsteam.log"
         return flatpak_log if flatpak_log.exists() else native_log
@@ -1392,7 +1391,7 @@ class NativeSteamDownloadTask(QObject):
                 if p.exists():
                     return p
         except Exception as e:
-            logger.debug(f"[NativeSteamDL] content_log path lookup failed: {e}")
+            logger.debug(tr('[NativeSteamDL] content_log path lookup failed: {0}').format(e))
 
         for candidate in [
             Path.home() / ".local/share/Steam/logs/content_log.txt",
@@ -1411,16 +1410,16 @@ class NativeSteamDownloadTask(QObject):
         - Delete deployed Lua plugins.
         - Delete backup config file.
         """
-        logger.info("[NativeSteamDL] Performing success cleanup...")
+        logger.info(tr("[NativeSteamDL] Performing success cleanup..."))
 
         # Remove deployed plugins
         for p in self._deployed_plugins:
             if p.exists():
                 try:
                     p.unlink()
-                    logger.info(f"[NativeSteamDL] Removed plugin: {p.name}")
+                    logger.info(tr('[NativeSteamDL] Removed plugin: {0}').format(p.name))
                 except OSError as e:
-                    logger.debug(f"[NativeSteamDL] Could not remove plugin {p.name}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not remove plugin {0}: {1}').format(p.name, e))
         self._deployed_plugins.clear()
 
         # Delete backup
@@ -1428,9 +1427,9 @@ class NativeSteamDownloadTask(QObject):
             try:
                 self._config_backup_path.unlink()
             except OSError as e:
-                logger.debug(f"[NativeSteamDL] Could not delete backup config: {e}")
+                logger.debug(tr('[NativeSteamDL] Could not delete backup config: {0}').format(e))
             self._config_backup_path = None
-        logger.info("[NativeSteamDL] Success cleanup done")
+        logger.info(tr("[NativeSteamDL] Success cleanup done"))
 
     def _cleanup_failure(self):
         """
@@ -1440,32 +1439,32 @@ class NativeSteamDownloadTask(QObject):
         - Delete incomplete ACF if present.
         - Send uninstall|<appid> to SLSsteam API to reset Steam's download state.
         """
-        logger.info("[NativeSteamDL] Performing failure/cancel rollback...")
+        logger.info(tr("[NativeSteamDL] Performing failure/cancel rollback..."))
         if self._sls_config_dir:
             config_path = self._sls_config_dir / "config.yaml"
             if self._config_backup_path and self._config_backup_path.exists():
                 try:
                     shutil.copy2(self._config_backup_path, config_path)
                     self._config_backup_path.unlink()
-                    logger.info("[NativeSteamDL] Restored config.yaml from backup")
+                    logger.info(tr("[NativeSteamDL] Restored config.yaml from backup"))
                 except OSError as e:
-                    logger.warning(f"[NativeSteamDL] Failed restoring backup config: {e}")
+                    logger.warning(tr('[NativeSteamDL] Failed restoring backup config: {0}').format(e))
                 self._config_backup_path = None
             elif self._appid:
                 try:
                     from utils.yaml_config_manager import remove_additional_app
                     remove_additional_app(config_path, self._appid)
                 except Exception as e:
-                    logger.debug(f"[NativeSteamDL] Could not drop {self._appid} from {config_path}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not drop {0} from {1}: {2}').format(self._appid, config_path, e))
 
         # Remove deployed plugins
         for p in self._deployed_plugins:
             if p.exists():
                 try:
                     p.unlink()
-                    logger.info(f"[NativeSteamDL] Removed plugin: {p.name}")
+                    logger.info(tr('[NativeSteamDL] Removed plugin: {0}').format(p.name))
                 except OSError as e:
-                    logger.debug(f"[NativeSteamDL] Could not remove plugin {p.name}: {e}")
+                    logger.debug(tr('[NativeSteamDL] Could not remove plugin {0}: {1}').format(p.name, e))
         self._deployed_plugins.clear()
 
         # Remove incomplete ACF
@@ -1474,12 +1473,12 @@ class NativeSteamDownloadTask(QObject):
                 txt = self._acf_path.read_text(encoding="utf-8", errors="ignore")
                 if '"StateFlags"\t\t"4"' not in txt and '"StateFlags"\t"4"' not in txt:
                     self._acf_path.unlink()
-                    logger.info(f"[NativeSteamDL] Removed incomplete ACF: {self._acf_path}")
+                    logger.info(tr('[NativeSteamDL] Removed incomplete ACF: {0}').format(self._acf_path))
             except OSError as e:
-                logger.debug(f"[NativeSteamDL] Could not remove incomplete ACF: {e}")
+                logger.debug(tr('[NativeSteamDL] Could not remove incomplete ACF: {0}').format(e))
 
         # Send uninstall to SLSsteam API to clean Steam memory state
         if self._appid:
             self._send_sls(f"uninstall|{self._appid}")
 
-        logger.info("[NativeSteamDL] Rollback complete")
+        logger.info(tr("[NativeSteamDL] Rollback complete"))

@@ -7,6 +7,7 @@ import time
 from PyQt6.QtCore import Qt, QSize, QUrl
 from PyQt6.QtGui import QPixmap, QDesktopServices, QIcon
 from PyQt6.sip import delete
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 from PyQt6.QtWidgets import (
@@ -82,7 +83,7 @@ def _protondb_badge_size() -> QSize:
     """Size of the ProtonDB badge showing PLATINUM (its widest common tier)."""
     global _badge_size_cache
     if _badge_size_cache is None:
-        probe = QPushButton("PLATINUM")
+        probe = QPushButton(tr("PLATINUM"))
         probe.setStyleSheet(_PROTONDB_BADGE_QSS)
         probe.ensurePolished()
         _badge_size_cache = probe.sizeHint()
@@ -148,7 +149,7 @@ def get_installed_date(dialog) -> str:
                 if f.endswith(".manifest"):
                     ts = max(ts, int(os.path.getmtime(os.path.join(ddm, f))))
         except OSError as _silent_err:
-            logger.debug("[hero_header] get_installed_date: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[hero_header] get_installed_date: ignored %s"), _silent_err, exc_info=False)
     if not ts:
         try:
             from utils.steam_acf import find_appmanifest_path
@@ -281,7 +282,7 @@ def _logo_cache_dir():
     try:
         d.mkdir(parents=True, exist_ok=True)
     except OSError as _silent_err:
-        logger.debug("[hero_header] _logo_cache_dir: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[hero_header] _logo_cache_dir: ignored %s"), _silent_err, exc_info=False)
     return d
 
 
@@ -437,13 +438,13 @@ def init_hero_v2(dialog, root) -> None:
     if not px.isNull():
         dialog.mode_logo_lbl.setPixmap(px)
     dialog.mode_logo_lbl.setToolTip(
-        "AT0-M: installed and updated by the Steam client" if is_atom else "Managed by ASSella"
+        tr("AT0-M: installed and updated by the Steam client") if is_atom else tr("Managed by ASSella")
     )
 
     dialog.appid_lbl = QPushButton(str(dialog.appid))
     dialog.appid_lbl.setFlat(True)
     dialog.appid_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
-    dialog.appid_lbl.setToolTip("Copy AppID")
+    dialog.appid_lbl.setToolTip(tr("Copy AppID"))
     dialog.appid_lbl.setStyleSheet(
         "QPushButton { background: transparent; border: none; padding: 0; text-align: left;"
         " color: rgba(255,255,255,0.55); font-size: 11pt; font-style: italic; }"
@@ -452,7 +453,7 @@ def init_hero_v2(dialog, root) -> None:
 
     def _copy_appid():
         QApplication.clipboard().setText(str(dialog.appid))
-        dialog.appid_lbl.setText(f"{dialog.appid}  copied")
+        dialog.appid_lbl.setText(tr('{0}  copied').format(dialog.appid,))
         from PyQt6.QtCore import QTimer
         QTimer.singleShot(1200, lambda: dialog.appid_lbl.setText(str(dialog.appid)))
 
@@ -481,7 +482,7 @@ def init_hero_v2(dialog, root) -> None:
             if latest and int(installed_bid) < int(latest):
                 state = "update"
         except (ValueError, TypeError) as _silent_err:
-            logger.debug("[hero_header] init_hero_v2: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[hero_header] init_hero_v2: ignored %s"), _silent_err, exc_info=False)
     set_build_snippet(dialog, installed_bid, state, f"Installed build {installed_bid}" if installed_bid else "")
     dialog.build_val_lbl.setCursor(Qt.CursorShape.ArrowCursor)
     dialog.build_val_lbl.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -489,7 +490,7 @@ def init_hero_v2(dialog, root) -> None:
 
     date_str = get_installed_date(dialog)
     dialog.date_val_lbl = _snippet(date_str or "--/--/--",
-                                   f"Installed build installed on {date_str}" if date_str else "Install date unknown")
+                                   tr("Installed build installed on {0}").format(date_str) if date_str else tr("Install date unknown"))
     dialog.date_val_lbl.setEnabled(False)
     dialog.date_val_lbl.setVisible(bool(date_str))
 
@@ -509,7 +510,7 @@ def init_hero_v2(dialog, root) -> None:
 
     dialog._steamdb_btn = QPushButton()
     dialog._steamdb_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    dialog._steamdb_btn.setToolTip(f"Open {dialog.appid} on SteamDB (https://steamdb.info/app/{dialog.appid}/)")
+    dialog._steamdb_btn.setToolTip(tr('Open {0} on SteamDB (https://steamdb.info/app/{1}/)').format(dialog.appid, dialog.appid))
     # Same size as the ProtonDB badge (its "PLATINUM" size), with the white
     # lockup on a solid plate so it stays legible over any hero art.
     dialog._steamdb_btn.setFixedSize(_protondb_badge_size())
@@ -521,7 +522,7 @@ def init_hero_v2(dialog, root) -> None:
         dialog._steamdb_btn.setIcon(_svg_icon(str(icon_path), icon_size, dialog))
         dialog._steamdb_btn.setIconSize(icon_size)
     else:
-        dialog._steamdb_btn.setText("SteamDB")
+        dialog._steamdb_btn.setText(tr("SteamDB"))
 
     dialog._steamdb_btn.setStyleSheet("""
         QPushButton {
@@ -593,7 +594,7 @@ def init_hero_legacy(dialog, root) -> None:
     dialog.name_lbl.setWordWrap(True)
     name_col.addWidget(dialog.name_lbl)
 
-    dialog.appid_lbl = QLabel(f"App ID: {dialog.appid}")
+    dialog.appid_lbl = QLabel(tr('App ID: {0}').format(dialog.appid,))
     dialog.appid_lbl.setStyleSheet(
         "font-size: 8pt; color: rgba(255, 255, 255, 0.4); background: transparent;"
     )
@@ -630,7 +631,7 @@ def update_title(dialog) -> None:
     installed_branch = "public" if is_vm else (
         dialog.settings.value(f"installed_branch/{dialog.appid}", "public", type=str) if dialog.settings else "public"
     )
-    display_parts = [dialog.game_data.get("game_name", "Unknown")]
+    display_parts = [dialog.game_data.get("game_name", tr('Unknown'))]
     if installed_branch and installed_branch != "public":
         display_parts.append(f"({installed_branch})")
     if is_dlc_only_mode(dialog.appid):
@@ -653,7 +654,7 @@ def update_title(dialog) -> None:
             d_color = None
 
         if d_color:
-            dialog._denuvo_badge_lbl.setText("Denuvo")
+            dialog._denuvo_badge_lbl.setText(tr("Denuvo"))
             dialog._denuvo_badge_lbl.setToolTip(d_tip)
             dialog._denuvo_badge_lbl.setStyleSheet(
                 f"color: {d_color}; background: rgba(0,0,0,0.35); border: 1px solid {d_color};"
@@ -697,10 +698,10 @@ def update_title(dialog) -> None:
                     background-color: {p_bg};
                 }}
             """)
-            dialog._proton_badge_lbl.setToolTip(f"Open {p_text} rating on ProtonDB (https://www.protondb.com/app/{dialog.appid})")
+            dialog._proton_badge_lbl.setToolTip(tr('Open {0} rating on ProtonDB (https://www.protondb.com/app/{1})').format(p_text, dialog.appid))
             dialog._proton_badge_lbl.show()
         elif tier is None:
-            dialog._proton_badge_lbl.setText("FETCHING...")
+            dialog._proton_badge_lbl.setText(tr('FETCHING...'))
             dialog._proton_badge_lbl.setStyleSheet("""
                 QPushButton {
                     color: #D1D5DB;
@@ -717,7 +718,7 @@ def update_title(dialog) -> None:
                     background-color: #4B5563;
                 }
             """)
-            dialog._proton_badge_lbl.setToolTip(f"Checking ProtonDB rating for AppID {dialog.appid}...")
+            dialog._proton_badge_lbl.setToolTip(tr('Checking ProtonDB rating for AppID {0}...').format(dialog.appid,))
             dialog._proton_badge_lbl.show()
         else:
             dialog._proton_badge_lbl.hide()
@@ -762,7 +763,7 @@ def get_manifest_age(dialog) -> str:
         try:
             return format_time_diff(fpath.stat().st_mtime)
         except Exception as _silent_err:
-            logger.debug("[hero_header] get_manifest_age: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[hero_header] get_manifest_age: ignored %s"), _silent_err, exc_info=False)
     return "Not cached"
 
 
@@ -776,7 +777,7 @@ def get_lua_age(dialog) -> str:
         if ts:
             return format_time_diff(ts)
     except Exception as _silent_err:
-        logger.debug("[hero_header] get_lua_age: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[hero_header] get_lua_age: ignored %s"), _silent_err, exc_info=False)
     return "Not cached"
 
 
@@ -790,7 +791,7 @@ def get_last_checked(dialog) -> str:
             try:
                 return format_time_diff(entry.get("updated_at"))
             except Exception as _silent_err:
-                logger.debug("[hero_header] get_last_checked: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[hero_header] get_last_checked: ignored %s"), _silent_err, exc_info=False)
     return "Never"
 
 
@@ -871,6 +872,6 @@ def load_title_logo(dialog) -> None:
             tmp.replace(cache_dir / f"{appid}.png")
             post_to_main_thread(_apply, resp.content)
         except Exception as e:
-            logger.debug(f"[HeroHeader] Title logo for {appid} failed: {e}")
+            logger.debug(tr('[HeroHeader] Title logo for {0} failed: {1}').format(appid, e))
 
     threading.Thread(target=_worker, name=f"sgdb-logo-{appid}", daemon=True).start()

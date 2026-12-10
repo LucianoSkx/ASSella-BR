@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
 
 from utils.settings import get_settings
 from utils.task_runner import TaskRunner
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -79,12 +80,12 @@ class TopBarSearch:
 
         self.input = _SearchLineEdit(title_bar, self)
         self.input.setObjectName("mainGameSearch")
-        self.input.setPlaceholderText("Search games…")
+        self.input.setPlaceholderText(tr("Search games…"))
         self.input.setClearButtonEnabled(True)
         target_w = max(340, min(480, main_window.width() - 320))
         self.input.setFixedWidth(target_w)
         self.input.setFixedHeight(26)
-        self.input.setToolTip("Search games by name or App ID")
+        self.input.setToolTip(tr("Search games by name or App ID"))
 
         self.panel = QFrame(main_window)
         self.panel.setObjectName("mainGameSearchPanel")
@@ -121,7 +122,7 @@ class TopBarSearch:
             if sip.isdeleted(self.panel) or sip.isdeleted(self.results):
                 return
         except Exception as e:
-            logger.debug(f"[TopBarSearch] sip check failed: {e}")
+            logger.debug(tr('[TopBarSearch] sip check failed: {0}').format(e))
         for i in range(self.results.count()):
             item = self.results.item(i)
             if not item:
@@ -134,7 +135,7 @@ class TopBarSearch:
                     try:
                         widget.update_ratings()
                     except Exception as e:
-                        logger.debug(f"[TopBarSearch] Could not update rating for {item_appid}: {e}")
+                        logger.debug(tr('[TopBarSearch] Could not update rating for {0}: {1}').format(item_appid, e))
 
     def _apply_style(self):
         settings = get_settings()

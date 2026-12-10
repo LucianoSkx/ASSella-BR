@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ class AtomPendingDialog(QDialog):
         self.game = game
         self.removed = False
         self.accent_color = accent_color
-        self.setWindowTitle(f"{game.get('game_name', 'Game')} — AT0-M")
+        self.setWindowTitle(tr('{0} — AT0-M').format(game.get('game_name', 'Game'),))
         self.setMinimumWidth(460)
 
         from utils.atom_pending import pending_label
@@ -55,7 +56,7 @@ class AtomPendingDialog(QDialog):
         appid_str = str(game.get("appid", ""))
         ts = int(game.get("pending_updated_at") or 0)
         date_str = f" • Added {datetime.fromtimestamp(ts).strftime('%d/%m/%y %H:%M')}" if ts else ""
-        sub = QLabel(f"AppID: {appid_str}{date_str}")
+        sub = QLabel(tr('AppID: {0}{1}').format(appid_str, date_str))
         sub.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; background: transparent;")
         title_col.addWidget(sub)
         header_row.addLayout(title_col, 1)
@@ -95,17 +96,17 @@ class AtomPendingDialog(QDialog):
 
         is_queued = game.get("pending_state") == "queued"
         status_msg = (
-            "Steam has this game queued for download. Start or resume it from Steam's Downloads page."
+            tr("Steam has this game queued for download. Start or resume it from Steam's Downloads page.")
             if is_queued
-            else "Registered with SLSsteam and AT0-M. Steam has not started downloading it yet."
+            else tr("Registered with SLSsteam and AT0-M. Steam has not started downloading it yet.")
         )
-        status_lbl = QLabel(f"• <b>Status:</b> {status_msg}")
+        status_lbl = QLabel(tr('• <b>Status:</b> {0}').format(status_msg,))
         status_lbl.setWordWrap(True)
         status_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 9pt; background: transparent;")
         info_lay.addWidget(status_lbl)
 
         if game.get("is_dlc_only"):
-            dlc_lbl = QLabel("• <b>DLC-Only Mode:</b> Base game is your genuine Steam copy; AT0-M unlocks extra DLC depots.")
+            dlc_lbl = QLabel(tr("• <b>DLC-Only Mode:</b> Base game is your genuine Steam copy; AT0-M unlocks extra DLC depots."))
             dlc_lbl.setWordWrap(True)
             dlc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 9pt; background: transparent;")
             info_lay.addWidget(dlc_lbl)
@@ -128,7 +129,7 @@ class AtomPendingDialog(QDialog):
             issue_lay.setContentsMargins(12, 10, 12, 12)
             issue_lay.setSpacing(6)
 
-            issue_hdr = QLabel("Configuration Needs Attention")
+            issue_hdr = QLabel(tr("Configuration Needs Attention"))
             issue_hdr.setStyleSheet("color: #FFD54F; font-size: 9.5pt; font-weight: bold; background: transparent;")
             issue_lay.addWidget(issue_hdr)
 
@@ -138,7 +139,7 @@ class AtomPendingDialog(QDialog):
                 lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 8.5pt; background: transparent;")
                 issue_lay.addWidget(lbl)
 
-            repair_btn = QPushButton("Repair Configuration")
+            repair_btn = QPushButton(tr("Repair Configuration"))
             repair_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             repair_btn.setFixedHeight(30)
             repair_btn.setStyleSheet("""
@@ -164,12 +165,12 @@ class AtomPendingDialog(QDialog):
         btns.setContentsMargins(0, 4, 0, 0)
         btns.setSpacing(8)
 
-        remove_btn = QPushButton("Remove from AT0-M")
+        remove_btn = QPushButton(tr("Remove from AT0-M"))
         remove_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         remove_btn.setFixedHeight(32)
         remove_btn.setToolTip(
-            "Removes the game from plugin_library.json and SLSsteam's config.yaml.\n"
-            "Nothing is downloaded yet, so no files will be lost."
+            tr("Removes the game from plugin_library.json and SLSsteam's config.yaml.\n"
+            "Nothing is downloaded yet, so no files will be lost.")
         )
         remove_btn.setStyleSheet("""
             QPushButton {
@@ -191,7 +192,7 @@ class AtomPendingDialog(QDialog):
 
         btns.addStretch(1)
 
-        close_btn = QPushButton("Close")
+        close_btn = QPushButton(tr("Close"))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         close_btn.setFixedHeight(32)
         close_btn.setStyleSheet("""
@@ -211,7 +212,7 @@ class AtomPendingDialog(QDialog):
         close_btn.clicked.connect(self.reject)
         btns.addWidget(close_btn)
 
-        steam_btn = QPushButton("Open Downloads" if is_queued else "Install in Steam")
+        steam_btn = QPushButton(tr("Open Downloads") if is_queued else tr("Install in Steam"))
         steam_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         steam_btn.setFixedHeight(32)
         steam_btn.setStyleSheet(f"""
@@ -247,7 +248,7 @@ class AtomPendingDialog(QDialog):
 
         ok, msg = repair_pending_atom_game(self.game)
         if not ok:
-            ThemedMessageBox.warning(self, "Repair", msg)
+            ThemedMessageBox.warning(self, tr("Repair"), msg)
             return
         self.removed = True  # list needs a refresh
         self.accept()
@@ -259,9 +260,8 @@ class AtomPendingDialog(QDialog):
         name = self.game.get("game_name", "this game")
         reply = ThemedMessageBox.question(
             self,
-            "Remove from AT0-M",
-            f"Remove {name} from AT0-M?\n\nIt is taken out of plugin_library.json and SLSsteam's config.yaml. "
-            "Entries other games still use are kept. You can add it again any time.",
+            tr("Remove from AT0-M"),
+            tr("Remove {0} from AT0-M?\n\nIt is taken out of plugin_library.json and SLSsteam's config.yaml. Entries other games still use are kept. You can add it again any time.").format(name,),
             ThemedMessageBox.StandardButton.Ok | ThemedMessageBox.StandardButton.Cancel,
             ThemedMessageBox.StandardButton.Cancel,
         )
@@ -269,7 +269,7 @@ class AtomPendingDialog(QDialog):
             return
         ok, msg = remove_pending_atom_game(self.game)
         if not ok:
-            ThemedMessageBox.warning(self, "Remove from AT0-M", msg)
+            ThemedMessageBox.warning(self, tr("Remove from AT0-M"), msg)
             return
         self.removed = True
         self.accept()

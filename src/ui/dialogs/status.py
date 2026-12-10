@@ -17,6 +17,7 @@ from components.custom_widgets import ScaledFontLabel, ScaledLabel
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.logger import open_log_directory
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ class StatusDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.parent_window = parent
-        self.setWindowTitle("Last Download Task Status")
+        self.setWindowTitle(tr("Last Download Task Status"))
         self.resize(450, 180)
         self.setMinimumSize(400, 150)
 
@@ -51,7 +52,7 @@ class StatusDialog(QDialog):
         self._gather_status()
         self._setup_ui()
 
-        logger.debug("StatusDialog initialized.")
+        logger.debug(tr("StatusDialog initialized."))
 
     def _gather_status(self) -> None:
         """Gather status from task_manager."""
@@ -60,12 +61,12 @@ class StatusDialog(QDialog):
 
         # Set defaults first
         self.ddm_status = accent_color
-        self.ddm_status_text = "Not run"
+        self.ddm_status_text = tr("Not run")
         self.slscheevo_status = accent_color
-        self.slscheevo_status_text = "Not run"
+        self.slscheevo_status_text = tr("Not run")
         self.steamless_status = accent_color
-        self.steamless_status_text = "Not run"
-        self.last_game_name = "No game installed"
+        self.steamless_status_text = tr("Not run")
+        self.last_game_name = tr("No game installed")
 
         if not self.parent_window or not hasattr(self.parent_window, "task_manager"):
             return
@@ -83,19 +84,19 @@ class StatusDialog(QDialog):
         }
 
         self.ddm_status = status_map.get(status.get("ddm_status"), accent_color)
-        self.ddm_status_text = status.get("ddm_status_text", "Not run")
+        self.ddm_status_text = status.get("ddm_status_text", tr("Not run"))
 
         self.slscheevo_status = status_map.get(
             status.get("slscheevo_status"), accent_color
         )
-        self.slscheevo_status_text = status.get("slscheevo_status_text", "Not run")
+        self.slscheevo_status_text = status.get("slscheevo_status_text", tr("Not run"))
 
         self.steamless_status = status_map.get(
             status.get("steamless_status"), accent_color
         )
-        self.steamless_status_text = status.get("steamless_status_text", "Not run")
+        self.steamless_status_text = status.get("steamless_status_text", tr("Not run"))
 
-        self.last_game_name = getattr(task_manager, "last_installed_game", "No game installed") or "No game installed"
+        self.last_game_name = getattr(task_manager, "last_installed_game", tr("No game installed")) or tr("No game installed")
 
     def _setup_ui(self) -> None:
         """Orchestrate UI creation."""
@@ -107,7 +108,7 @@ class StatusDialog(QDialog):
 
     def _create_header(self) -> None:
         """Create the title and game name label."""
-        title = ScaledFontLabel("Last Download Task Status")
+        title = ScaledFontLabel(tr("Last Download Task Status"))
         title.setStyleSheet("font-size: 14pt;")
         self.layout.addWidget(title)
 
@@ -127,19 +128,19 @@ class StatusDialog(QDialog):
         # Rows
         status_layout.addLayout(
             self._create_status_row(
-                " Download Manager", self.ddm_status, self.ddm_status_text
+                tr(" Download Manager"), self.ddm_status, self.ddm_status_text
             )
         )
         status_layout.addLayout(
             self._create_status_row(
-                " Achievements",
+                tr(" Achievements"),
                 self.slscheevo_status,
                 self.slscheevo_status_text,
             )
         )
         status_layout.addLayout(
             self._create_status_row(
-                " DRM Removal",
+                tr(" DRM Removal"),
                 self.steamless_status,
                 self.steamless_status_text,
             )
@@ -152,7 +153,7 @@ class StatusDialog(QDialog):
         """Create the open logs button and OK button."""
         button_layout = QHBoxLayout()
 
-        logs_button = QPushButton("Open Logs")
+        logs_button = QPushButton(tr("Open Logs"))
         logs_button.clicked.connect(open_log_directory)
         button_layout.addWidget(logs_button)
 

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from PyQt6.QtCore import QMetaObject, QObject, Qt, Q_ARG
+from utils.i18n import tr
 try:
     from PyQt6 import sip
 except ImportError:  # pragma: no cover - PyQt6 ships sip in normal installs
@@ -147,7 +148,7 @@ def _cleanup_scratch_files(
             try:
                 candidate.unlink(missing_ok=True)
             except OSError as e:
-                logger.debug(f"Could not remove scratch file {candidate}: {e}")
+                logger.debug(tr('Could not remove scratch file {0}: {1}').format(candidate, e))
 
 
 def _terminate_process(proc, started_new_session: bool = False) -> None:
@@ -156,7 +157,7 @@ def _terminate_process(proc, started_new_session: bool = False) -> None:
         if proc.poll() is not None:
             return
     except Exception as e:
-        logger.debug(f"Could not poll delta updater before termination: {e}")
+        logger.debug(tr('Could not poll delta updater before termination: {0}').format(e))
 
     pid = getattr(proc, "pid", None)
     use_pgid = False
@@ -176,14 +177,14 @@ def _terminate_process(proc, started_new_session: bool = False) -> None:
             try:
                 getattr(proc, fallback_method)()
             except Exception as e:
-                logger.debug(f"Fallback process {fallback_method} failed: {e}")
+                logger.debug(tr('Fallback process {0} failed: {1}').format(fallback_method, e))
         except Exception as e:
-            logger.debug(f"Process signal {sig} failed: {e}")
+            logger.debug(tr('Process signal {0} failed: {1}').format(sig, e))
         try:
             proc.wait(timeout=2)
             return
         except Exception as e:
-            logger.debug(f"Process wait after signal {sig} did not complete cleanly: {e}")
+            logger.debug(tr('Process wait after signal {0} did not complete cleanly: {1}').format(sig, e))
             continue
 
 
@@ -212,7 +213,7 @@ class _DeltaProgressTracker:
                 Q_ARG(int, val),
             )
         except RuntimeError as e:
-            logger.debug(f"Progress dialog unavailable during setValue: {e}")
+            logger.debug(tr('Progress dialog unavailable during setValue: {0}').format(e))
 
     def _emit_label(self, text: str, force: bool = False) -> None:
         if not text or text == self.last_label or self.cancel_event.is_set() or not _is_qt_alive(self.progress):
@@ -230,7 +231,7 @@ class _DeltaProgressTracker:
                 Q_ARG(str, text),
             )
         except RuntimeError as e:
-            logger.debug(f"Progress dialog unavailable during setLabelText: {e}")
+            logger.debug(tr('Progress dialog unavailable during setLabelText: {0}').format(e))
 
     def feed(self, raw_segment: str, final_line: bool = True) -> None:
         clean = _ANSI_ESCAPE_RE.sub("", raw_segment).strip()
@@ -396,7 +397,7 @@ def _run_delta_subprocess(
             try:
                 proc.stdout.close()
             except Exception as e:
-                logger.debug(f"Failed to close updater stdout pipe: {e}")
+                logger.debug(tr('Failed to close updater stdout pipe: {0}').format(e))
 
 
 def _tags_match_or_newer(
@@ -540,7 +541,7 @@ def _fetch_github_release_data(tag: str, channel: Optional[str] = None) -> Dict[
     except urllib.error.HTTPError as err:
         if err.code == 404:
             alt_tag = tag[1:] if tag.startswith("v") else f"v{tag}"
-            logger.info(f"Release tag {tag} returned 404, retrying with alternate tag: {alt_tag}")
+            logger.info(tr('Release tag {0} returned 404, retrying with alternate tag: {1}').format(tag, alt_tag))
             data = _fetch_by_tag(alt_tag)
         else:
             raise
@@ -648,7 +649,7 @@ def _verify_sha256_file(
             expected = match.group(0).lower()
         except urllib.error.HTTPError as he:
             if he.code == 404 and not strict:
-                logger.warning("No published .sha256 for this release; skipping verification.")
+                logger.warning(tr('No published .sha256 for this release; skipping verification.'))
                 return
             if he.code == 404:
                 raise RuntimeError("Published .sha256 checksum was not found (HTTP 404).") from he
@@ -661,7 +662,7 @@ def _verify_sha256_file(
     if not expected:
         if strict:
             raise RuntimeError("SHA-256 verification required, but no checksum is available.")
-        logger.warning("No published .sha256 for this release; skipping verification.")
+        logger.warning(tr('No published .sha256 for this release; skipping verification.'))
         return
 
     actual = _compute_file_sha256(file_path, cancel_event)
@@ -669,7 +670,7 @@ def _verify_sha256_file(
         return
     if actual != expected:
         raise RuntimeError(f"Checksum mismatch — expected {expected[:16]}…, got {actual[:16]}…")
-    logger.info(f"SHA-256 verified: {actual}")
+    logger.info(tr('SHA-256 verified: {0}').format(actual))
 
 
 class AppUpdateManager(QObject):
@@ -697,12 +698,12 @@ class AppUpdateManager(QObject):
         try:
             raw_channel = str(settings.value("update_channel", "") or "").strip().lower()
         except Exception as e:
-            logger.debug(f"Could not read update_channel setting: {e}")
+            logger.debug(tr('Could not read update_channel setting: {0}').format(e))
             raw_channel = ""
         try:
             raw_server = str(settings.value("update_server", "auto") or "auto").strip().lower()
         except Exception as e:
-            logger.debug(f"Could not read update_server setting: {e}")
+            logger.debug(tr('Could not read update_server setting: {0}').format(e))
             raw_server = "auto"
 
         channel = get_effective_update_channel(raw_channel, app_version)
@@ -713,13 +714,13 @@ class AppUpdateManager(QObject):
         """Install update using delta ZSync (appimageupdatetool/zsync2), with full-download fallback."""
         with self._lock:
             if self._updating:
-                logger.info("Self-update already in progress; ignoring duplicate request.")
+                logger.info(tr("Self-update already in progress; ignoring duplicate request."))
                 if _is_qt_alive(self._active_progress):
                     try:
                         self._active_progress.raise_()
                         self._active_progress.activateWindow()
                     except RuntimeError as e:
-                        logger.debug(f"Could not raise active progress dialog: {e}")
+                        logger.debug(tr('Could not raise active progress dialog: {0}').format(e))
                 return
             self._updating = True
 
@@ -731,8 +732,8 @@ class AppUpdateManager(QObject):
             if not os.path.exists(appimage_path):
                 self._clear_active_state()
                 ThemedMessageBox.information(
-                    self._parent, "Self-Update",
-                    "Could not locate the installed ASSella.AppImage to update."
+                    self._parent, tr('Self-Update'),
+                    tr("Could not locate the installed ASSella.AppImage to update.")
                 )
                 return
 
@@ -754,11 +755,11 @@ class AppUpdateManager(QObject):
                     tag = remote_version if str(remote_version).startswith("v") else f"v{remote_version}"
                 else:
                     logger.info(
-                        f"Ignoring cached tag '{remote_version}' ({synthetic_channel}) for active channel '{channel}'."
+                        tr("Ignoring cached tag '{0}' ({1}) for active channel '{2}'.").format(remote_version, synthetic_channel, channel)
                     )
             elif remote_version and remote_channel != channel:
                 logger.info(
-                    f"Ignoring cached tag '{remote_version}' from channel '{remote_channel}' for active channel '{channel}'."
+                    tr("Ignoring cached tag '{0}' from channel '{1}' for active channel '{2}'.").format(remote_version, remote_channel, channel)
                 )
 
             if not skip_prompt:
@@ -788,10 +789,7 @@ class AppUpdateManager(QObject):
                 reply = ThemedMessageBox.question(
                     self._parent,
                     dlg_title,
-                    f"Update ASSella from v{local_clean} ({local_channel}) to {target_label} ({channel})?\n"
-                    f"{downgrade_note}\n"
-                    "Would you like to download and install it now?\n"
-                    "The app will need to be restarted after the update.",
+                    tr('Update ASSella from v{0} ({1}) to {2} ({3})?\n{4}\nWould you like to download and install it now?\nThe app will need to be restarted after the update.').format(local_clean, local_channel, target_label, channel, downgrade_note),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.Yes,
                 )
@@ -800,8 +798,8 @@ class AppUpdateManager(QObject):
                     return
 
             initial_label = "Connecting to Cloudflare R2..." if update_server == "r2" else "Connecting to GitHub..."
-            progress = ThemedProgressDialog(initial_label, "Cancel", 0, 100, self._parent)
-            progress.setWindowTitle("Downloading Update")
+            progress = ThemedProgressDialog(initial_label, tr("Cancel"), 0, 100, self._parent)
+            progress.setWindowTitle(tr("Downloading Update"))
             progress.setWindowModality(Qt.WindowModality.WindowModal)
             progress.setMinimumDuration(0)
             progress.setValue(2)
@@ -824,7 +822,7 @@ class AppUpdateManager(QObject):
             try:
                 QMetaObject.invokeMethod(progress, method, Qt.ConnectionType.QueuedConnection, *qargs)
             except RuntimeError as e:
-                logger.debug(f"Progress dialog gone before {method}: {e}")
+                logger.debug(tr('Progress dialog gone before {0}: {1}').format(method, e))
 
         def _invoke_parent(slot_name: str, *qargs) -> None:
             if not _is_qt_alive(self._parent):
@@ -832,7 +830,7 @@ class AppUpdateManager(QObject):
             try:
                 QMetaObject.invokeMethod(self._parent, slot_name, Qt.ConnectionType.QueuedConnection, *qargs)
             except RuntimeError as e:
-                logger.debug(f"Parent window gone before {slot_name}: {e}")
+                logger.debug(tr('Parent window gone before {0}: {1}').format(slot_name, e))
 
         def _apply_from_release(
             source: str,
@@ -864,9 +862,9 @@ class AppUpdateManager(QObject):
                     updater = _find_bundled_or_system_tool("appimageupdatetool")
                     target_tag = str(release_data.get("tag_name") or (tag if tag != "latest" else "")).strip()
                     if not updater or not os.path.exists(appimage_path):
-                        logger.info("appimageupdatetool unavailable; trying zsync/full download.")
+                        logger.info(tr("appimageupdatetool unavailable; trying zsync/full download."))
                     elif not target_tag:
-                        logger.info("No channel-verified release tag for appimageupdatetool -u; trying zsync/full download.")
+                        logger.info(tr("No channel-verified release tag for appimageupdatetool -u; trying zsync/full download."))
                     else:
                         if not cancel_event.is_set():
                             _invoke_progress("setLabelText", Q_ARG(str, "Delta update via AppImageUpdate..."))
@@ -904,16 +902,16 @@ class AppUpdateManager(QObject):
                             tmp_path = target
                             delta_ok = True
                             logger.info(
-                                f"Delta update complete ({target.stat().st_size} bytes) via appimageupdatetool."
+                                tr('Delta update complete ({0} bytes) via appimageupdatetool.').format(target.stat().st_size)
                             )
                             _cleanup_scratch_files(
                                 dest_dir, appimage_name, installed_path=appimage_file, keep=target
                             )
                         else:
-                            logger.warning(f"appimageupdatetool returned rc={rc}; falling back.")
+                            logger.warning(tr('appimageupdatetool returned rc={0}; falling back.').format(rc))
                             _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
                 except Exception as e:
-                    logger.warning(f"appimageupdatetool delta failed ({e}); falling back.")
+                    logger.warning(tr('appimageupdatetool delta failed ({0}); falling back.').format(e))
                     _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
 
             # 2. Bundled zsync2 CLI — works with both GitHub Releases and Cloudflare R2
@@ -926,9 +924,9 @@ class AppUpdateManager(QObject):
                         or _find_bundled_or_system_tool("zsync")
                     )
                     if not zsync_bin:
-                        logger.info("zsync binary not found; using full download.")
+                        logger.info(tr("zsync binary not found; using full download."))
                     elif not os.path.exists(appimage_path):
-                        logger.info("No installed AppImage to delta against; using full download.")
+                        logger.info(tr("No installed AppImage to delta against; using full download."))
                     else:
                         if not cancel_event.is_set():
                             src_label = "Cloudflare R2" if source == "r2" else "zsync"
@@ -967,17 +965,16 @@ class AppUpdateManager(QObject):
                             tmp_path = zsync_out
                             delta_ok = True
                             logger.info(
-                                f"zsync delta produced {zsync_out.stat().st_size} bytes ({source}); "
-                                "skipping full download."
+                                tr('zsync delta produced {0} bytes ({1}); skipping full download.').format(zsync_out.stat().st_size, source)
                             )
                             _cleanup_scratch_files(
                                 dest_dir, appimage_name, installed_path=appimage_file, keep=zsync_out
                             )
                         else:
-                            logger.warning(f"zsync delta failed (rc={rc}, source={source}); falling back to full download.")
+                            logger.warning(tr('zsync delta failed (rc={0}, source={1}); falling back to full download.').format(rc, source))
                             _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
                 except Exception as e:
-                    logger.warning(f"zsync delta attempt failed ({e}, source={source}); falling back to full download.")
+                    logger.warning(tr('zsync delta attempt failed ({0}, source={1}); falling back to full download.').format(e, source))
                     _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
 
             if cancel_event.is_set():
@@ -989,7 +986,7 @@ class AppUpdateManager(QObject):
                 _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
                 return "installed"
 
-            logger.info(f"Self-update full download ({source}): {download_url}")
+            logger.info(tr('Self-update full download ({0}): {1}').format(source, download_url))
             tmp_path = dest_dir / f"{appimage_name}.part"
 
             dl_label = "Downloading full AppImage from R2..." if source == "r2" else "Downloading full AppImage..."
@@ -1043,8 +1040,7 @@ class AppUpdateManager(QObject):
             dest_dir = appimage_file.parent
             appimage_name = appimage_file.name
             logger.info(
-                f"Self-update starting (server={update_server}, channel={channel}): "
-                "attempting delta update, full download as fallback."
+                tr('Self-update starting (server={0}, channel={1}): attempting delta update, full download as fallback.').format(update_server, channel)
             )
 
             try:
@@ -1063,7 +1059,7 @@ class AppUpdateManager(QObject):
                         if cancel_event.is_set() or update_server == "github":
                             raise
                         gh_error = e
-                        logger.warning(f"GitHub update failed ({e}); falling back to Cloudflare R2.")
+                        logger.warning(tr('GitHub update failed ({0}); falling back to Cloudflare R2.').format(e))
                         _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
 
                 if outcome == "cancelled" or cancel_event.is_set():
@@ -1099,7 +1095,7 @@ class AppUpdateManager(QObject):
                 _invoke_parent("_on_update_success")
 
             except Exception as e:
-                logger.error(f"Self-update failed: {e}", exc_info=True)
+                logger.error(tr('Self-update failed: {0}').format(e), exc_info=True)
                 self._last_failed_server = update_server
                 _cleanup_scratch_files(dest_dir, appimage_name, installed_path=appimage_file)
                 _invoke_progress("finish")

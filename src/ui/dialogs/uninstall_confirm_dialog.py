@@ -39,6 +39,7 @@ from ui.dialogs.library.widgets import format_size
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.paths import Paths
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -315,7 +316,7 @@ class ItemRow(QWidget):
             self.path_lbl.setObjectName("ItemPath")
             lay.addWidget(self.path_lbl, 1)
         elif not exists:
-            self.miss_lbl = QLabel("nothing found")
+            self.miss_lbl = QLabel(tr("nothing found"))
             self.miss_lbl.setObjectName("ItemMissing")
             lay.addWidget(self.miss_lbl)
             lay.addStretch(1)
@@ -451,11 +452,11 @@ class OptionCard(QFrame):
     def _sync(self) -> None:
         removing = self.removing()
         if self.locked:
-            state, text = "locked", "ALWAYS"
+            state, text = "locked", tr("ALWAYS")
         elif self.danger and removing:
-            state, text = "danger", "WILL REMOVE"
+            state, text = "danger", tr("WILL REMOVE")
         else:
-            state, text = ("remove", "WILL REMOVE") if removing else ("keep", "WILL KEEP")
+            state, text = ("remove", tr("WILL REMOVE")) if removing else ("keep", tr("WILL KEEP"))
         self.setProperty("state", state)
         self.pill.setText(text)
         for r in self.rows:
@@ -513,11 +514,11 @@ class SizeScannerThread(QThread):
                                     continue
                                 total += os.lstat(fp).st_size
                             except OSError as stat_err:
-                                logger.debug(f"[SizeScanner] stat skipped {fp}: {stat_err}")
+                                logger.debug(tr('[SizeScanner] stat skipped {0}: {1}').format(fp, stat_err))
                 if not self._stopped:
                     self.size_found.emit(card_key, row_idx, total)
             except Exception as e:
-                logger.debug(f"[SizeScanner] Error scanning {path}: {e}")
+                logger.debug(tr('[SizeScanner] Error scanning {0}: {1}').format(path, e))
         if not self._stopped:
             self.scan_done.emit()
 
@@ -559,7 +560,7 @@ class UninstallConfirmDialog(QDialog):
                     if not self.library_path:
                         self.library_path = atom_info.get("library_path") or ""
             except Exception as e:
-                logger.debug(f"[UninstallConfirm] Could not resolve AT0-M install info: {e}")
+                logger.debug(tr('[UninstallConfirm] Could not resolve AT0-M install info: {0}').format(e))
 
         # DLC-Only detection
         self.is_dlc_only = False
@@ -579,7 +580,7 @@ class UninstallConfirmDialog(QDialog):
                     if prec and prec.get("dlc_only"):
                         self.is_dlc_only = True
                 except Exception as e:
-                    logger.debug(f"[UninstallConfirm] Could not check DLC-only status: {e}")
+                    logger.debug(tr('[UninstallConfirm] Could not check DLC-only status: {0}').format(e))
 
         self.acf_path = find_acf_path(self.appid, self.library_path)
         self.compatdata_path = None
@@ -609,15 +610,15 @@ class UninstallConfirmDialog(QDialog):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        title = f"Uninstall - {self.game_name}"
+        title = tr("Uninstall - {0}").format(self.game_name)
         layout = install_themed_frame(self, title, use_power_close=True)
         layout.setSpacing(10)
 
         # Header question
         header_text = (
-            f"Uninstall options for DLCs of <b>{self.game_name}</b>:"
+            tr("Uninstall options for DLCs of <b>{0}</b>:").format(self.game_name)
             if self.is_dlc_only
-            else f"Uninstall options for <b>{self.game_name}</b>:"
+            else tr("Uninstall options for <b>{0}</b>:").format(self.game_name)
         )
         self.header_lbl = QLabel(header_text)
         self.header_lbl.setObjectName("UninstallHeader")
@@ -643,9 +644,9 @@ class UninstallConfirmDialog(QDialog):
             b_layout = QHBoxLayout(self.bought_box)
             b_layout.setContentsMargins(12, 10, 12, 10)
 
-            self.bought_cb = QCheckBox("I bought the game")
+            self.bought_cb = QCheckBox(tr("I bought the game"))
             self.bought_cb.setToolTip(
-                "Cleans all SLSsteam integrations while leaving your game folder, saves, achievements, and prefix untouched."
+                tr("Cleans all SLSsteam integrations while leaving your game folder, saves, achievements, and prefix untouched.")
             )
             self.bought_cb.toggled.connect(self._on_bought_toggled)
             b_layout.addWidget(self.bought_cb)
@@ -654,7 +655,7 @@ class UninstallConfirmDialog(QDialog):
             # 2. Card: Game Files
             files_items = [
                 {
-                    "label": "Game folder",
+                    "label": tr("Game folder"),
                     "path": self.install_path,
                     "exists": bool(self.install_path and os.path.exists(self.install_path)),
                 }
@@ -662,14 +663,14 @@ class UninstallConfirmDialog(QDialog):
             if self.appid and self.appid not in ("0", "N/A", "unknown"):
                 manifest_name = Path(self.acf_path).name if self.acf_path else f"appmanifest_{self.appid}.acf"
                 files_items.append({
-                    "label": "Steam manifest",
+                    "label": tr("Steam manifest"),
                     "path": self.acf_path or manifest_name,
                     "exists": bool(self.acf_path),
                 })
             self.files_card = OptionCard(
                 key="game_files",
-                title="Delete game files",
-                blurb="The installed game and Steam's record of it.",
+                title=tr("Delete game files"),
+                blurb=tr("The installed game and Steam's record of it."),
                 items=files_items,
                 checked=True,
             )
@@ -680,15 +681,15 @@ class UninstallConfirmDialog(QDialog):
             # 3. Card: SLSsteam config (Locked, ALWAYS)
             sls_items = [
                 {
-                    "label": "SLSsteam & AT0-M configuration entries",
+                    "label": tr("SLSsteam & AT0-M configuration entries"),
                     "path": None,
                     "exists": True,
                 }
             ]
             self.sls_card = OptionCard(
                 key="sls_config",
-                title="Clean SLSsteam & AT0-M entries",
-                blurb="Always happens. Removes this game from your SLS config.",
+                title=tr("Clean SLSsteam & AT0-M entries"),
+                blurb=tr("Always happens. Removes this game from your SLS config."),
                 items=sls_items,
                 checked=True,
                 locked=True,
@@ -700,15 +701,15 @@ class UninstallConfirmDialog(QDialog):
             if platform.system() == "Linux":
                 shortcuts_items = [
                     {
-                        "label": "Application shortcuts & icons",
+                        "label": tr("Application shortcuts & icons"),
                         "path": None,
                         "exists": True,
                     }
                 ]
                 self.shortcuts_card = OptionCard(
                     key="shortcuts",
-                    title="Remove desktop shortcuts & icons",
-                    blurb="Menu entries created for this game.",
+                    title=tr("Remove desktop shortcuts & icons"),
+                    blurb=tr("Menu entries created for this game."),
                     items=shortcuts_items,
                     checked=True,
                 )
@@ -722,20 +723,20 @@ class UninstallConfirmDialog(QDialog):
             if platform.system() == "Linux":
                 compat_items = [
                     {
-                        "label": "Proton prefix",
+                        "label": tr("Proton prefix"),
                         "path": self.compatdata_path,
                         "exists": bool(self.compatdata_path),
                     }
                 ]
                 self.compat_card = OptionCard(
                     key="compatdata",
-                    title="Wipe Proton prefix (with saves)",
-                    blurb="Windows-side saves and settings live here.",
+                    title=tr("Wipe Proton prefix (with saves)"),
+                    blurb=tr("Windows-side saves and settings live here."),
                     items=compat_items,
                     checked=False,
                 )
                 if not self.compatdata_path:
-                    self.compat_card.check.setText("Wipe Proton prefix (none found)")
+                    self.compat_card.check.setText(tr("Wipe Proton prefix (none found)"))
                     self.compat_card.set_base_enabled(False)
                 self.compat_card.toggled.connect(self._on_card_toggled)
                 self.cards["compatdata"] = self.compat_card
@@ -749,21 +750,21 @@ class UninstallConfirmDialog(QDialog):
                 if self.saves_paths:
                     for sp in self.saves_paths:
                         saves_items.append({
-                            "label": "Cloud userdata",
+                            "label": tr("Cloud userdata"),
                             "path": sp,
                             "exists": True,
                         })
                 else:
                     saves_items.append({
-                        "label": "Cloud userdata",
+                        "label": tr("Cloud userdata"),
                         "path": None,
                         "exists": False,
                     })
 
                 self.saves_card = OptionCard(
                     key="saves",
-                    title="Remove local Steam Cloud saves",
-                    blurb="Local copies in userdata. Cloud copies are untouched.",
+                    title=tr("Remove local Steam Cloud saves"),
+                    blurb=tr("Local copies in userdata. Cloud copies are untouched."),
                     items=saves_items,
                     checked=False,
                     danger=True,
@@ -787,7 +788,7 @@ class UninstallConfirmDialog(QDialog):
         else:
             # DLC-Only mode: Base game & prefix are permanently locked / kept
             self.bought_box = None
-            self.bought_cb = QCheckBox("I bought the game")
+            self.bought_cb = QCheckBox(tr("I bought the game"))
             self.bought_cb.hide()
             self.bought_preset_cb = self.bought_cb
 
@@ -800,8 +801,8 @@ class UninstallConfirmDialog(QDialog):
             ]
             self.base_card = OptionCard(
                 key="base_game",
-                title="Base game files",
-                blurb="Preserved 100% intact. Only DLC files are removed.",
+                title=tr("Base game files"),
+                blurb=tr("Preserved 100% intact. Only DLC files are removed."),
                 items=base_items,
                 checked=False,
                 locked=False,
@@ -820,8 +821,8 @@ class UninstallConfirmDialog(QDialog):
                 dlc_card = OptionCard(
                     key=f"dlc_{did}",
                     title=f"{dname} ({did})",
-                    blurb="DLC depot files and SLS configuration entries.",
-                    items=[{"label": f"Depot {did}", "path": None, "exists": True}],
+                    blurb=tr("DLC depot files and SLS configuration entries."),
+                    items=[{"label": tr("Depot {0}").format(did), "path": None, "exists": True}],
                     checked=True,
                 )
                 dlc_card.toggled.connect(self._on_card_toggled)
@@ -829,18 +830,18 @@ class UninstallConfirmDialog(QDialog):
                 cards_layout.addWidget(dlc_card)
 
             if not dlc_list:
-                cards_layout.addWidget(QLabel("No DLC depot records found."))
+                cards_layout.addWidget(QLabel(tr("No DLC depot records found.")))
 
             # Dummy hidden widgets for tests in DLC mode
-            self.delete_files_cb = QCheckBox("Delete game files")
+            self.delete_files_cb = QCheckBox(tr("Delete game files"))
             self.delete_files_cb.hide()
-            self.remove_shortcuts_cb = QCheckBox("Remove desktop shortcuts")
+            self.remove_shortcuts_cb = QCheckBox(tr("Remove desktop shortcuts"))
             self.remove_shortcuts_cb.hide()
-            self.wipe_prefix_cb = QCheckBox("Wipe Proton prefix (with saves)")
+            self.wipe_prefix_cb = QCheckBox(tr("Wipe Proton prefix (with saves)"))
             self.wipe_prefix_cb.hide()
-            self.remove_saves_cb = QCheckBox("Remove local Steam Cloud saves")
+            self.remove_saves_cb = QCheckBox(tr("Remove local Steam Cloud saves"))
             self.remove_saves_cb.hide()
-            self.remove_sls_cb = QCheckBox("Remove SLS")
+            self.remove_sls_cb = QCheckBox(tr("Remove SLS"))
             self.remove_sls_cb.hide()
 
         cards_layout.addStretch(1)
@@ -852,7 +853,7 @@ class UninstallConfirmDialog(QDialog):
         btn_layout.setSpacing(10)
         btn_layout.addStretch()
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setFixedSize(160, 32)
         self.cancel_btn.setStyleSheet("""
@@ -872,7 +873,7 @@ class UninstallConfirmDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
 
-        self.confirm_btn = QPushButton("Uninstall")
+        self.confirm_btn = QPushButton(tr("Uninstall"))
         self.confirm_btn.setObjectName("ConfirmBtn")
         self.confirm_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.confirm_btn.setFixedSize(160, 32)
@@ -885,7 +886,7 @@ class UninstallConfirmDialog(QDialog):
 
     def _on_bought_toggled(self, checked: bool) -> None:
         """When 'I bought the game' is checked, transform into 'Cleanse my sins' and force keep on other cards."""
-        self.bought_cb.setText("Cleanse my sins" if checked else "I bought the game")
+        self.bought_cb.setText(tr("Cleanse my sins") if checked else tr("I bought the game"))
         if self.bought_box:
             self.bought_box.setProperty("on", checked)
             _repolish(self.bought_box)
@@ -906,7 +907,7 @@ class UninstallConfirmDialog(QDialog):
             _repolish(self.confirm_btn)
 
         if bought:
-            self.confirm_btn.setText("Cleanse")
+            self.confirm_btn.setText(tr("Cleanse"))
             self.confirm_btn.setEnabled(True)
             return
 
@@ -914,37 +915,37 @@ class UninstallConfirmDialog(QDialog):
             checked_count = sum(1 for c in self._dlc_cards.values() if c.removing())
             if checked_count > 0:
                 suffix = f"{checked_count} DLCs" if checked_count != 1 else "1 DLC"
-                self.confirm_btn.setText(f"Uninstall | {suffix}")
+                self.confirm_btn.setText(tr('Uninstall | {0}').format(suffix,))
                 self.confirm_btn.setEnabled(True)
             else:
-                self.confirm_btn.setText("Uninstall")
+                self.confirm_btn.setText(tr("Uninstall"))
                 self.confirm_btn.setEnabled(False)
             return
 
         reclaimable = sum(c.reclaimable_bytes() for c in self.cards.values())
         if reclaimable > 0:
-            self.confirm_btn.setText(f"Uninstall | {format_size(reclaimable)}")
+            self.confirm_btn.setText(tr('Uninstall | {0}').format(format_size(reclaimable),))
         else:
-            self.confirm_btn.setText("Uninstall")
+            self.confirm_btn.setText(tr("Uninstall"))
         self.confirm_btn.setEnabled(True)
 
     def _update_summary(self) -> None:
         """Maintains backward-compatible summary HTML text for tests and logging."""
         if self.is_dlc_only:
-            self.summary_lbl.setText("Base game directory (100% intact)\nProton prefix & Windows saves (100% intact)")
+            self.summary_lbl.setText(tr("Base game directory (100% intact)\nProton prefix & Windows saves (100% intact)"))
             return
 
         if self.should_wipe_sls_only():
-            self.summary_lbl.setText("Clean integrations mode\nBase game directory (100% intact)")
+            self.summary_lbl.setText(tr("Clean integrations mode\nBase game directory (100% intact)"))
             return
 
         items = []
         if self.should_delete_game_files():
-            items.append("Game folder")
+            items.append(tr("Game folder"))
         if self.should_wipe_prefix():
-            items.append(f"Proton prefix (with saves): {self.compatdata_path or ''}")
+            items.append(tr('Proton prefix (with saves): {0}').format(self.compatdata_path or ''))
         else:
-            items.append(f"Proton prefix (Windows saves): {self.compatdata_path or ''}")
+            items.append(tr('Proton prefix (Windows saves): {0}').format(self.compatdata_path or ''))
         self.summary_lbl.setText("\n".join(items))
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -987,7 +988,7 @@ class UninstallConfirmDialog(QDialog):
                 if not scanner.wait(150):
                     scanner.finished.connect(scanner.deleteLater)
             except Exception as e:
-                logger.debug(f"[UninstallConfirm] Error stopping size scanner: {e}")
+                logger.debug(tr('[UninstallConfirm] Error stopping size scanner: {0}').format(e))
 
     def closeEvent(self, event) -> None:  # noqa: N802
         self._cleanup_scanner()

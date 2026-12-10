@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         complications: Dict[str, Any],
     ):
         super().__init__(parent)
-        self.setWindowTitle("AT0-M Migration Review")
+        self.setWindowTitle(tr("AT0-M Migration Review"))
         self.setModal(True)
         self.setMinimumWidth(520)
         self.setMaximumWidth(600)
@@ -61,13 +62,12 @@ class AtomMigrationComplicationsDialog(QDialog):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        layout = install_themed_frame(self, "AT0-M Migration Review", use_power_close=True)
+        layout = install_themed_frame(self, tr("AT0-M Migration Review"), use_power_close=True)
         layout.setSpacing(14)
 
         # Header description
         header_lbl = QLabel(
-            f"Review the configuration and adjustments before moving <b>{self.game_name}</b> "
-            f"({self.appid}) to <b>AT0-M (Steam Native)</b> mode:"
+            tr('Review the configuration and adjustments before moving <b>{0}</b> ({1}) to <b>AT0-M (Steam Native)</b> mode:').format(self.game_name, self.appid)
         )
         header_lbl.setWordWrap(True)
         header_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -126,7 +126,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         btn_layout.setSpacing(10)
         btn_layout.addStretch()
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setFixedHeight(34)
         self.cancel_btn.setMinimumWidth(100)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -148,7 +148,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
 
-        self.proceed_btn = QPushButton("Proceed with Migration")
+        self.proceed_btn = QPushButton(tr("Proceed with Migration"))
         self.proceed_btn.setFixedHeight(34)
         self.proceed_btn.setMinimumWidth(170)
         self.proceed_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -191,7 +191,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("Pinned Build Overrides (ManifestIds)")
+        title = QLabel(tr("Pinned Build Overrides (ManifestIds)"))
         title.setStyleSheet(f"font-weight: bold; font-size: 9.5pt; color: {self.accent_color}; border: none;")
         card_layout.addWidget(title)
 
@@ -199,9 +199,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         manifest_map = pinned_info.get("manifest_map") or {}
 
         desc = QLabel(
-            f"This game has build <b>{bid}</b> pinned. To prevent Steam from auto-updating and "
-            f"overwriting game files, the following depot manifest overrides will be locked in "
-            f"SLSsteam <code>ManifestIds</code>:"
+            tr('This game has build <b>{0}</b> pinned. To prevent Steam from auto-updating and overwriting game files, the following depot manifest overrides will be locked in SLSsteam <code>ManifestIds</code>:').format(bid,)
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)
@@ -231,13 +229,13 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("DLC-Only Configuration")
+        title = QLabel(tr("DLC-Only Configuration"))
         title.setStyleSheet(f"font-weight: bold; font-size: 9.5pt; color: {self.accent_color}; border: none;")
         card_layout.addWidget(title)
 
         desc = QLabel(
-            "Game is installed in <b>DLC-Only</b> mode (base game is owned on Steam). "
-            "Only the DLC entitlements mapped to your selected depots will be injected into SLSsteam:"
+            tr("Game is installed in <b>DLC-Only</b> mode (base game is owned on Steam). "
+            "Only the DLC entitlements mapped to your selected depots will be injected into SLSsteam:")
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)
@@ -253,11 +251,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         keys_str = ", ".join(str(d) for d in key_depots) if key_depots else "None"
 
         details = QLabel(
-            f"• <b>AdditionalApps (DLC AppIDs):</b> {apps_str}<br>"
-            f"• <b>AdditionalDepots (Content Depots):</b> {depots_str}<br>"
-            f"• <b>DecryptionKeys (Key Depot IDs):</b> {keys_str}<br><br>"
-            f"<span style='color: #85E89D;'>✓ Base AppID {self.appid} is strictly excluded from "
-            f"AdditionalApps, preserving your legitimate base game Steam license.</span>"
+            tr("• <b>AdditionalApps (DLC AppIDs):</b> {0}<br>• <b>AdditionalDepots (Content Depots):</b> {1}<br>• <b>DecryptionKeys (Key Depot IDs):</b> {2}<br><br><span style='color: #85E89D;'>✓ Base AppID {3} is strictly excluded from AdditionalApps, preserving your legitimate base game Steam license.</span>").format(apps_str, depots_str, keys_str, self.appid)
         )
         details.setWordWrap(True)
         details.setTextFormat(Qt.TextFormat.RichText)
@@ -272,15 +266,15 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("Epic Online Services (EOS) Proxy")
+        title = QLabel(tr("Epic Online Services (EOS) Proxy"))
         title.setStyleSheet(f"font-weight: bold; font-size: 9.5pt; color: {self.accent_color}; border: none;")
         card_layout.addWidget(title)
 
         desc = QLabel(
-            "An <b>EOS Proxy</b> was detected in the game directory. The proxy DLL will be recalled "
+            tr("An <b>EOS Proxy</b> was detected in the game directory. The proxy DLL will be recalled "
             "and the original genuine EOS DLL restored, as Steam will overwrite modified files during adoption.<br><br>"
             "<i>Tip: You can re-enable the EOS Proxy from the Game Details dialog after Steam finishes "
-            "adopting/installing the game.</i>"
+            "adopting/installing the game.</i>")
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)
@@ -295,14 +289,14 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("Goldberg Steam Emulator")
+        title = QLabel(tr("Goldberg Steam Emulator"))
         title.setStyleSheet(f"font-weight: bold; font-size: 9.5pt; color: {self.accent_color}; border: none;")
         card_layout.addWidget(title)
 
         desc = QLabel(
-            "<b>Goldberg Emulator</b> was detected in the game directory. Emulator DLLs will be removed "
+            tr("<b>Goldberg Emulator</b> was detected in the game directory. Emulator DLLs will be removed "
             "and genuine Steam binaries restored from <code>.valve</code> backups, because native Steam requires "
-            "authentic Steamworks binaries and will otherwise fail or overwrite them."
+            "authentic Steamworks binaries and will otherwise fail or overwrite them.")
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)
@@ -317,7 +311,7 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("Missing Decryption Keys")
+        title = QLabel(tr("Missing Decryption Keys"))
         title.setStyleSheet("font-weight: bold; font-size: 9.5pt; color: #FFAA33; border: none;")
         card_layout.addWidget(title)
 
@@ -326,17 +320,14 @@ class AtomMigrationComplicationsDialog(QDialog):
 
         if not has_keys:
             desc_text = (
-                "<b>Warning:</b> No valid decryption keys were found for this game. "
+                tr("<b>Warning:</b> No valid decryption keys were found for this game. "
                 "Steam client cannot download game files without keys and will show 'Depot without key' errors. "
-                "Existing local files will be preserved, but Steam updates will fail until keys become available."
+                "Existing local files will be preserved, but Steam updates will fail until keys become available.")
             )
         else:
             depots_str = ", ".join(str(d) for d in unkeyed_depots)
             desc_text = (
-                f"<b>Warning:</b> Decryption keys are missing for depot(s): <code>{depots_str}</code>.<br>"
-                "To prevent Steam from halting downloads with <i>'Depot without key'</i> errors, these unkeyed depots "
-                "will be <b>safely excluded</b> from SLSsteam <code>AdditionalDepots</code>. "
-                "Steam will manage the remaining keyed depots natively."
+                tr("<b>Warning:</b> Decryption keys are missing for depot(s): <code>{0}</code>.<br>To prevent Steam from halting downloads with <i>'Depot without key'</i> errors, these unkeyed depots will be <b>safely excluded</b> from SLSsteam <code>AdditionalDepots</code>. Steam will manage the remaining keyed depots natively.").format(depots_str)
             )
 
         desc = QLabel(desc_text)
@@ -353,15 +344,15 @@ class AtomMigrationComplicationsDialog(QDialog):
         card_layout.setContentsMargins(12, 12, 12, 12)
         card_layout.setSpacing(8)
 
-        title = QLabel("Steam Workshop Notice")
+        title = QLabel(tr("Steam Workshop Notice"))
         title.setStyleSheet("font-weight: bold; font-size: 9.5pt; color: #FFB74D; border: none;")
         card_layout.addWidget(title)
 
         desc = QLabel(
-            "This game supports Steam Workshop, but the root <b>AppKey</b> is currently unavailable in the local key databases.<br><br>"
+            tr("This game supports Steam Workshop, but the root <b>AppKey</b> is currently unavailable in the local key databases.<br><br>"
             "• <b>Base Game:</b> <span style='color: #85E89D;'>Ready</span> (all base content depots and keys are configured)<br>"
             "• <b>Steam Workshop:</b> <span style='color: #FFB74D;'>No Key</span> (workshop mod downloads via Steam require the root AppKey)<br><br>"
-            "<i>The base game is fully playable under AT0-M. If a workshop key is added later (via db/workshop_keys.txt or SLSsteam config), workshop downloads will activate automatically.</i>"
+            "<i>The base game is fully playable under AT0-M. If a workshop key is added later (via db/workshop_keys.txt or SLSsteam config), workshop downloads will activate automatically.</i>")
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)

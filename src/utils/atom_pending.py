@@ -12,6 +12,7 @@ config.yaml and Steam's appmanifests, and removes them cleanly.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -30,7 +31,7 @@ def _read_acf(path: str) -> Dict[str, str]:
             for m in re.finditer(r'^\s*"(\w+)"\s+"([^"]*)"', f.read(), re.MULTILINE):
                 out.setdefault(m.group(1), m.group(2))
     except OSError as _silent_err:
-        logger.debug("[atom_pending] _read_acf: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[atom_pending] _read_acf: ignored %s"), _silent_err, exc_info=False)
     return out
 
 
@@ -55,9 +56,9 @@ def _dir_has_files(path: str) -> bool:
                             if any(sub_entry.is_file() for sub_entry in sub_it):
                                 return True
                     except OSError as _sub_err:
-                        logger.debug("[atom_pending] sub-directory scan skipped: %s", _sub_err)
+                        logger.debug(tr("[atom_pending] sub-directory scan skipped: %s"), _sub_err)
     except OSError as _silent_err:
-        logger.debug("[atom_pending] _dir_has_files: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[atom_pending] _dir_has_files: ignored %s"), _silent_err, exc_info=False)
     return False
 
 
@@ -70,7 +71,7 @@ def _config_state(cfg_path) -> Tuple[set, Dict[str, str]]:
             return set(), {}
         return set(get_additional_apps(cfg_path)), dict(get_decryption_keys(cfg_path) or {})
     except Exception as e:
-        logger.debug(f"[AtomPending] Could not read config.yaml: {e}")
+        logger.debug(tr('[AtomPending] Could not read config.yaml: {0}').format(e))
         return set(), {}
 
 
@@ -97,7 +98,7 @@ def get_pending_atom_games(
         try:
             lib = get_all_plugin_games(active_only=True)
         except Exception as e:
-            logger.debug(f"[AtomPending] plugin library unreadable: {e}")
+            logger.debug(tr('[AtomPending] plugin library unreadable: {0}').format(e))
             return []
     else:
         lib = plugin_lib
@@ -191,13 +192,13 @@ def get_pending_atom_games(
 def pending_label(game: Dict[str, Any]) -> Tuple[str, str]:
     """(text, colour) for the library status badge."""
     if game.get("pending_issues"):
-        return "AT0-M: Incomplete", "#FFB74D"
+        return tr("AT0-M: Incomplete"), "#FFB74D"
     if game.get("pending_state") == "queued":
         done, total = game.get("pending_bytes") or (0, 0)
         if total and done:
-            return f"Downloading in Steam · {int(done * 100 / total)}%", "#64B5F6"
-        return "Queued in Steam", "#64B5F6"
-    return "Added · not downloaded", "#CE93D8"
+            return tr('Downloading in Steam · {0}%').format(int(done * 100 / total)), "#64B5F6"
+        return tr("Queued in Steam"), "#64B5F6"
+    return tr("Added · not downloaded"), "#CE93D8"
 
 
 def remove_pending_atom_game(game: Dict[str, Any]) -> Tuple[bool, str]:
@@ -221,16 +222,16 @@ def remove_pending_atom_game(game: Dict[str, Any]) -> Tuple[bool, str]:
     try:
         unregister_plugin_game(appid)
     except Exception as e:
-        logger.warning(f"[AtomPending] unregister {appid} failed: {e}")
+        logger.warning(tr('[AtomPending] unregister {0} failed: {1}').format(appid, e))
         return False, f"Could not update the SLSsteam config: {e}"
 
     acf = game.get("appmanifest_path") or ""
     if acf and os.path.isfile(acf):
         try:
             os.remove(acf)
-            logger.info(f"[AtomPending] Removed appmanifest {acf}")
+            logger.info(tr('[AtomPending] Removed appmanifest {0}').format(acf))
         except OSError as e:
-            logger.warning(f"[AtomPending] Could not remove {acf}: {e}")
+            logger.warning(tr('[AtomPending] Could not remove {0}: {1}').format(acf, e))
     if install_path and os.path.isdir(install_path):
         try:
             for root, dirs, _files in os.walk(install_path, topdown=False):
@@ -238,7 +239,7 @@ def remove_pending_atom_game(game: Dict[str, Any]) -> Tuple[bool, str]:
                     os.rmdir(os.path.join(root, d))
             os.rmdir(install_path)
         except OSError as _silent_err:
-            logger.debug("[atom_pending] remove_pending_atom_game: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[atom_pending] remove_pending_atom_game: ignored %s"), _silent_err, exc_info=False)
     _clear_settings(appid)
     return True, "Removed"
 
@@ -251,7 +252,7 @@ def repair_pending_atom_game(game: Dict[str, Any]) -> Tuple[bool, str]:
     try:
         ok = sync_plugin_game_to_config(appid)
     except Exception as e:
-        logger.warning(f"[AtomPending] repair {appid} failed: {e}")
+        logger.warning(tr('[AtomPending] repair {0} failed: {1}').format(appid, e))
         return False, f"Could not update the SLSsteam config: {e}"
     return (True, "Repaired") if ok else (False, "This game is no longer in plugin_library.json.")
 
@@ -267,7 +268,7 @@ def _clear_settings(appid: str) -> None:
             ):
                 s.remove(k)
     except Exception as _silent_err:
-        logger.debug("[atom_pending] _clear_settings: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[atom_pending] _clear_settings: ignored %s"), _silent_err, exc_info=False)
 
 
 def find_pending(appid: str, installed_appids: Iterable[str]) -> Optional[Dict[str, Any]]:

@@ -1,5 +1,6 @@
 import logging
 from typing import Optional, Tuple
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -310,11 +311,11 @@ class FontSelectionDialog(QDialog):
 
             register_application_fonts()
         except Exception as e:
-            logger.debug("[FontSelectionDialog] Could not register application fonts: %s", e)
+            logger.debug(tr("[FontSelectionDialog] Could not register application fonts: %s"), e)
 
         from ui.dialogs.themed_dialog import install_themed_frame
 
-        self.setWindowTitle("Select Font")
+        self.setWindowTitle(tr("Select Font"))
         self.setMinimumWidth(400)
         self.resize(400, 290)
 
@@ -340,7 +341,7 @@ class FontSelectionDialog(QDialog):
         form_layout = QFormLayout()
         form_layout.setSpacing(10)
 
-        lbl_f = QLabel("Font:", self)
+        lbl_f = QLabel(tr("Font:"), self)
         lbl_f.setProperty("form_label", True)
         from ui.widgets.modern_dropdown import (
             ModernComboBox,
@@ -358,10 +359,13 @@ class FontSelectionDialog(QDialog):
             self.font_combo.setCurrentFont(initial_font)
         form_layout.addRow(lbl_f, self.font_combo)
 
-        lbl_s = QLabel("Style:", self)
+        lbl_s = QLabel(tr("Style:"), self)
         lbl_s.setProperty("form_label", True)
         self.style_combo = ModernComboBox(self)
-        self.style_combo.addItems(["Normal", "Bold", "Italic", "Bold Italic"])
+        self.style_combo.addItem(tr("Normal"), "Normal")
+        self.style_combo.addItem(tr("Bold"), "Bold")
+        self.style_combo.addItem(tr("Italic"), "Italic")
+        self.style_combo.addItem(tr("Bold Italic"), "Bold Italic")
 
         if initial_font.bold() and initial_font.italic():
             self.style_combo.setCurrentIndex(3)
@@ -374,7 +378,7 @@ class FontSelectionDialog(QDialog):
 
         form_layout.addRow(lbl_s, self.style_combo)
 
-        lbl_sz = QLabel("Size (pt):", self)
+        lbl_sz = QLabel(tr("Size (pt):"), self)
         lbl_sz.setProperty("form_label", True)
         self.size_spin = QSpinBox(self)
         self.size_spin.setRange(6, 72)
@@ -386,12 +390,12 @@ class FontSelectionDialog(QDialog):
         layout.addLayout(form_layout)
 
         preview_group = QVBoxLayout()
-        preview_title = QLabel("Preview:", self)
+        preview_title = QLabel(tr("Preview:"), self)
         preview_title.setStyleSheet(
             "color: rgba(255, 255, 255, 0.5); font-size: 8.5pt;"
         )
         self.preview_label = QLabel(
-            "Pack my box with five dozen liquor jugs. 1234567890", self
+            tr("Pack my box with five dozen liquor jugs. 1234567890"), self
         )
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setWordWrap(True)
@@ -444,7 +448,7 @@ class FontSelectionDialog(QDialog):
     def get_selected_font(self) -> QFont:
         font = self.font_combo.currentFont()
         font.setPointSize(self.size_spin.value())
-        style = self.style_combo.currentText()
+        style = self.style_combo.currentData() or self.style_combo.currentText()
         if style == "Bold":
             font.setBold(True)
             font.setItalic(False)

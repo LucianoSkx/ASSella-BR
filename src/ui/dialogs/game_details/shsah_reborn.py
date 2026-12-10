@@ -29,6 +29,7 @@ from managers.shsah_reborn import SHSAHRebornManager, AchievementItem
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
 from utils.qt_utils import clear_layout
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ def show_experimental_warning(parent, accent_color: str = "#a1c9fd") -> None:
         return
 
     dlg = QDialog(parent)
-    dlg.setWindowTitle("SHSAH Reborn — Experimental Feature")
+    dlg.setWindowTitle(tr("SHSAH Reborn — Experimental Feature"))
     dlg.setModal(True)
     dlg.setFixedWidth(440)
     dlg.setStyleSheet(f"""
@@ -77,15 +78,15 @@ def show_experimental_warning(parent, accent_color: str = "#a1c9fd") -> None:
     layout.setContentsMargins(22, 22, 22, 20)
     layout.setSpacing(14)
 
-    title = QLabel("Achievement Unlocking is Experimental")
+    title = QLabel(tr("Achievement Unlocking is Experimental"))
     title.setStyleSheet(f"font-size: 11pt; font-weight: bold; color: {accent_color};")
     layout.addWidget(title)
 
     desc = QLabel(
-        "Achievement editing modifies your local Steam stats cache (UserGameStats.bin).\n\n"
+        tr("Achievement editing modifies your local Steam stats cache (UserGameStats.bin).\n\n"
         "• Unlocked achievements apply immediately to your local client and SLS/emulators.\n"
         "• Modifying stats for VAC-secured or competitive online titles is not recommended.\n\n"
-        "This warning will only be shown once."
+        "This warning will only be shown once.")
     )
     desc.setWordWrap(True)
     desc.setStyleSheet("color: rgba(255, 255, 255, 0.78); font-size: 9pt; line-height: 1.4;")
@@ -93,7 +94,7 @@ def show_experimental_warning(parent, accent_color: str = "#a1c9fd") -> None:
 
     btn_row = QHBoxLayout()
     btn_row.addStretch()
-    ok_btn = QPushButton("I Understand")
+    ok_btn = QPushButton(tr("I Understand"))
     ok_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     ok_btn.clicked.connect(dlg.accept)
     btn_row.addWidget(ok_btn)
@@ -200,7 +201,7 @@ class AchievementCard(QFrame):
 
     def _set_placeholder_icon(self) -> None:
         """Render a placeholder."""
-        self.icon_label.setText("[Achieved]" if self.item.unlocked else "[Locked]")
+        self.icon_label.setText(tr("[Achieved]") if self.item.unlocked else tr("[Locked]"))
         self.icon_label.setStyleSheet("""
             QLabel {
                 background-color: rgba(0, 0, 0, 0.25);
@@ -260,7 +261,7 @@ class AchievementsLoaderThread(QThread):
             )
             self.loaded.emit(achievements, user_stats, acc_id)
         except Exception as e:
-            logger.exception(f"Error loading achievements for appid {self.appid}: {e}")
+            logger.exception(tr('Error loading achievements for appid {0}: {1}').format(self.appid, e))
             self.error.emit(str(e))
 
 
@@ -288,7 +289,7 @@ def init_achievements_tab(dialog) -> None:
     loading_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
     loading_layout.setSpacing(10)
     dialog.achievements_spinner = MaterialSpinner(loading_container, size=32, color=dialog.accent_color, thickness=3)
-    loading_lbl = QLabel("Reading Steam achievement cache...")
+    loading_lbl = QLabel(tr("Reading Steam achievement cache..."))
     loading_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 8.5pt;")
     loading_layout.addWidget(dialog.achievements_spinner, 0, Qt.AlignmentFlag.AlignCenter)
     loading_layout.addWidget(loading_lbl, 0, Qt.AlignmentFlag.AlignCenter)
@@ -320,14 +321,13 @@ def init_achievements_tab(dialog) -> None:
     empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
     empty_layout.setSpacing(10)
 
-    empty_title = QLabel("No Achievement Schema Found")
+    empty_title = QLabel(tr("No Achievement Schema Found"))
     empty_title.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: rgba(255, 255, 255, 0.85);")
     empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
     empty_layout.addWidget(empty_title)
 
     empty_sub = QLabel(
-        f"Steam has not cached an achievement schema for this game (AppID {dialog.appid}).\n"
-        "Launch the game once with Steam/SLS or generate the schema via Settings -> Tools."
+        tr('Steam has not cached an achievement schema for this game (AppID {0}).\nLaunch the game once with Steam/SLS or generate the schema via Settings -> Tools.').format(dialog.appid,)
     )
     empty_sub.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.5);")
     empty_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -347,7 +347,7 @@ def init_achievements_tab(dialog) -> None:
     bar_layout.setContentsMargins(0, 4, 0, 2)
     bar_layout.setSpacing(8)
 
-    btn_unlock_all = QPushButton("Unlock All")
+    btn_unlock_all = QPushButton(tr("Unlock All"))
     btn_unlock_all.setFixedHeight(34)
     btn_unlock_all.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_unlock_all.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -369,7 +369,7 @@ def init_achievements_tab(dialog) -> None:
     btn_unlock_all.clicked.connect(lambda: _set_all_achievements(dialog, True))
     bar_layout.addWidget(btn_unlock_all)
 
-    btn_unlock_none = QPushButton("Unlock None")
+    btn_unlock_none = QPushButton(tr("Unlock None"))
     btn_unlock_none.setFixedHeight(34)
     btn_unlock_none.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_unlock_none.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -392,7 +392,7 @@ def init_achievements_tab(dialog) -> None:
     bar_layout.addWidget(btn_unlock_none)
 
     save_fg = get_best_foreground_color(dialog.accent_color)
-    dialog.achievements_save_btn = QPushButton("Save")
+    dialog.achievements_save_btn = QPushButton(tr("Save"))
     dialog.achievements_save_btn.setFixedHeight(34)
     dialog.achievements_save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.achievements_save_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -475,14 +475,14 @@ def _on_achievements_loaded(dialog, achievements: List[AchievementItem], user_st
 
 def _on_achievements_error(dialog, error_msg: str) -> None:
     dialog.achievements_center_stack.setCurrentIndex(2)
-    dialog.achievements_status_lbl.setText(f"Failed to load: {error_msg}")
+    dialog.achievements_status_lbl.setText(tr('Failed to load: {0}').format(error_msg,))
 
 
 def _update_status_label(dialog) -> None:
     unlocked_count = sum(1 for a in dialog.achievements_list if a.unlocked)
     total_count = len(dialog.achievements_list)
     dialog.achievements_status_lbl.setText(
-        f"Achievements: {unlocked_count} of {total_count} unlocked (Account ID: {dialog.achievements_account_id})"
+        tr('Achievements: {0} of {1} unlocked (Account ID: {2})').format(unlocked_count, total_count, dialog.achievements_account_id)
     )
 
 
@@ -495,7 +495,7 @@ def _set_all_achievements(dialog, unlock: bool) -> None:
 def _save_achievements(dialog) -> None:
     """Commit toggled states and write binary VDF file."""
     if not dialog.achievements_list or not dialog.achievements_account_id:
-        ThemedMessageBox.warning(dialog, "Save Failed", "No account ID or achievements found.")
+        ThemedMessageBox.warning(dialog, tr("Save Failed"), tr("No account ID or achievements found."))
         return
 
     try:
@@ -516,17 +516,14 @@ def _save_achievements(dialog) -> None:
         total_count = len(dialog.achievements_list)
 
         dialog.achievements_status_lbl.setText(
-            f"✓ Saved ({unlocked_count}/{total_count} unlocked) to {saved_path.name}! Restart game/Steam to apply."
+            tr('✓ Saved ({0}/{1} unlocked) to {2}! Restart game/Steam to apply.').format(unlocked_count, total_count, saved_path.name)
         )
 
         ThemedMessageBox.information(
             dialog,
-            "Achievements Saved",
-            f"Successfully updated achievements!\n\n"
-            f"• Unlocked: {unlocked_count} / {total_count}\n"
-            f"• File: {saved_path.name}\n\n"
-            f"Restart Steam or launch the game to reflect new achievement statuses.",
+            tr("Achievements Saved"),
+            tr('Successfully updated achievements!\n\n• Unlocked: {0} / {1}\n• File: {2}\n\nRestart Steam or launch the game to reflect new achievement statuses.').format(unlocked_count, total_count, saved_path.name),
         )
     except Exception as e:
-        logger.exception(f"Error saving user stats: {e}")
-        ThemedMessageBox.critical(dialog, "Save Error", f"Failed to save achievements:\n{e}")
+        logger.exception(tr('Error saving user stats: {0}').format(e))
+        ThemedMessageBox.critical(dialog, tr("Save Error"), tr('Failed to save achievements:\n{0}').format(e,))

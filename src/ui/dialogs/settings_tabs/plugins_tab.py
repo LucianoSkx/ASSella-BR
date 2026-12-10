@@ -40,6 +40,7 @@ from utils.yaml_config_manager import (
     ensure_plugins_enabled,
     ensure_smart_tickets_enabled,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -105,12 +106,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     # -------------------------------------------------------------------------
     # Card 1: SpaceBunny MRC Provider Configuration
     # -------------------------------------------------------------------------
-    sb_card, sb_layout = dialog._create_card_frame("SpaceBunny MRC Provider Configuration")
+    sb_card, sb_layout = dialog._create_card_frame(tr('SpaceBunny MRC Provider Configuration'))
     sb_layout.setSpacing(8)
 
     sb_desc = QLabel(
-        "SpaceBunny intercepts native Steam downloads and dynamically resolves Manifest Request Codes (MRC) "
-        "using configured authority and rescue providers."
+        tr("SpaceBunny intercepts native Steam downloads and dynamically resolves Manifest Request Codes (MRC) "
+        "using configured authority and rescue providers.")
     )
     sb_desc.setStyleSheet(STYLE_DESC)
     sb_desc.setWordWrap(True)
@@ -122,12 +123,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     sb_grid.setHorizontalSpacing(14)
     sb_grid.setVerticalSpacing(8)
 
-    auth_lbl = QLabel("Primary Authority:")
+    auth_lbl = QLabel(tr("Primary Authority:"))
     auth_lbl.setStyleSheet(STYLE_LABEL)
     mrc_auth_combo = ModernComboBox()
     mrc_auth_combo.setFixedWidth(200)
 
-    rescue_lbl = QLabel("Secondary Rescue:")
+    rescue_lbl = QLabel(tr("Secondary Rescue:"))
     rescue_lbl.setStyleSheet(STYLE_LABEL)
     mrc_rescue_combo = ModernComboBox()
     mrc_rescue_combo.setFixedWidth(200)
@@ -147,7 +148,7 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     for p in avail_provs:
         mrc_rescue_combo.addItem(_display_name(p), p)
     if len(avail_provs) > 1:
-        mrc_rescue_combo.addItem("None (Disabled)", "none")
+        mrc_rescue_combo.addItem(tr("None (Disabled)"), 'none')
 
     curr_auth = sb_cfg.get("authority", avail_provs[0] if avail_provs else "manifestdex")
     curr_resc = sb_cfg.get("rescue", avail_provs[1] if len(avail_provs) > 1 else "none")
@@ -227,12 +228,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     # -------------------------------------------------------------------------
     # Card 2: Styx Ownership Ticket Splicing
     # -------------------------------------------------------------------------
-    styx_card, styx_layout = dialog._create_card_frame("Styx Ownership Ticket Splicer")
+    styx_card, styx_layout = dialog._create_card_frame(tr('Styx Ownership Ticket Splicer'))
     styx_layout.setSpacing(8)
 
     styx_desc = QLabel(
-        "Styx splices valid spacewar (480) ownership tickets into requested AppIDs, "
-        "allowing token-only and unowned apps to satisfy SteamStub DRM."
+        tr("Styx splices valid spacewar (480) ownership tickets into requested AppIDs, "
+        "allowing token-only and unowned apps to satisfy SteamStub DRM.")
     )
     styx_desc.setStyleSheet(STYLE_DESC)
     styx_desc.setWordWrap(True)
@@ -240,7 +241,7 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
 
     sty_cfg = cfg.get("styx", {})
 
-    styx_enable_cb = QCheckBox("Enable Styx Ownership Ticket Splicing")
+    styx_enable_cb = QCheckBox(tr("Enable Styx Ownership Ticket Splicing"))
     styx_enable_cb.setChecked(sty_cfg.get("enabled", True))
     styx_enable_cb.setStyleSheet(STYLE_CHECKBOX)
 
@@ -248,8 +249,8 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
         if checked:
             ThemedMessageBox.warning(
                 dialog,
-                "Warning",
-                "Bypassing DRM is illegal in many countries, make sure you are aware of this!",
+                tr("Warning"),
+                tr("Bypassing DRM is illegal in many countries, make sure you are aware of this!"),
             )
             ensure_plugins_enabled()
             ensure_smart_tickets_enabled()
@@ -261,19 +262,19 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     sty_grid.setHorizontalSpacing(14)
     sty_grid.setVerticalSpacing(8)
 
-    sm_lbl = QLabel("Splice Mode:")
+    sm_lbl = QLabel(tr("Splice Mode:"))
     sm_lbl.setStyleSheet(STYLE_LABEL)
     styx_mode_combo = ModernComboBox()
     styx_mode_combo.setFixedWidth(200)
-    styx_mode_combo.addItem("Insert (Recommended)", "insert")
-    styx_mode_combo.addItem("Overwrite", "overwrite")
+    styx_mode_combo.addItem(tr("Insert (Recommended)"), 'insert')
+    styx_mode_combo.addItem(tr("Overwrite"), 'overwrite')
     idx_sm = styx_mode_combo.findData(sty_cfg.get("splice_mode", "insert"))
     if idx_sm >= 0:
         styx_mode_combo.setCurrentIndex(idx_sm)
     sty_grid.addWidget(sm_lbl, 0, 0)
     sty_grid.addWidget(styx_mode_combo, 0, 1)
 
-    fb_lbl = QLabel("Fallback AppID:")
+    fb_lbl = QLabel(tr("Fallback AppID:"))
     fb_lbl.setStyleSheet(STYLE_LABEL)
     styx_fb_spin = QSpinBox()
     styx_fb_spin.setStyleSheet("""
@@ -299,12 +300,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     # -------------------------------------------------------------------------
     # Card 3: Lobster Config Recovery
     # -------------------------------------------------------------------------
-    lob_card, lob_layout = dialog._create_card_frame("Lobster Config Recovery")
+    lob_card, lob_layout = dialog._create_card_frame(tr('Lobster Config Recovery'))
     lob_layout.setSpacing(8)
 
     lob_desc = QLabel(
-        "Lobster auto-recovers missing AdditionalDepots and DecryptionKeys in config.yaml "
-        "if Headcrab or native updates strip them."
+        tr("Lobster auto-recovers missing AdditionalDepots and DecryptionKeys in config.yaml "
+        "if Headcrab or native updates strip them.")
     )
     lob_desc.setStyleSheet(STYLE_DESC)
     lob_desc.setWordWrap(True)
@@ -312,12 +313,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
 
     lob_cfg = cfg.get("lobster", {})
 
-    lob_enable_cb = QCheckBox("Enable Lobster Config Recovery")
+    lob_enable_cb = QCheckBox(tr("Enable Lobster Config Recovery"))
     lob_enable_cb.setChecked(lob_cfg.get("enabled", True))
     lob_enable_cb.setStyleSheet(STYLE_CHECKBOX)
     lob_layout.addWidget(lob_enable_cb)
 
-    lob_notify_cb = QCheckBox("Show Desktop Notifications on Config Recovery")
+    lob_notify_cb = QCheckBox(tr("Show Desktop Notifications on Config Recovery"))
     lob_notify_cb.setChecked(lob_cfg.get("notify", True))
     lob_notify_cb.setStyleSheet(STYLE_CHECKBOX)
     lob_layout.addWidget(lob_notify_cb)
@@ -327,12 +328,12 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     # -------------------------------------------------------------------------
     # Card 4: Proxy & Cloudflare Worker Configuration
     # -------------------------------------------------------------------------
-    proxy_card, proxy_layout = dialog._create_card_frame("Cloudflare Worker & Abuse Protection")
+    proxy_card, proxy_layout = dialog._create_card_frame(tr('Cloudflare Worker & Abuse Protection'))
     proxy_layout.setSpacing(8)
 
     proxy_desc = QLabel(
-        "Configure custom Cloudflare Worker endpoints for Hubcap fallback and ISP bypass. "
-        "Includes token-bucket abuse protection (X-Assella-Token)."
+        tr("Configure custom Cloudflare Worker endpoints for Hubcap fallback and ISP bypass. "
+        "Includes token-bucket abuse protection (X-Assella-Token).")
     )
     proxy_desc.setStyleSheet(STYLE_DESC)
     proxy_desc.setWordWrap(True)
@@ -343,33 +344,33 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     p_grid.setHorizontalSpacing(14)
     p_grid.setVerticalSpacing(8)
 
-    wurl_lbl = QLabel("Worker /hubcap URL:")
+    wurl_lbl = QLabel(tr("Worker /hubcap URL:"))
     wurl_lbl.setStyleSheet(STYLE_LABEL)
     proxy_wurl_input = QLineEdit()
     proxy_wurl_input.setStyleSheet(STYLE_INPUT)
-    proxy_wurl_input.setPlaceholderText("https://...workers.dev/hubcap")
+    proxy_wurl_input.setPlaceholderText(tr('https://...workers.dev/hubcap'))
     proxy_wurl_input.setText(prx_cfg.get("worker_url", ""))
     proxy_wurl_input.setMaximumWidth(320)
     p_grid.addWidget(wurl_lbl, 0, 0)
     p_grid.addWidget(proxy_wurl_input, 0, 1)
 
-    wtok_lbl = QLabel("ASSella Token:")
+    wtok_lbl = QLabel(tr("ASSella Token:"))
     wtok_lbl.setStyleSheet(STYLE_LABEL)
     proxy_token_input = QLineEdit()
     proxy_token_input.setStyleSheet(STYLE_INPUT)
-    proxy_token_input.setPlaceholderText("Optional custom token override")
+    proxy_token_input.setPlaceholderText(tr("Optional custom token override"))
     proxy_token_input.setText(prx_cfg.get("worker_token", ""))
     proxy_token_input.setMaximumWidth(320)
     p_grid.addWidget(wtok_lbl, 1, 0)
     p_grid.addWidget(proxy_token_input, 1, 1)
 
-    pmode_lbl = QLabel("Proxy Mode:")
+    pmode_lbl = QLabel(tr("Proxy Mode:"))
     pmode_lbl.setStyleSheet(STYLE_LABEL)
     proxy_mode_combo = ModernComboBox()
     proxy_mode_combo.setFixedWidth(200)
-    proxy_mode_combo.addItem("Fallback (Direct first)", "fallback")
-    proxy_mode_combo.addItem("Always (Worker first)", "always")
-    proxy_mode_combo.addItem("Never (Direct only)", "never")
+    proxy_mode_combo.addItem(tr("Fallback (Direct first)"), 'fallback')
+    proxy_mode_combo.addItem(tr("Always (Worker first)"), 'always')
+    proxy_mode_combo.addItem(tr("Never (Direct only)"), 'never')
     idx_pm = proxy_mode_combo.findData(prx_cfg.get("mode", "fallback"))
     if idx_pm >= 0:
         proxy_mode_combo.setCurrentIndex(idx_pm)
@@ -387,7 +388,7 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     actions_row.setContentsMargins(0, 8, 0, 0)
     actions_row.setSpacing(10)
 
-    save_btn = QPushButton("Save Changes")
+    save_btn = QPushButton(tr("Save Changes"))
     save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     save_btn.setStyleSheet(f"""
         QPushButton {{
@@ -408,7 +409,7 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
         }}
     """)
 
-    reset_btn = QPushButton("Restore Defaults")
+    reset_btn = QPushButton(tr("Restore Defaults"))
     reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     reset_btn.setStyleSheet(STYLE_INACTIVE)
 
@@ -456,10 +457,10 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
 
         ok = KatamariConfigManager.save_config(save_cfg)
         if ok:
-            status_lbl.setText("✓ Changes saved (restart Steam to apply)")
+            status_lbl.setText(tr("✓ Changes saved (restart Steam to apply)"))
             status_lbl.setStyleSheet("color: #81C784; font-size: 8.5pt; font-weight: 600;")
         else:
-            status_lbl.setText("⚠ Failed to save katamari.conf.lua")
+            status_lbl.setText(tr("⚠ Failed to save katamari.conf.lua"))
             status_lbl.setStyleSheet("color: #EF5350; font-size: 8.5pt; font-weight: 600;")
 
     def _on_reset_clicked():
@@ -486,7 +487,7 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
         proxy_token_input.setText("")
         proxy_mode_combo.setCurrentIndex(0)
 
-        status_lbl.setText("Defaults restored (click Save to apply).")
+        status_lbl.setText(tr("Defaults restored (click Save to apply)."))
         status_lbl.setStyleSheet("color: #FFD54F; font-size: 8.5pt; font-weight: 500;")
 
     save_btn.clicked.connect(_on_save_clicked)
@@ -504,5 +505,5 @@ def create_plugins_tab(dialog, add_to_dialog: bool = False) -> QWidget:
     outer_layout.addWidget(scroll)
 
     if add_to_dialog and hasattr(dialog, "tab_widget") and dialog.tab_widget is not None:
-        dialog.tab_widget.addTab(tab, "Plugins")
+        dialog.tab_widget.addTab(tab, tr("Plugins"))
     return tab

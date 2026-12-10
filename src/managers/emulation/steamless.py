@@ -4,6 +4,7 @@ Extracted from ``managers/task_manager.py``. Composed back into TaskManager via
 ``SteamlessMixin`` so the public API is unchanged.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -37,7 +38,7 @@ class SteamlessMixin:
             try:
                 sig.emit(*args)
             except (RuntimeError, TypeError) as e:
-                logger.debug(f"Could not emit {signal_name}: {e}")
+                logger.debug(tr('Could not emit {0}: {1}').format(signal_name, e))
 
     def _create_steamless_task(self, progress_handler, *, use_aio: bool = True):
         self.steamless_task = SteamlessTask()
@@ -58,7 +59,7 @@ class SteamlessMixin:
 
     def _start_steamless_processing(self, use_aio=True):
         if hasattr(self, "settings") and not self.settings.value("auto_run_steamless_post_install", True, type=bool):
-            logger.info("Auto-run Steamless is disabled in settings. Skipping post-processing...")
+            logger.info(tr("Auto-run Steamless is disabled in settings. Skipping post-processing..."))
             self._finalize_job_logic()
             return
 
@@ -77,7 +78,7 @@ class SteamlessMixin:
         self._steamless_manual_run = False
 
         logger.info("\n" + "=" * 40)
-        logger.info("Starting Steamless DRM Removal...")
+        logger.info(tr("Starting Steamless DRM Removal..."))
 
         if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
             self.main_window.simplified_terminal.set_stage_status("steamless", "in_progress")
@@ -108,7 +109,7 @@ class SteamlessMixin:
 
         engine = "Python AIO" if use_aio else ".NET CLI"
         target_desc = exe_path or game_directory or game_name
-        logger.info(f"Starting manual Steamless ({engine}) processing for: {target_desc}")
+        logger.info(tr('Starting manual Steamless ({0}) processing for: {1}').format(engine, target_desc))
 
         self._emit_manual_signal("steamless_manual_started", engine)
 
@@ -173,11 +174,11 @@ class SteamlessMixin:
         logger.info("\n" + "=" * 40)
         summary = getattr(self, "_last_steamless_summary", None)
         if summary and summary.get("overall_status") == "clean":
-            logger.info("Steamless completed: no SteamStub DRM detected")
+            logger.info(tr("Steamless completed: no SteamStub DRM detected"))
         elif success:
-            logger.info("Steamless processing completed successfully")
+            logger.info(tr("Steamless processing completed successfully"))
         else:
-            logger.info("Steamless processing completed with errors or warnings")
+            logger.info(tr("Steamless processing completed with errors or warnings"))
 
         if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
             self.main_window.simplified_terminal.set_stage_status("steamless", "completed" if success else "error")
@@ -332,7 +333,7 @@ class SteamlessMixin:
     def _handle_steamless_task_error(self, error_info):
         _, error_value, _ = error_info
         error_str = str(error_value)
-        logger.error(f"Steamless processing failed: {error_str}")
+        logger.error(tr('Steamless processing failed: {0}').format(error_str))
 
         is_linux_no_drm = "no suitable game executables found" in error_str.lower()
         is_no_steam_drm = "no steam drm detected" in error_str.lower()

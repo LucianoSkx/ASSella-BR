@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -62,7 +63,7 @@ def _build_platform_config(
     user_config_lines = []
     if sys.platform == "linux" and downloading_windows_depots:
         if log_proton and logger:
-            logger.info("Windows depots on Linux - adding Proton configuration")
+            logger.info(tr("Windows depots on Linux - adding Proton configuration"))
         user_config_lines.append('\t\t"platform_override_dest"\t\t"linux"')
         user_config_lines.append('\t\t"platform_override_source"\t\t"windows"')
 
@@ -239,7 +240,7 @@ def write_acf_file(
                     existing_fields[k] = v
         except Exception as e:
             if logger:
-                logger.error(f"Failed to read existing ACF file: {e}")
+                logger.error(tr('Failed to read existing ACF file: {0}').format(e))
 
     acf_content = build_acf_content(
         game_data,
@@ -270,7 +271,7 @@ def write_acf_file(
             try:
                 os.unlink(tmp_path)
             except OSError as cleanup_err:
-                logger.debug(f"Could not remove temporary ACF {tmp_path}: {cleanup_err}")
+                logger.debug(tr('Could not remove temporary ACF {0}: {1}').format(tmp_path, cleanup_err))
             raise
 
     return acf_path
@@ -314,7 +315,7 @@ def tolerant_read_zip_member(archive, member, zip_path: Optional[str] = None) ->
                 info = archive.getinfo(member) if isinstance(member, str) else member
                 mem_name = getattr(info, "filename", str(member))
                 logger.warning(
-                    f"[steam_manifest] Bypassed CRC-32 mismatch for member '{mem_name}' in zip archive"
+                    tr("[steam_manifest] Bypassed CRC-32 mismatch for member '{0}' in zip archive").format(mem_name)
                 )
                 return _tolerant_decompress_member(source, info)
         raise
@@ -353,7 +354,7 @@ def safe_extract_zip(zip_path: str, dest_dir: str) -> int:
             except zipfile.BadZipFile as bzf:
                 if "Bad CRC-32" in str(bzf):
                     logger.warning(
-                        f"[steam_manifest] Bypassed CRC-32 mismatch during safe_extract_zip for '{name}' in {zip_path}"
+                        tr("[steam_manifest] Bypassed CRC-32 mismatch during safe_extract_zip for '{0}' in {1}").format(name, zip_path)
                     )
                     raw = _tolerant_decompress_member(zip_path, member)
                     target.parent.mkdir(parents=True, exist_ok=True)

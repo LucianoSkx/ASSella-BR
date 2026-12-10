@@ -30,6 +30,7 @@ image, never queried in bulk, and keeping it out of the SQLite database means
 a corrupt sidecar cannot affect the appinfo cache.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import time
@@ -63,7 +64,7 @@ def _load(cache_dir: Path) -> Dict[str, dict]:
     except Exception:
         # A corrupt sidecar is not worth failing over; we just re-check
         # everything once and it rewrites itself.
-        logger.debug("Box-art revalidation metadata unreadable; starting fresh")
+        logger.debug(tr("Box-art revalidation metadata unreadable; starting fresh"))
         return {}
 
 
@@ -75,7 +76,7 @@ def _save(cache_dir: Path, data: Dict[str, dict]) -> None:
         tmp.write_text(json.dumps(data), encoding="utf-8")
         tmp.replace(path)
     except Exception as e:
-        logger.debug(f"Could not persist box-art metadata: {e}")
+        logger.debug(tr('Could not persist box-art metadata: {0}').format(e))
 
 
 def due_for_check(app_id: str, cache_dir: Path) -> Optional[str]:

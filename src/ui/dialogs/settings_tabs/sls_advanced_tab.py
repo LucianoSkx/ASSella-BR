@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from utils.yaml.sls_settings import ADVANCED_SETTINGS, SlsSetting, read_descriptions, read_sls_settings, write_sls_setting
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class SlsConfigBinder:
             try:
                 setter(values.get(key))
             except Exception as e:
-                logger.debug(f"[SlsAdvanced] Could not show {key}: {e}")
+                logger.debug(tr('[SlsAdvanced] Could not show {0}: {1}').format(key, e))
 
     def write(self, key: str, value: Any) -> bool:
         setting = self._settings[key]
@@ -73,14 +74,14 @@ class SlsConfigBinder:
         lbl = self._status.get(key)
         if lbl is not None:
             if ok and msg == "saved":
-                lbl.setText("Saved")
+                lbl.setText(tr("Saved"))
                 lbl.setStyleSheet("color: #81C784; font-size: 8pt; background: transparent;")
                 QTimer.singleShot(1500, lambda: lbl.setText("") if lbl.text() == "Saved" else None)
             elif not ok:
                 lbl.setText(msg)
                 lbl.setStyleSheet("color: #E57373; font-size: 8pt; background: transparent;")
         if not ok:
-            logger.warning(f"[SlsAdvanced] {key}: {msg}")
+            logger.warning(tr('[SlsAdvanced] {0}: {1}').format(key, msg))
             self.reload()  # put the control back to what the file says
         return ok
 
@@ -177,7 +178,7 @@ def make_control(binder: SlsConfigBinder, setting: SlsSetting, accent: str, stat
         edit.setAlignment(Qt.AlignmentFlag.AlignRight)
     else:
         edit.setFixedWidth(220)
-        edit.setPlaceholderText("(blank)")
+        edit.setPlaceholderText(tr("(blank)"))
     last = {"text": ""}
 
     def _show(v):
@@ -225,15 +226,15 @@ def create_sls_advanced_tab(dialog) -> QWidget:
     dialog.sls_advanced_binder = binder
 
     intro = QLabel(
-        "SLSsteam's own settings, read from and saved straight to config.yaml. "
-        "Changes are written as soon as you make them."
+        tr("SLSsteam's own settings, read from and saved straight to config.yaml. "
+        "Changes are written as soon as you make them.")
     )
     intro.setWordWrap(True)
     intro.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; background: transparent;")
     lay.addWidget(intro)
 
     if not binder.path.exists():
-        missing = QLabel(f"SLSsteam's config.yaml was not found ({binder.path}). Install SLSsteam first.")
+        missing = QLabel(tr("SLSsteam's config.yaml was not found ({0}). Install SLSsteam first.").format(binder.path,))
         missing.setWordWrap(True)
         missing.setStyleSheet("color: #FFB74D; font-size: 9pt; background: transparent;")
         lay.addWidget(missing)

@@ -15,6 +15,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
 
 from ui.dialogs.library.widgets import GameItemWidget
+from utils.i18n import tr
 
 try:
     from utils.helpers import get_base_path
@@ -34,8 +35,8 @@ class LibraryScannerMixin:
 
         self._scanning = True
         self.scan_button.setEnabled(False)
-        self.scan_button.setText("Scanning...")
-        self.info_label.setText("Scanning Steam libraries...")
+        self.scan_button.setText(tr('Scanning...'))
+        self.info_label.setText(tr("Scanning Steam libraries..."))
         self._refreshing = True
         self.games_list.clear()
 
@@ -43,9 +44,9 @@ class LibraryScannerMixin:
 
     def _on_scan_complete(self, count: int) -> None:
         self.scan_button.setEnabled(True)
-        self.scan_button.setText("Scan Libraries")
+        self.scan_button.setText(tr("Scan Libraries"))
         self._scanning = False
-        self.info_label.setText(f"Found {count} installed Steam game(s).")
+        self.info_label.setText(tr('Found {0} installed Steam game(s).').format(count,))
         if hasattr(self, "_trigger_steam_scan"):
             self._trigger_steam_scan()
         self._refresh_game_list()
@@ -98,11 +99,11 @@ class LibraryScannerMixin:
         try:
             from managers.import_manager import ImportManager
         except ImportError:
-            ThemedMessageBox.critical(self, "Error", "Import manager module not found.")
+            ThemedMessageBox.critical(self, tr("Error"), tr("Import manager module not found."))
             return
 
         self.scan_imports_button.setEnabled(False)
-        self.scan_imports_button.setText("Scanning...")
+        self.scan_imports_button.setText(tr('Scanning...'))
 
         def _scan_in_background():
             try:
@@ -114,7 +115,7 @@ class LibraryScannerMixin:
                     Q_ARG(list, results),
                 )
             except Exception as e:
-                logger.error(f"[ScanImports] Scan failed: {e}", exc_info=True)
+                logger.error(tr('[ScanImports] Scan failed: {0}').format(e), exc_info=True)
                 QMetaObject.invokeMethod(
                     self, "_on_scan_imports_complete",
                     Qt.ConnectionType.QueuedConnection,
@@ -127,14 +128,12 @@ class LibraryScannerMixin:
     def _on_scan_imports_complete(self, results: list) -> None:
         """Handle scan results on the main thread."""
         self.scan_imports_button.setEnabled(True)
-        self.scan_imports_button.setText("Scan for LUA")
+        self.scan_imports_button.setText(tr("Scan for LUA"))
 
         if not results:
             ThemedMessageBox.information(
-                self, "Scan Complete",
-                "No new .lua files found in the cached_luas folder.\n\n"
-                "To import a game, place its .lua file in:\n"
-                f"{get_base_path() / 'cached_luas'}"
+                self, tr("Scan Complete"),
+                tr('No new .lua files found in the cached_luas folder.\n\nTo import a game, place its .lua file in:\n{0}').format(get_base_path() / 'cached_luas',)
             )
             return
 
@@ -144,7 +143,7 @@ class LibraryScannerMixin:
     def _show_import_results_dialog(self, results: list) -> None:
         """Show a dialog listing discovered unregistered luas with import options."""
         dialog = QDialog(self)
-        dialog.setWindowTitle(f"Import Scanner — {len(results)} game(s) found")
+        dialog.setWindowTitle(tr('Import Scanner — {0} game(s) found').format(len(results),))
         dialog.setMinimumWidth(550)
         dialog.setMinimumHeight(350)
         dialog.setStyleSheet(
@@ -195,8 +194,7 @@ class LibraryScannerMixin:
         layout.setSpacing(12)
 
         header = QLabel(
-            f"Found {len(results)} game(s) with .lua files not yet registered in your library.\n"
-            "Select a game to import, or Import All."
+            tr('Found {0} game(s) with .lua files not yet registered in your library.\nSelect a game to import, or Import All.').format(len(results),)
         )
         header.setWordWrap(True)
         header.setStyleSheet("font-size: 13px; color: rgba(255,255,255,0.75);")
@@ -219,7 +217,7 @@ class LibraryScannerMixin:
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(10)
 
-        import_selected_btn = QPushButton("Import Selected")
+        import_selected_btn = QPushButton(tr("Import Selected"))
         import_selected_btn.setStyleSheet(
             f"""
             QPushButton {{
@@ -234,8 +232,8 @@ class LibraryScannerMixin:
             """
         )
 
-        import_all_btn = QPushButton("Import All")
-        close_btn = QPushButton("Close")
+        import_all_btn = QPushButton(tr("Import All"))
+        close_btn = QPushButton(tr("Close"))
 
         btn_layout.addStretch()
         btn_layout.addWidget(import_selected_btn)
@@ -248,7 +246,7 @@ class LibraryScannerMixin:
         def _import_selected():
             current = result_list.currentItem()
             if not current:
-                ThemedMessageBox.warning(dialog, "No Selection", "Please select a game to import.")
+                ThemedMessageBox.warning(dialog, tr("No Selection"), tr("Please select a game to import."))
                 return
             data = current.data(Qt.ItemDataRole.UserRole)
             dialog.close()
@@ -271,7 +269,7 @@ class LibraryScannerMixin:
             return
 
         progress = ThemedProgressDialog(
-            f"Importing {len(items)} game(s)...", "Cancel", 0, len(items), self
+            tr('Importing {0} game(s)...').format(len(items),), tr("Cancel"), 0, len(items), self
         )
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
@@ -291,7 +289,7 @@ class LibraryScannerMixin:
                     lua_path = Path(item["lua_path"])
                     game_name = item.get("game_name", f"App {appid}")
 
-                    logger.info(f"[ScanImports] Processing import for {game_name} ({appid})")
+                    logger.info(tr('[ScanImports] Processing import for {0} ({1})').format(game_name, appid))
 
                     # Step 1: Import lua (parse, inject DB, check counterpart)
                     import_result = mgr.import_lua(lua_path)
@@ -307,7 +305,7 @@ class LibraryScannerMixin:
                     if import_result.get("needs_api"):
                         api_type = import_result["api_type"]
                         logger.info(
-                            f"[ScanImports] Resolving counterpart for {appid} via {api_type} API"
+                            tr('[ScanImports] Resolving counterpart for {0} via {1} API').format(appid, api_type)
                         )
                         sel_b = self.settings.value(f"selected_branch/{appid}", "public", type=str)
                         zip_path, error = mgr.resolve_missing_counterpart(appid, api_type, branch=sel_b)
@@ -334,7 +332,7 @@ class LibraryScannerMixin:
                     Q_ARG(list, results),
                 )
             except Exception as e:
-                logger.error(f"[ScanImports] Import failed: {e}", exc_info=True)
+                logger.error(tr('[ScanImports] Import failed: {0}').format(e), exc_info=True)
                 QMetaObject.invokeMethod(
                     self, "_on_import_complete",
                     Qt.ConnectionType.QueuedConnection,
@@ -357,12 +355,12 @@ class LibraryScannerMixin:
             appid = r.get("appid", "?")
             name = r.get("game_name", f"App {appid}")
             if r["status"] == "ready":
-                summary_parts.append(f"✅ {name} (AppID {appid}) — Ready")
+                summary_parts.append(tr('✅ {0} (AppID {1}) — Ready').format(name, appid))
             elif r["status"] == "error":
-                summary_parts.append(f"❌ {name} (AppID {appid}) — {r.get('error', 'Failed')}")
+                summary_parts.append(tr('❌ {0} (AppID {1}) — {2}').format(name, appid, r.get('error', tr('Failed'))))
             elif r["status"] == "api_error":
                 summary_parts.append(
-                    f"⚠️ {name} (AppID {appid}) — API fetch failed: {r.get('error', 'Unknown')}"
+                    tr('⚠️ {0} (AppID {1}) — API fetch failed: {2}').format(name, appid, r.get('error', tr('Unknown')))
                 )
 
         summary_text = "\n".join(summary_parts)
@@ -372,9 +370,7 @@ class LibraryScannerMixin:
 
         ThemedMessageBox.information(
             self, msg_title,
-            f"Import results ({ready_count} ready, {error_count} failed):\n\n{summary_text}\n\n"
-            "Games marked as 'Ready' are now registered and can be downloaded\n"
-            "from the main AppID entry or will appear in update checks."
+            tr("Import results ({0} ready, {1} failed):\n\n{2}\n\nGames marked as 'Ready' are now registered and can be downloaded\nfrom the main AppID entry or will appear in update checks.").format(ready_count, error_count, summary_text)
         )
 
         # Refresh the game list to show any newly available games

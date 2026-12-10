@@ -5,6 +5,7 @@ Compares Hubcap's manifest modification timestamp against Steam's live build rel
 All calculations take place strictly in UTC and avoid any fake/simulated fallback or local system clock dependencies.
 """
 
+from utils.i18n import tr
 import logging
 from datetime import datetime, timezone
 from typing import Optional, Tuple, Union, Dict, Any
@@ -45,7 +46,7 @@ def parse_utc_timestamp(val: Union[str, int, float, None]) -> Optional[datetime]
         return dt
 
     except Exception as e:
-        logger.warning(f"[ManifestVerifier] Failed to parse UTC timestamp '{val}': {e}")
+        logger.warning(tr("[ManifestVerifier] Failed to parse UTC timestamp '{0}': {1}").format(val, e))
         return None
 
 
@@ -76,7 +77,7 @@ def verify_hubcap_freshness(
         steam_timeupdated = settings.value(f"latest_steam_timeupdated/{app_id}", None)
 
     if not steam_timeupdated:
-        logger.debug(f"[ManifestVerifier] AppID {app_id}: Steam timeupdated is missing. Cannot perform timestamp check.")
+        logger.debug(tr('[ManifestVerifier] AppID {0}: Steam timeupdated is missing. Cannot perform timestamp check.').format(app_id))
         return (
             "cannot_determine",
             "Steam release timestamp unavailable.",
@@ -85,7 +86,7 @@ def verify_hubcap_freshness(
 
     steam_dt = parse_utc_timestamp(steam_timeupdated)
     if not steam_dt:
-        logger.warning(f"[ManifestVerifier] AppID {app_id}: Could not parse Steam timeupdated '{steam_timeupdated}'.")
+        logger.warning(tr("[ManifestVerifier] AppID {0}: Could not parse Steam timeupdated '{1}'.").format(app_id, steam_timeupdated))
         return (
             "cannot_determine",
             "Invalid Steam timestamp.",
@@ -94,7 +95,7 @@ def verify_hubcap_freshness(
 
     # Resolve Hubcap file_modified
     if not hubcap_status_data or not isinstance(hubcap_status_data, dict):
-        logger.debug(f"[ManifestVerifier] AppID {app_id}: Hubcap status data is missing.")
+        logger.debug(tr('[ManifestVerifier] AppID {0}: Hubcap status data is missing.').format(app_id))
         return (
             "cannot_determine",
             "Hubcap status data unavailable.",
@@ -103,7 +104,7 @@ def verify_hubcap_freshness(
 
     file_modified_raw = hubcap_status_data.get("file_modified")
     if not file_modified_raw:
-        logger.debug(f"[ManifestVerifier] AppID {app_id}: Hubcap file_modified is missing in status response.")
+        logger.debug(tr('[ManifestVerifier] AppID {0}: Hubcap file_modified is missing in status response.').format(app_id))
         return (
             "cannot_determine",
             "Hubcap file modification timestamp missing.",
@@ -112,7 +113,7 @@ def verify_hubcap_freshness(
 
     hubcap_dt = parse_utc_timestamp(file_modified_raw)
     if not hubcap_dt:
-        logger.warning(f"[ManifestVerifier] AppID {app_id}: Could not parse Hubcap file_modified '{file_modified_raw}'.")
+        logger.warning(tr("[ManifestVerifier] AppID {0}: Could not parse Hubcap file_modified '{1}'.").format(app_id, file_modified_raw))
         return (
             "cannot_determine",
             "Invalid Hubcap timestamp.",
@@ -133,11 +134,11 @@ def verify_hubcap_freshness(
 
     if diff_seconds > BUFFER_SECONDS:
         reason = f"Hubcap manifest ({hubcap_dt.strftime('%Y-%m-%d %H:%M UTC')}) is older than Steam release ({steam_dt.strftime('%Y-%m-%d %H:%M UTC')})."
-        logger.info(f"[ManifestVerifier] AppID {app_id}: STALE — {reason}")
+        logger.info(tr('[ManifestVerifier] AppID {0}: STALE — {1}').format(app_id, reason))
         return ("stale", reason, debug_info)
     else:
         reason = f"Hubcap manifest ({hubcap_dt.strftime('%Y-%m-%d %H:%M UTC')}) is up-to-date with Steam release ({steam_dt.strftime('%Y-%m-%d %H:%M UTC')})."
-        logger.info(f"[ManifestVerifier] AppID {app_id}: FRESH — {reason}")
+        logger.info(tr('[ManifestVerifier] AppID {0}: FRESH — {1}').format(app_id, reason))
         return ("fresh", reason, debug_info)
 
 
@@ -177,7 +178,7 @@ def verify_extracted_zip_manifest(app_id: str, parsed_zip_data: dict, is_update:
                     if len(parts) >= 2:
                         old_manifest_ids.add(parts[1].strip())
         except Exception as e:
-            logger.error(f"[ManifestVerifier] Error reading old depot file for comparison: {e}")
+            logger.error(tr('[ManifestVerifier] Error reading old depot file for comparison: {0}').format(e))
 
     # Extract new manifest IDs from parsed zip data
     new_manifests = parsed_zip_data.get("manifests", {})
@@ -186,15 +187,15 @@ def verify_extracted_zip_manifest(app_id: str, parsed_zip_data: dict, is_update:
     # Check 1: If we have a known latest Steam manifest ID, it MUST be present in the new zip
     if latest_steam_id and latest_steam_id not in new_manifest_ids:
         reason = f"The downloaded manifest does not contain the latest Steam manifest ID ({latest_steam_id})."
-        logger.warning(f"[ManifestVerifier] AppID {appid_str}: Stage 2 STALE — {reason}")
+        logger.warning(tr('[ManifestVerifier] AppID {0}: Stage 2 STALE — {1}').format(appid_str, reason))
         return (False, reason)
 
     # Check 2: If all new manifest IDs are identical to the old ones (and there are old ones)
     # ONLY warn if an update was expected (is_update is True). When verifying/repairing, identical manifests are expected!
     if is_update and old_manifest_ids and new_manifest_ids.issubset(old_manifest_ids):
         reason = "The downloaded manifest is identical to the currently installed version."
-        logger.warning(f"[ManifestVerifier] AppID {appid_str}: Stage 2 STALE — {reason}")
+        logger.warning(tr('[ManifestVerifier] AppID {0}: Stage 2 STALE — {1}').format(appid_str, reason))
         return (False, reason)
 
-    logger.info(f"[ManifestVerifier] AppID {appid_str}: Stage 2 FRESH — Extracted zip manifest matches expected Steam build.")
+    logger.info(tr('[ManifestVerifier] AppID {0}: Stage 2 FRESH — Extracted zip manifest matches expected Steam build.').format(appid_str))
     return (True, "")

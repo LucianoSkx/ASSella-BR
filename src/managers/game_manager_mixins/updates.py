@@ -1,5 +1,6 @@
 """Game update checking, AT0-M stage coordination, and Hubcap status mixin."""
 
+from utils.i18n import tr
 import logging
 import threading
 
@@ -61,26 +62,26 @@ class GameManagerUpdatesMixin:
                     timer.stop()
                     timer.deleteLater()
                 except Exception as e:
-                    logger.debug(f"Error cleaning up single-check timeout timer: {e}")
+                    logger.debug(tr('Error cleaning up single-check timeout timer: {0}').format(e))
 
         def _on_timeout() -> None:
-            logger.warning("Single-game check runner timed out; stopping and unregistering")
+            logger.warning(tr('Single-game check runner timed out; stopping and unregistering'))
             try:
                 runner.stop(wait_ms=0, terminate_on_timeout=False)
             except Exception as e:
-                logger.debug(f"Error stopping timed-out single-check runner: {e}")
+                logger.debug(tr('Error stopping timed-out single-check runner: {0}').format(e))
             _unregister()
 
         try:
             runner.cleanup_complete.connect(_unregister)
         except Exception as e:
-            logger.debug(f"Could not connect cleanup_complete on single-check runner: {e}")
+            logger.debug(tr('Could not connect cleanup_complete on single-check runner: {0}').format(e))
 
         if worker is not None:
             try:
                 worker.finished.connect(_unregister)
             except Exception as e:
-                logger.debug(f"Could not connect worker.finished on single-check runner: {e}")
+                logger.debug(tr('Could not connect worker.finished on single-check runner: {0}').format(e))
 
         if timeout_ms > 0:
             timer = QTimer(self)
@@ -104,7 +105,7 @@ class GameManagerUpdatesMixin:
             try:
                 runner.stop(wait_ms=0, terminate_on_timeout=False)
             except Exception as e:
-                logger.debug(f"Error stopping single-check runner: {e}")
+                logger.debug(tr('Error stopping single-check runner: {0}').format(e))
 
     def reset_up_to_date_for_recheck(self) -> None:
         """
@@ -123,7 +124,7 @@ class GameManagerUpdatesMixin:
                 reset_count += 1
         if reset_count:
             logger.info(
-                f"Periodic recheck: reset {reset_count} 'up_to_date' game(s) to 'checking'"
+                tr("Periodic recheck: reset {0} 'up_to_date' game(s) to 'checking'").format(reset_count)
             )
 
     def check_game_updates_async(self, is_periodic: bool = False, force_refresh: bool = False):
@@ -139,7 +140,7 @@ class GameManagerUpdatesMixin:
             self.manifest_check_task is not None
             or self.manifest_check_runner is not None
         ):
-            logger.info("Cancelling previous manifest check task")
+            logger.info(tr("Cancelling previous manifest check task"))
             self.cancel_update_checks()
 
         active_appids = set()
@@ -166,7 +167,7 @@ class GameManagerUpdatesMixin:
 
             if str(appid) in active_appids:
                 logger.debug(
-                    f"Skipping update check for actively downloading/queued appid={appid}"
+                    tr('Skipping update check for actively downloading/queued appid={0}').format(appid)
                 )
                 continue
 
@@ -177,7 +178,7 @@ class GameManagerUpdatesMixin:
                 g.get("accela_marker_path") or g.get("source") == "ACCELA"
             ):
                 logger.debug(
-                    f"Skipping update check for AT0-M/Plugin game: {g.get('game_name')} ({appid})"
+                    tr('Skipping update check for AT0-M/Plugin game: {0} ({1})').format(g.get('game_name'), appid)
                 )
                 continue
 
@@ -194,22 +195,21 @@ class GameManagerUpdatesMixin:
                 if not get_update_cache().needs_recheck(appid):
                     continue
                 logger.info(
-                    f"Re-validating cached 'update_available' for {g.get('game_name')} ({appid})"
+                    tr("Re-validating cached 'update_available' for {0} ({1})").format(g.get('game_name'), appid)
                 )
             games_to_check.append(g)
 
         self._games_to_check = games_to_check
 
         if not self._games_to_check:
-            logger.info("No games need an update check at this time")
+            logger.info(tr("No games need an update check at this time"))
             self.all_updates_checked.emit()
             self._update_checks_finished_emitted = False
             self._start_at0m_update_check(force_refresh=force_refresh)
             return
 
         logger.info(
-            f"Starting async update check for {len(self._games_to_check)} game(s) "
-            f"(skipped {len(self.games) - len(self._games_to_check)} with known status)"
+            tr('Starting async update check for {0} game(s) (skipped {1} with known status)').format(len(self._games_to_check), len(self.games) - len(self._games_to_check))
         )
 
         self.update_check_started.emit()
@@ -246,11 +246,11 @@ class GameManagerUpdatesMixin:
         """Launch the AT0-M / DLC update checker (it runs in its own thread)."""
         settings = get_settings()
         if not settings.value("enable_at0m", settings.value("enable_vapor", False, type=bool), type=bool):
-            logger.debug("AT0-M mode is disabled in settings, skipping AT0-M update check.")
+            logger.debug(tr("AT0-M mode is disabled in settings, skipping AT0-M update check."))
             self._on_at0m_stage_finished()
             return
         if settings.value("at0m_disable_updates", settings.value("vapor_disable_updates", False, type=bool), type=bool):
-            logger.debug("AT0-M updates are disabled in settings, skipping AT0-M update check.")
+            logger.debug(tr("AT0-M updates are disabled in settings, skipping AT0-M update check."))
             self._on_at0m_stage_finished()
             return
 
@@ -261,12 +261,12 @@ class GameManagerUpdatesMixin:
             try:
                 at0m_checker.game_checked.disconnect(self._on_at0m_game_checked)
             except TypeError:
-                logger.debug("AT0-M update signal was not connected")
+                logger.debug(tr("AT0-M update signal was not connected"))
             at0m_checker.game_checked.connect(self._on_at0m_game_checked)
             try:
                 at0m_checker.all_checked.disconnect(self._on_at0m_stage_finished)
             except TypeError:
-                logger.debug("AT0-M completion signal was not connected")
+                logger.debug(tr("AT0-M completion signal was not connected"))
             at0m_checker.all_checked.connect(self._on_at0m_stage_finished)
             try:
                 at0m_checker.check_all_games_async(
@@ -277,7 +277,7 @@ class GameManagerUpdatesMixin:
             if not at0m_checker.is_checking:
                 self._on_at0m_stage_finished()
         except Exception as e:
-            logger.debug(f"Error launching At0mUpdateChecker: {e}")
+            logger.debug(tr('Error launching At0mUpdateChecker: {0}').format(e))
             self._on_at0m_stage_finished()
 
     def _on_at0m_game_checked(self, appid: str, status: str, details: dict):
@@ -289,14 +289,14 @@ class GameManagerUpdatesMixin:
 
             if is_accela_managed(game):
                 logger.warning(
-                    f"Refusing to apply AT0-M update status to ACCELA game {game.get('game_name')} ({appid_str})"
+                    tr('Refusing to apply AT0-M update status to ACCELA game {0} ({1})').format(game.get('game_name'), appid_str)
                 )
                 return
             game["update_status"] = status
             if details:
                 game["at0m_update_details"] = details
             logger.info(
-                f"AT0-M check result for {game.get('game_name', appid_str)} ({appid_str}): {status}"
+                tr('AT0-M check result for {0} ({1}): {2}').format(game.get('game_name', appid_str), appid_str, status)
             )
             self.game_update_status_changed.emit(appid_str, status)
 
@@ -307,7 +307,7 @@ class GameManagerUpdatesMixin:
         """
         game = self._games_by_appid.get(appid) or self.get_game(appid)
         if not game:
-            logger.warning(f"check_single_game_update: appid {appid} not found")
+            logger.warning(tr('check_single_game_update: appid {0} not found').format(appid))
             return
 
         is_atom = game.get("source") == "at0-m" or (
@@ -319,12 +319,12 @@ class GameManagerUpdatesMixin:
             if not hasattr(self, "_single_at0m_checks"):
                 self._single_at0m_checks = set()
             if appid in self._single_at0m_checks:
-                logger.debug(f"check_single_game_update: check already in flight for AT0-M appid {appid}")
+                logger.debug(tr('check_single_game_update: check already in flight for AT0-M appid {0}').format(appid))
                 return
             self._single_at0m_checks.add(appid)
 
             logger.info(
-                f"check_single_game_update: appid {appid} is AT0-M/Plugin game, running At0mUpdateChecker."
+                tr('check_single_game_update: appid {0} is AT0-M/Plugin game, running At0mUpdateChecker.').format(appid)
             )
             game["update_status"] = UPDATE_STATUS["CHECKING"]
             self.game_update_status_changed.emit(appid, UPDATE_STATUS["CHECKING"])
@@ -338,7 +338,7 @@ class GameManagerUpdatesMixin:
                     )
                     self._on_at0m_game_checked(appid, status, details)
                 except Exception as _e:
-                    logger.debug(f"Error in single AT0-M check for {appid}: {_e}")
+                    logger.debug(tr('Error in single AT0-M check for {0}: {1}').format(appid, _e))
                     self._on_at0m_game_checked(appid, "up_to_date", {})
                 finally:
                     if hasattr(self, "_single_at0m_checks"):
@@ -354,7 +354,7 @@ class GameManagerUpdatesMixin:
         settings = get_settings()
         if settings.value(f"pin_build/{appid}", False, type=bool):
             logger.info(
-                f"check_single_game_update: appid {appid} is pinned. Bypassing check."
+                tr('check_single_game_update: appid {0} is pinned. Bypassing check.').format(appid)
             )
             game["update_status"] = UPDATE_STATUS["UP_TO_DATE"]
             self.game_update_status_changed.emit(appid, UPDATE_STATUS["UP_TO_DATE"])
@@ -364,7 +364,7 @@ class GameManagerUpdatesMixin:
             self.manifest_check_task is not None
             and self.manifest_check_runner is not None
         ):
-            logger.info(f"Batch check running — adding {appid} to existing batch")
+            logger.info(tr('Batch check running — adding {0} to existing batch').format(appid))
             game["update_status"] = UPDATE_STATUS["CHECKING"]
             game["hubcap_needs_update"] = False
             game["hubcap_update_in_progress"] = False
@@ -407,8 +407,8 @@ class GameManagerUpdatesMixin:
             try:
                 worker.finished.connect(unregister)
             except Exception as e:
-                logger.debug(f"Could not connect worker.finished for {appid}: {e}")
-        logger.info(f"Single update check started for appid {appid}")
+                logger.debug(tr('Could not connect worker.finished for {0}: {1}').format(appid, e))
+        logger.info(tr('Single update check started for appid {0}').format(appid))
 
     def _check_hubcap_status_async(self, appid: str) -> None:
         """Fetch Hubcap status asynchronously and update game dict/UI."""
@@ -420,7 +420,7 @@ class GameManagerUpdatesMixin:
             try:
                 return morrenus_api.get_manifest_status(appid)
             except Exception as e:
-                logger.error(f"Error fetching Hubcap status for {appid}: {e}")
+                logger.error(tr('Error fetching Hubcap status for {0}: {1}').format(appid, e))
                 return {"error": str(e)}
 
         worker = runner.run(_fetch_status)
@@ -432,7 +432,7 @@ class GameManagerUpdatesMixin:
                 return
             if not result or "error" in result:
                 logger.warning(
-                    f"Failed to get Hubcap status for {appid}: {result.get('error') if result else 'empty'}"
+                    tr('Failed to get Hubcap status for {0}: {1}').format(appid, result.get('error') if result else 'empty')
                 )
                 return
 
@@ -479,8 +479,7 @@ class GameManagerUpdatesMixin:
                 and old_status == UPDATE_STATUS["UPDATE_AVAILABLE"]
             ):
                 logger.info(
-                    f"[UpdateCheck {appid}] ({game_title}): Keeping existing 'update_available' — "
-                    "ignoring cannot_determine result (likely a transient network error)"
+                    tr("[UpdateCheck {0}] ({1}): Keeping existing 'update_available' — ignoring cannot_determine result (likely a transient network error)").format(appid, game_title)
                 )
                 return
 
@@ -494,12 +493,11 @@ class GameManagerUpdatesMixin:
             if real_change:
                 if update_status == UPDATE_STATUS["CANNOT_DETERMINE"]:
                     logger.info(
-                        f"Updated status for game {appid} ({game_title}): {update_status}"
+                        tr('Updated status for game {0} ({1}): {2}').format(appid, game_title, update_status)
                     )
                 else:
                     logger.debug(
-                        f"Updated status for game {appid} ({game_title}): "
-                        f"{old_status} -> {update_status}"
+                        tr('Updated status for game {0} ({1}): {2} -> {3}').format(appid, game_title, old_status, update_status)
                     )
             self.game_update_status_changed.emit(appid, update_status)
 
@@ -559,12 +557,12 @@ class GameManagerUpdatesMixin:
         if total > 0:
             step = max(1, total // 10)
             if current == total or current % step == 0:
-                logger.debug(f"Update check progress: {current}/{total}")
+                logger.debug(tr('Update check progress: {0}/{1}').format(current, total))
         self.update_check_progress.emit(current, total)
 
     def _on_update_check_completed(self):
         """Handle update check completion."""
-        logger.info("All game updates checked")
+        logger.info(tr("All game updates checked"))
         self.manifest_check_task = None
         self.manifest_check_runner = None
         self._games_to_check = []
@@ -591,7 +589,7 @@ class GameManagerUpdatesMixin:
         """Handle update check error."""
         exc_type, exc_msg, exc_traceback = error_info
         logger.error(
-            f"Error during update check: {exc_msg}",
+            tr('Error during update check: {0}').format(exc_msg),
             exc_info=(exc_type, exc_msg, exc_traceback),
         )
         self._run_pending_at0m_check()
@@ -602,7 +600,7 @@ class GameManagerUpdatesMixin:
 
     def _on_manifest_check_runner_cleanup(self):
         """Handle TaskRunner cleanup completion - called when thread finishes."""
-        logger.debug("TaskRunner cleanup complete, clearing references")
+        logger.debug(tr("TaskRunner cleanup complete, clearing references"))
         self.manifest_check_task = None
         self.manifest_check_runner = None
         self._games_to_check = []
@@ -613,13 +611,13 @@ class GameManagerUpdatesMixin:
             try:
                 self.manifest_check_task.stop()
             except Exception as e:
-                logger.debug(f"Error stopping manifest check task: {e}")
+                logger.debug(tr('Error stopping manifest check task: {0}').format(e))
 
         if self.manifest_check_runner is not None:
             try:
                 self.manifest_check_runner.stop(wait_ms=0, terminate_on_timeout=False)
             except Exception as e:
-                logger.debug(f"Error stopping manifest check runner: {e}")
+                logger.debug(tr('Error stopping manifest check runner: {0}').format(e))
 
         self._stop_single_check_runners()
 

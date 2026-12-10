@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 from core import morrenus_api
 from utils.settings import get_settings
 from utils.font_safety import status_dot
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -113,16 +114,16 @@ class MorrenusStatsWidget(QWidget):
         info_row.setContentsMargins(0, 0, 0, 2)
         info_row.setSpacing(12)
 
-        self.username_label = QLabel("User: --")
+        self.username_label = QLabel(tr("User: --"))
         self.username_label.setStyleSheet("font-weight: bold; color: #FFFFFF; font-size: 9pt;")
         info_row.addWidget(self.username_label)
         info_row.addStretch()
 
-        self.expiration_label = QLabel("Expires: --")
+        self.expiration_label = QLabel(tr("Expires: --"))
         self.expiration_label.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;")
         info_row.addWidget(self.expiration_label)
 
-        self.total_calls_label = QLabel("Total: --")
+        self.total_calls_label = QLabel(tr("Total: --"))
         self.total_calls_label.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;")
         info_row.addWidget(self.total_calls_label)
 
@@ -130,35 +131,35 @@ class MorrenusStatsWidget(QWidget):
 
         # Progress Bars Section
         # 1. Daily API Usage (Manifests)
-        c1, self.daily_title_lbl, self.daily_val_lbl, self.daily_usage_bar = self._create_stat_bar("Daily API Usage (Manifests):")
+        c1, self.daily_title_lbl, self.daily_val_lbl, self.daily_usage_bar = self._create_stat_bar(tr("Daily API Usage (Manifests):"))
         main_layout.addLayout(c1)
 
         # 2. Single Generation Quota
-        c2, self.single_title_lbl, self.single_val_lbl, self.single_bar = self._create_stat_bar("Single Generation Quota:")
+        c2, self.single_title_lbl, self.single_val_lbl, self.single_bar = self._create_stat_bar(tr("Single Generation Quota:"))
         main_layout.addLayout(c2)
 
         # 3. Workshop Generation Quota
-        c3, self.workshop_title_lbl, self.workshop_val_lbl, self.workshop_bar = self._create_stat_bar("Workshop Generation Quota:")
+        c3, self.workshop_title_lbl, self.workshop_val_lbl, self.workshop_bar = self._create_stat_bar(tr("Workshop Generation Quota:"))
         main_layout.addLayout(c3)
 
         # Bottom status row (Account Status on left, Steam Gen Service on right)
         status_bottom_row = QHBoxLayout()
         status_bottom_row.setContentsMargins(0, 4, 0, 0)
 
-        self.account_status_lbl = QLabel(f"{status_dot()} Account: --")
+        self.account_status_lbl = QLabel(tr('{0} Account: --').format(status_dot(),))
         self.account_status_lbl.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.6);")
         status_bottom_row.addWidget(self.account_status_lbl)
 
         status_bottom_row.addStretch()
 
-        self.steam_service_lbl = QLabel(f"{status_dot()} Steam Gen Service: --")
+        self.steam_service_lbl = QLabel(tr('{0} Steam Gen Service: --').format(status_dot(),))
         self.steam_service_lbl.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.6);")
         status_bottom_row.addWidget(self.steam_service_lbl)
 
         main_layout.addLayout(status_bottom_row)
 
         # Refresh button
-        self.refresh_button = QPushButton("Refresh")
+        self.refresh_button = QPushButton(tr("Refresh"))
         self.refresh_button.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
@@ -168,7 +169,7 @@ class MorrenusStatsWidget(QWidget):
     def refresh_stats(self) -> None:
         """Fetch and display latest stats from both user/stats and generate/usage."""
         self.refresh_button.setEnabled(False)
-        self.refresh_button.setText("Loading...")
+        self.refresh_button.setText(tr('Loading...'))
 
         from utils.task_runner import TaskRunner
         self._stats_runner = TaskRunner(self)
@@ -176,7 +177,7 @@ class MorrenusStatsWidget(QWidget):
 
         def on_stats_finished(result):
             self.refresh_button.setEnabled(True)
-            self.refresh_button.setText("Refresh")
+            self.refresh_button.setText(tr("Refresh"))
             if not result:
                 self._display_error_state()
             else:
@@ -184,7 +185,7 @@ class MorrenusStatsWidget(QWidget):
 
         def on_stats_error(err_tuple):
             self.refresh_button.setEnabled(True)
-            self.refresh_button.setText("Refresh")
+            self.refresh_button.setText(tr("Refresh"))
             self._display_error_state()
 
         worker.finished.connect(on_stats_finished)
@@ -192,19 +193,19 @@ class MorrenusStatsWidget(QWidget):
 
     def _display_error_state(self) -> None:
         """Update UI to show error state."""
-        self.username_label.setText("User: Error")
-        self.total_calls_label.setText("Total: --")
-        self.expiration_label.setText("Expires: --")
+        self.username_label.setText(tr("User: Error"))
+        self.total_calls_label.setText(tr("Total: --"))
+        self.expiration_label.setText(tr("Expires: --"))
         self.expiration_label.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;")
-        self.account_status_lbl.setText(f"{status_dot()} Account: Error")
+        self.account_status_lbl.setText(tr('{0} Account: Error').format(status_dot(),))
         self.account_status_lbl.setStyleSheet("font-size: 8pt; color: #e57373;")
-        self.daily_val_lbl.setText("Error")
+        self.daily_val_lbl.setText(tr("Error"))
         self.daily_usage_bar.setValue(0)
-        self.single_val_lbl.setText("Error")
+        self.single_val_lbl.setText(tr("Error"))
         self.single_bar.setValue(0)
-        self.workshop_val_lbl.setText("Error")
+        self.workshop_val_lbl.setText(tr("Error"))
         self.workshop_bar.setValue(0)
-        self.steam_service_lbl.setText(f"{status_dot()} Steam Gen Service: --")
+        self.steam_service_lbl.setText(tr('{0} Steam Gen Service: --').format(status_dot(),))
         self.steam_service_lbl.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.5);")
 
     def _display_all_stats(self, user_stats: dict, gen_usage: dict) -> None:
@@ -215,8 +216,8 @@ class MorrenusStatsWidget(QWidget):
 
         # 1. User stats
         if user_stats and not user_stats.get("error"):
-            self.username_label.setText(f"User: {user_stats.get('username', 'Unknown')}")
-            self.total_calls_label.setText(f"Total: {user_stats.get('api_key_usage_count', 0)}")
+            self.username_label.setText(tr('User: {0}').format(user_stats.get('username', 'Unknown'),))
+            self.total_calls_label.setText(tr('Total: {0}').format(user_stats.get('api_key_usage_count', 0),))
 
             daily_usage = MorrenusStatsWidget._parse_int(user_stats.get("daily_usage", 0))
             daily_limit = MorrenusStatsWidget._parse_int(user_stats.get("daily_limit", 55))
@@ -231,15 +232,15 @@ class MorrenusStatsWidget(QWidget):
 
             can_req = user_stats.get("can_make_requests", False)
             if can_req:
-                self.account_status_lbl.setText(f"{status_dot()} Account: Active")
+                self.account_status_lbl.setText(tr('{0} Account: Active').format(status_dot(),))
                 self.account_status_lbl.setStyleSheet(f"font-size: 8pt; color: {semantic.get('success', '#81c784')}; font-weight: bold;")
             else:
-                self.account_status_lbl.setText(f"{status_dot()} Account: Inactive")
+                self.account_status_lbl.setText(tr('{0} Account: Inactive').format(status_dot(),))
                 self.account_status_lbl.setStyleSheet(f"font-size: 8pt; color: {semantic.get('error', '#e57373')}; font-weight: bold;")
         else:
-            self.username_label.setText("User: Error")
-            self.daily_val_lbl.setText("Error")
-            self.account_status_lbl.setText(f"{status_dot()} Account: Error")
+            self.username_label.setText(tr("User: Error"))
+            self.daily_val_lbl.setText(tr("Error"))
+            self.account_status_lbl.setText(tr('{0} Account: Error').format(status_dot(),))
             self.account_status_lbl.setStyleSheet(f"font-size: 8pt; color: {semantic.get('error', '#e57373')}; font-weight: bold;")
 
         # 2. Generation usage limits
@@ -264,15 +265,15 @@ class MorrenusStatsWidget(QWidget):
 
             ready = gen_usage.get("steam_service_ready", True)
             if ready:
-                self.steam_service_lbl.setText(f"{status_dot()} Steam Gen Service: Ready")
+                self.steam_service_lbl.setText(tr('{0} Steam Gen Service: Ready').format(status_dot(),))
                 self.steam_service_lbl.setStyleSheet(f"font-size: 8pt; color: {semantic.get('success', '#81c784')};")
             else:
-                self.steam_service_lbl.setText(f"{status_dot()} Steam Gen Service: Offline")
+                self.steam_service_lbl.setText(tr('{0} Steam Gen Service: Offline').format(status_dot(),))
                 self.steam_service_lbl.setStyleSheet(f"font-size: 8pt; color: {semantic.get('error', '#e57373')};")
         else:
             self.single_val_lbl.setText("--")
             self.workshop_val_lbl.setText("--")
-            self.steam_service_lbl.setText(f"{status_dot()} Steam Gen Service: --")
+            self.steam_service_lbl.setText(tr('{0} Steam Gen Service: --').format(status_dot(),))
             self.steam_service_lbl.setStyleSheet("font-size: 8pt; color: rgba(255, 255, 255, 0.5);")
 
     @staticmethod
@@ -286,7 +287,7 @@ class MorrenusStatsWidget(QWidget):
     def _update_expiration_label(self, expires_at: str) -> None:
         """Format and update the expiration label with theme-adaptive warning colors."""
         if not expires_at:
-            self.expiration_label.setText("Expires: Never")
+            self.expiration_label.setText(tr("Expires: Never"))
             self.expiration_label.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;")
             return
 
@@ -301,7 +302,7 @@ class MorrenusStatsWidget(QWidget):
             now = datetime.now(timezone.utc)
             days_left = (dt - now).days
         except Exception as e:
-            logger.debug(f"Failed to parse expiry date: {e}")
+            logger.debug(tr('Failed to parse expiry date: {0}').format(e))
 
         accent_color = self.settings.value("accent_color", "#C06C84")
         from utils.color_utils import get_semantic_colors

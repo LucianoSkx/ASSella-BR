@@ -24,6 +24,7 @@ from utils.settings import get_settings
 
 import logging
 from ui.dialogs.themed_message_box import ThemedMessageBox
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +183,7 @@ class BuildUIMixin:
                 color: rgba(255, 255, 255, 0.5);
                 font-size: 8.5pt;
             """)
-            self.header_label.setText("Loading banner...")
+            self.header_label.setText(tr("Loading banner..."))
         else:
             self.header_label.setScaledContents(True)
             self.header_label.setStyleSheet("background-color: rgba(255, 255, 255, 0.04); border-radius: 6px;")
@@ -210,7 +211,7 @@ class BuildUIMixin:
             aid_str = str(self.app_id).strip()
             self.appid_btn = QPushButton(f"({aid_str})")
             self.appid_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.appid_btn.setToolTip(f"Click to copy AppID ({aid_str})")
+            self.appid_btn.setToolTip(tr('Click to copy AppID ({0})').format(aid_str,))
             aid_font_size = "9.5pt" if dlc_mode else "11.5pt"
             self.appid_btn.setStyleSheet(f"""
                 QPushButton {{
@@ -268,7 +269,7 @@ class BuildUIMixin:
         accent_r, accent_g, accent_b = self._resolve_accent_colors() if hasattr(self, "_resolve_accent_colors") else (192, 108, 132)
 
         if has_other_branches:
-            branch_lbl = QLabel("Branch:")
+            branch_lbl = QLabel(tr("Branch:"))
             branch_lbl.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.6);")
             badges_row.addWidget(branch_lbl)
 
@@ -282,12 +283,12 @@ class BuildUIMixin:
             badges_row.addWidget(self.branch_combo)
         else:
             self.branch_combo = None
-            self.branch_btn = QPushButton(f"Branch: {self.branch or 'public'}")
+            self.branch_btn = QPushButton(tr('Branch: {0}').format(self.branch or 'public',))
             self.branch_btn.setFixedHeight(24)
             self.branch_btn.setMinimumWidth(100)
             self.branch_btn.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
             self.branch_btn.setEnabled(False)
-            self.branch_btn.setToolTip("No alternative branches available")
+            self.branch_btn.setToolTip(tr("No alternative branches available"))
             self.branch_btn.setStyleSheet(f"""
                 QPushButton, QPushButton:disabled {{
                     background-color: rgba(255, 255, 255, 0.03);
@@ -306,14 +307,11 @@ class BuildUIMixin:
         is_bundle_stale = getattr(self, "is_bundle_stale", False)
         display_bid = self.current_build_id or ""
         if is_bundle_stale:
-            btn_text = f"Build: {display_bid} (Older)" if display_bid else "Older Build"
-            tip = (
-                f"Manifests in this package are older than the latest release on branch '{self.branch}'.\n"
-                "Click to switch builds or view build details."
-            )
+            btn_text = tr("Build: {0} (Older)").format(display_bid) if display_bid else tr("Older Build")
+            tip = tr("Manifests in this package are older than the latest release on branch '{0}'.\nClick to switch builds or view build details.").format(self.branch)
         else:
-            btn_text = f"Build: {display_bid or 'Latest'}"
-            tip = f"Build ID: {display_bid or 'Latest'} (Click to switch builds)"
+            btn_text = tr("Build: {0}").format(display_bid or tr("Latest"))
+            tip = tr("Build ID: {0} (Click to switch builds)").format(display_bid or tr("Latest"))
 
         self.builds_btn = QPushButton(btn_text)
         self.builds_btn.setToolTip(tip)
@@ -340,7 +338,7 @@ class BuildUIMixin:
         if self.show_storage and dlc_mode:
             storage_row = QHBoxLayout()
             storage_row.setSpacing(8)
-            storage_lbl = QLabel("Install Location:")
+            storage_lbl = QLabel(tr("Install Location:"))
             storage_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.7);")
             storage_row.addWidget(storage_lbl)
 
@@ -388,7 +386,7 @@ class BuildUIMixin:
         self._active_filter = "missing" if getattr(self, "_dlc_only_mode", False) else "all"
 
         chip_definitions = [
-            ("all", "All", "#FFFFFF", "rgba(255, 255, 255, 0.12)", "rgba(255, 255, 255, 0.3)"),
+            ("all", tr("All"), "#FFFFFF", "rgba(255, 255, 255, 0.12)", "rgba(255, 255, 255, 0.3)"),
             ("missing", "Unowned", "#f09a2f", "rgba(240, 154, 47, 0.16)", "rgba(240, 154, 47, 0.45)"),
             ("owned", "Steam Owned", "#25a878", "rgba(37, 168, 120, 0.16)", "rgba(37, 168, 120, 0.45)"),
             ("injected", "Injected", "#16a6c7", "rgba(22, 166, 199, 0.16)", "rgba(22, 166, 199, 0.45)"),
@@ -418,9 +416,9 @@ class BuildUIMixin:
         self.table_widget = QTableWidget()
         self.table_widget.setColumnCount(3)
         self.table_widget.setHorizontalHeaderLabels([
-            "DLC ID" if getattr(self, "_dlc_only_mode", False) else "Select",
-            "Configuration",
-            "Size",
+            tr("DLC ID") if getattr(self, "_dlc_only_mode", False) else tr("Select"),
+            tr("Configuration"),
+            tr("Size"),
         ])
         self.table_widget.setIconSize(QSize(76, 16))
         self.table_widget.verticalHeader().setVisible(False)
@@ -489,23 +487,23 @@ class BuildUIMixin:
                 }}
             """
 
-            self.edition_button = QPushButton("Edition ▾")
+            self.edition_button = QPushButton(tr("Edition ▾"))
             self.edition_button.setFixedHeight(28)
             self.edition_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self.edition_button.setCursor(Qt.CursorShape.PointingHandCursor)
             self.edition_button.setStyleSheet(btn_style)
-            self.edition_button.setToolTip("Select game edition / package")
+            self.edition_button.setToolTip(tr("Select game edition / package"))
             self.edition_button.clicked.connect(self._show_edition_menu)
             button_layout.addWidget(self.edition_button, 1)
 
             self._dlc_only_btn = None
 
-            browse_files_button = QPushButton("Browse Files...")
+            browse_files_button = QPushButton(tr("Browse Files..."))
             browse_files_button.setFixedHeight(28)
             browse_files_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             browse_files_button.setCursor(Qt.CursorShape.PointingHandCursor)
             browse_files_button.setStyleSheet(btn_style)
-            browse_files_button.setToolTip("Customize downloaded files within the selected depots")
+            browse_files_button.setToolTip(tr("Customize downloaded files within the selected depots"))
             browse_files_button.clicked.connect(self._on_select_files_clicked)
             button_layout.addWidget(browse_files_button, 1)
             content_widget.addLayout(button_layout)
@@ -550,7 +548,7 @@ class BuildUIMixin:
         btn_h = 32
         btn_min_w = 110
 
-        self.inject_btn = QPushButton("Inject DLC Data Only")
+        self.inject_btn = QPushButton(tr("Inject DLC Data Only"))
         self.inject_btn.setFixedHeight(btn_h)
         self.inject_btn.setMinimumWidth(125)
         self.inject_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -574,11 +572,11 @@ class BuildUIMixin:
                 color: rgba(255, 255, 255, 0.28) !important;
             }
         """)
-        self.inject_btn.setToolTip("Directly write checked DLC entitlements to SLSsteam config without downloading files")
+        self.inject_btn.setToolTip(tr("Directly write checked DLC entitlements to SLSsteam config without downloading files"))
         self.inject_btn.clicked.connect(self._handle_inject_btn_clicked)
         self.inject_btn.setVisible(dlc_mode)
 
-        self.move_to_atom_btn = QPushButton("Move to AT0-M")
+        self.move_to_atom_btn = QPushButton(tr("Move to AT0-M"))
         self.move_to_atom_btn.setFixedHeight(btn_h)
         self.move_to_atom_btn.setMinimumWidth(110)
         self.move_to_atom_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -614,7 +612,7 @@ class BuildUIMixin:
         from utils.color_utils import get_best_foreground_color
         text_hex = get_best_foreground_color(self.accent_color, dark_color="#111318", light_color="#FFFFFF")
 
-        btn_text = "Register to AT0-M" if is_atom else "Download"
+        btn_text = tr("Register to AT0-M") if is_atom else tr("Download")
         self.download_btn = QPushButton(btn_text)
         self.download_btn.setObjectName("ok_button")
         self.download_btn.setFixedHeight(btn_h)
@@ -653,8 +651,8 @@ class BuildUIMixin:
         if not checked_dlcs:
             ThemedMessageBox.warning(
                 self,
-                "No DLCs Selected",
-                "Please select at least one DLC to inject into SLSsteam config.",
+                tr("No DLCs Selected"),
+                tr("Please select at least one DLC to inject into SLSsteam config."),
             )
             return
 
@@ -664,7 +662,7 @@ class BuildUIMixin:
 
             config_path = get_user_config_path()
             if not config_path or not config_path.exists():
-                raise RuntimeError("SLSsteam config.yaml could not be found.")
+                raise RuntimeError(tr("SLSsteam config.yaml could not be found."))
 
             add_dlc_data_batch(config_path, self.app_id, checked_dlcs)
             if getattr(self, "_dlc_only_mode", False):
@@ -675,17 +673,16 @@ class BuildUIMixin:
             self._config_written = True
             ThemedMessageBox.information(
                 self,
-                "DLC Data Injected",
-                f"✓ Successfully injected {len(checked_dlcs)} DLC(s) into DlcData for '{self.game_name}'.\n\n"
-                f"SLSsteam will now explicitly report these DLCs as owned.",
+                tr("DLC Data Injected"),
+                tr("✓ Successfully injected {0} DLC(s) into DlcData for '{1}'.\n\nSLSsteam will now explicitly report these DLCs as owned.").format(len(checked_dlcs), self.game_name),
             )
             self.accept()
         except Exception as exc:
-            logger.warning(f"[DepotSelectionDialog] Could not inject DLC data: {exc}", exc_info=True)
+            logger.warning(tr('[DepotSelectionDialog] Could not inject DLC data: {0}').format(exc), exc_info=True)
             ThemedMessageBox.warning(
                 self,
-                "Injection Failed",
-                f"Failed writing DLC data to SLSsteam config.yaml:\n\n{exc}",
+                tr("Injection Failed"),
+                tr('Failed writing DLC data to SLSsteam config.yaml:\n\n{0}').format(exc,),
             )
 
     def _apply_dynamic_theme(self, color: QColor) -> None:

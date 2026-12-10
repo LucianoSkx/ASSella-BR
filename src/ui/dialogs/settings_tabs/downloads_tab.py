@@ -24,6 +24,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.settings_tabs.windows_depot_warning import WindowsDepotWarningDialog
 from utils.helpers import create_checkbox_setting
 from utils.paths import is_valid_download_directory, is_blacklisted_system_path, normalize_to_library_root
+from utils.i18n import tr
 
 
 def _scrolled(page: QWidget) -> QScrollArea:
@@ -75,15 +76,15 @@ def create_downloads_tab(dialog) -> QWidget:
     gen_layout.setSpacing(16)
 
     # Download Settings Card
-    dl_card, dl_layout = dialog._create_card_frame("Download Settings")
+    dl_card, dl_layout = dialog._create_card_frame(tr('Download Settings'))
     dl_layout.setSpacing(8)
 
-    library_tooltip = "Detect Steam libraries and let you choose where to install games."
+    library_tooltip = tr("Detect Steam libraries and let you choose where to install games.")
     if sys.platform == "linux":
-        library_tooltip += " On Linux, this also enables SLSsteam integration for those installs."
+        library_tooltip += tr(" On Linux, this also enables SLSsteam integration for those installs.")
 
     dialog.library_mode_checkbox = create_checkbox_setting(
-        "Limit Downloads to Steam Libraries",
+        tr('Limit Downloads to Steam Libraries'),
         "library_mode",
         False,
         dialog,
@@ -93,11 +94,11 @@ def create_downloads_tab(dialog) -> QWidget:
 
     # LanCache Detection Toggle
     dialog.use_lancache_checkbox = create_checkbox_setting(
-        "Game File Transfer over Local Network:",
+        tr('Game File Transfer over Local Network:'),
         "use_lancache",
         True,
         dialog,
-        "If this is enabled, Steam allows to transfer game files from other PCs on your local network, reducing your Internet traffic while downloading or updating a game",
+        tr('If this is enabled, Steam allows to transfer game files from other PCs on your local network, reducing your Internet traffic while downloading or updating a game'),
     )
     dl_layout.addWidget(dialog.use_lancache_checkbox)
 
@@ -107,15 +108,15 @@ def create_downloads_tab(dialog) -> QWidget:
     act_row = QHBoxLayout()
     act_row.setContentsMargins(2, 2, 2, 2)
     act_row.setSpacing(10)
-    act_title = QLabel("Default Download Behavior:")
+    act_title = QLabel(tr("Default Download Behavior:"))
     act_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
-    act_title.setToolTip("What happens when you start a download. Needs AT0-M; without it ASSella downloads the game.")
+    act_title.setToolTip(tr("What happens when you start a download. Needs AT0-M; without it ASSella downloads the game."))
     act_row.addWidget(act_title, 1)
     combo = ModernComboBox()
     combo.setCursor(Qt.CursorShape.PointingHandCursor)
-    combo.addItem("Always ask", "ask")
-    combo.addItem("Start Native (at0-m)", "native")
-    combo.addItem("Start ASSella", "assella")
+    combo.addItem(tr("Always ask"), 'ask')
+    combo.addItem(tr("Start Native (at0-m)"), 'native')
+    combo.addItem(tr("Start ASSella"), 'assella')
     dialog.at0m_download_action_combo = combo
     dialog.vapor_download_action_combo = combo
     at0m_on = dialog.settings.value("enable_at0m", dialog.settings.value("enable_vapor", False, type=bool), type=bool)
@@ -147,14 +148,14 @@ def create_downloads_tab(dialog) -> QWidget:
     loc_row.setContentsMargins(2, 2, 2, 2)
     loc_row.setSpacing(10)
 
-    dl_dir_label = QLabel("Preferred Library:")
+    dl_dir_label = QLabel(tr("Preferred Library:"))
     dl_dir_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
-    dl_dir_label.setToolTip("The library every picker starts on. With \"Ask every time\" off, downloads go here without asking.")
+    dl_dir_label.setToolTip(tr("The library every picker starts on. With \"Ask every time\" off, downloads go here without asking."))
     loc_row.addWidget(dl_dir_label, 1)
 
     dialog.dl_location_combo = ModernComboBox()
     dialog.dl_location_combo.setCursor(Qt.CursorShape.PointingHandCursor)
-    dialog.dl_location_combo.addItem("No preference", "")
+    dialog.dl_location_combo.addItem(tr("No preference"), "")
 
     def _fmt_path(p: str) -> str:
         if not p or p in ("Ask Every Time", "No preference"):
@@ -177,7 +178,7 @@ def create_downloads_tab(dialog) -> QWidget:
     for lib in detected_libs:
         dialog.dl_location_combo.addItem(_fmt_path(lib), lib)
 
-    dialog.dl_location_combo.addItem("Custom Folder...", "custom")
+    dialog.dl_location_combo.addItem(tr("Custom Folder..."), 'custom')
 
     # Load saved value (default is "Ask Every Time" / "")
     current_val = dialog.settings.value("default_download_directory", "")
@@ -201,7 +202,7 @@ def create_downloads_tab(dialog) -> QWidget:
     def on_dl_location_changed(index):
         data = dialog.dl_location_combo.itemData(index)
         if data == "custom":
-            path = ThemedFileDialog.getExistingDirectory(dialog, "Select Custom Download Location")
+            path = ThemedFileDialog.getExistingDirectory(dialog, tr("Select Custom Download Location"))
             if path:
                 norm = normalize_to_library_root(path)
                 if is_valid_download_directory(norm):
@@ -218,8 +219,8 @@ def create_downloads_tab(dialog) -> QWidget:
                 else:
                     ThemedMessageBox.warning(
                         dialog,
-                        "Invalid Location",
-                        "System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location.",
+                        tr("Invalid Location"),
+                        tr("System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location."),
                     )
                     dialog.dl_location_combo.blockSignals(True)
                     dialog.dl_location_combo.setCurrentIndex(dialog._prev_dl_location_idx)
@@ -241,12 +242,11 @@ def create_downloads_tab(dialog) -> QWidget:
     from utils.library_choice import KEY_ASK, ask_each_time, set_preferences
 
     dialog.ask_library_checkbox = create_checkbox_setting(
-        "Ask which library every time",
+        tr('Ask which library every time'),
         KEY_ASK,
         True,
         dialog,
-        "Show the library picker for each download. Off: use the preferred library without asking. "
-        "\"Remember choice\" in a picker turns this off.",
+        tr('Show the library picker for each download. Off: use the preferred library without asking. "Remember choice" in a picker turns this off.'),
     )
     dialog.ask_library_checkbox.setChecked(ask_each_time(dialog.settings))
     dl_layout.addWidget(dialog.ask_library_checkbox)
@@ -261,7 +261,7 @@ def create_downloads_tab(dialog) -> QWidget:
             dialog.ask_library_checkbox.setChecked(True)
             dialog.ask_library_checkbox.blockSignals(False)
         dialog.ask_library_checkbox.setLocked(
-            not has_pref, "Pick a preferred library first; without one ASSella always asks." if not has_pref else None
+            not has_pref, tr("Pick a preferred library first; without one ASSella always asks.") if not has_pref else None
         )
         set_preferences(path, dialog.ask_library_checkbox.isChecked(), dialog.settings)
 
@@ -273,23 +273,22 @@ def create_downloads_tab(dialog) -> QWidget:
 
     if desktop_shortcuts.supported():
         dialog.desktop_shortcut_checkbox = create_checkbox_setting(
-            "Create a desktop shortcut after install",
+            tr('Create a desktop shortcut after install'),
             desktop_shortcuts.SETTING_AFTER_INSTALL,
             False,
             dialog,
-            "Adds each game ASSella downloads to your app menu, with its SteamGridDB icon. "
-            "The shortcut starts the game through Steam. Also available per game: Game Details -> Tools -> Desktop.",
+            tr('Adds each game ASSella downloads to your app menu, with its SteamGridDB icon. The shortcut starts the game through Steam. Also available per game: Game Details -> Tools -> Desktop.'),
         )
         dl_layout.addWidget(dialog.desktop_shortcut_checkbox)
 
     from utils.auto_tune import get_learned_display
     learned_text = get_learned_display(dialog.settings, "auto_tune_best")
     dialog.auto_tune_checkbox = create_checkbox_setting(
-        f"Auto adapting limiter ({learned_text})",
+        tr("Auto adapting limiter ({0})").format(learned_text),
         "auto_max_downloads",
         True,
         dialog,
-        "Automatically adjusts concurrency within the slider limit. Off = use the slider value exactly.",
+        tr('Automatically adjusts concurrency within the slider limit. Off = use the slider value exactly.'),
     )
     dl_layout.addWidget(dialog.auto_tune_checkbox)
 
@@ -297,9 +296,9 @@ def create_downloads_tab(dialog) -> QWidget:
     slider_layout.setContentsMargins(2, 2, 2, 2)
     slider_layout.setSpacing(10)
 
-    max_dl_label = QLabel("Concurrent Downloads:")
+    max_dl_label = QLabel(tr("Concurrent Downloads:"))
     max_dl_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
-    max_dl_label.setToolTip("Set maximum concurrent downloads (1-30). Lower values (e.g. 1-2) reduce network usage.")
+    max_dl_label.setToolTip(tr("Set maximum concurrent downloads (1-30). Lower values (e.g. 1-2) reduce network usage."))
     slider_layout.addWidget(max_dl_label)
 
     dialog.max_downloads_slider = QSlider(Qt.Orientation.Horizontal)
@@ -347,13 +346,13 @@ def create_downloads_tab(dialog) -> QWidget:
         except (AttributeError, RuntimeError):
             auto_on = True
         if auto_on:
-            max_dl_label.setText("Max Concurrent Downloads (Auto cap):")
+            max_dl_label.setText(tr("Max Concurrent Downloads (Auto cap):"))
             max_dl_label.setToolTip(
-                "Auto-tune is ON: concurrency adapts between depots based on measured speed. The slider sets the maximum."
+                tr("Auto-tune is ON: concurrency adapts between depots based on measured speed. The slider sets the maximum.")
             )
         else:
-            max_dl_label.setText("Concurrent Downloads:")
-            max_dl_label.setToolTip("Set maximum concurrent downloads (1-30). Lower values (e.g. 1-2) reduce network usage.")
+            max_dl_label.setText(tr("Concurrent Downloads:"))
+            max_dl_label.setToolTip(tr("Set maximum concurrent downloads (1-30). Lower values (e.g. 1-2) reduce network usage."))
 
     try:
         dialog.auto_tune_checkbox.toggled.connect(lambda _c: _refresh_dl_labels())
@@ -365,11 +364,11 @@ def create_downloads_tab(dialog) -> QWidget:
     gen_layout.addWidget(dl_card)
 
     # Manifest & MRC Provider Card
-    mrc_card, mrc_layout = dialog._create_card_frame("Manifest & MRC Provider (local)")
+    mrc_card, mrc_layout = dialog._create_card_frame(tr('Manifest & MRC Provider (local)'))
     mrc_layout.setSpacing(8)
 
     mrc_desc = QLabel(
-        "Select the default way for ASSella to fetch manifests when updating games! (Default: Auto)"
+        tr("Select the default way for ASSella to fetch manifests when updating games! (Default: Auto)")
     )
     mrc_desc.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 8.5pt;")
     mrc_desc.setWordWrap(True)
@@ -381,12 +380,12 @@ def create_downloads_tab(dialog) -> QWidget:
 
     dialog.manifest_provider_combo = ModernComboBox()
     dialog.manifest_provider_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-    dialog.manifest_provider_combo.addItem("Auto (Race ManifestDeX & Wudrm)", "auto")
-    dialog.manifest_provider_combo.addItem("ManifestDeX", "manifestdex")
-    dialog.manifest_provider_combo.addItem("Wudrm", "wudrm")
-    dialog.manifest_provider_combo.addItem("SteamRun", "steamrun")
-    dialog.manifest_provider_combo.addItem("OpenSteamTool*", "opensteamtool")
-    dialog.manifest_provider_combo.addItem("Hubcap Manifest", "hubcap")
+    dialog.manifest_provider_combo.addItem(tr("Auto (Race ManifestDeX & Wudrm)"), 'auto')
+    dialog.manifest_provider_combo.addItem(tr("ManifestDeX"), 'manifestdex')
+    dialog.manifest_provider_combo.addItem(tr("Wudrm"), 'wudrm')
+    dialog.manifest_provider_combo.addItem(tr("SteamRun"), 'steamrun')
+    dialog.manifest_provider_combo.addItem(tr("OpenSteamTool*"), 'opensteamtool')
+    dialog.manifest_provider_combo.addItem(tr("Hubcap Manifest"), 'hubcap')
 
     current_provider = dialog.settings.value("manifest_provider", "auto", type=str).lower()
     idx = dialog.manifest_provider_combo.findData(current_provider)
@@ -402,7 +401,7 @@ def create_downloads_tab(dialog) -> QWidget:
     dialog.manifest_provider_combo.currentIndexChanged.connect(_on_provider_changed)
     mrc_row.addWidget(dialog.manifest_provider_combo)
 
-    test_btn = QPushButton("Test Provider")
+    test_btn = QPushButton(tr("Test Provider"))
     test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     test_btn.setStyleSheet(f"""
         QPushButton {{
@@ -436,7 +435,7 @@ def create_downloads_tab(dialog) -> QWidget:
     def _on_test_clicked():
         provider = dialog.manifest_provider_combo.currentData() or "auto"
         test_btn.setEnabled(False)
-        test_status_lbl.setText("Testing latency...")
+        test_status_lbl.setText(tr("Testing latency..."))
         test_status_lbl.setStyleSheet("color: #90CAF9; font-size: 8.5pt;")
 
         from utils.task_runner import TaskRunner
@@ -448,18 +447,18 @@ def create_downloads_tab(dialog) -> QWidget:
             if isinstance(result, tuple) and len(result) == 3:
                 ok, elapsed_ms, err_msg = result
                 if ok:
-                    test_status_lbl.setText(f"{elapsed_ms} ms")
+                    test_status_lbl.setText(tr('{0} ms').format(elapsed_ms,))
                     test_status_lbl.setStyleSheet("color: #81C784; font-size: 8.5pt; font-weight: bold;")
                 else:
                     test_status_lbl.setText(f"{err_msg or 'Failed'}")
                     test_status_lbl.setStyleSheet("color: #E57373; font-size: 8.5pt; font-weight: bold;")
             else:
-                test_status_lbl.setText("Failed")
+                test_status_lbl.setText(tr("Failed"))
                 test_status_lbl.setStyleSheet("color: #E57373; font-size: 8.5pt; font-weight: bold;")
 
         def _on_test_error(err_tuple):
             test_btn.setEnabled(True)
-            test_status_lbl.setText("Failed")
+            test_status_lbl.setText(tr("Failed"))
             test_status_lbl.setStyleSheet("color: #E57373; font-size: 8.5pt; font-weight: bold;")
 
         from ui.dialogs.settings_tabs.morrenus_tab import benchmark_mrc_provider
@@ -473,13 +472,13 @@ def create_downloads_tab(dialog) -> QWidget:
     gen_layout.addStretch()
     # Scrollable, so wrapped descriptions get the height they need instead of
     # being squeezed (and clipped) when the window is short.
-    dl_subtabs.addTab(_scrolled(general_widget), "General")
+    dl_subtabs.addTab(_scrolled(general_widget), tr("General"))
 
     # ── Subtab 2: Stealth ──
     from ui.dialogs.settings_tabs.stealth_tab import create_stealth_subtab
 
     dialog.dl_subtabs = dl_subtabs
-    dialog.stealth_subtab_index = dl_subtabs.addTab(create_stealth_subtab(dialog), "Stealth")
+    dialog.stealth_subtab_index = dl_subtabs.addTab(create_stealth_subtab(dialog), tr("Stealth"))
 
     # ── Subtab 3: Depot selection ──
     hide_widget = QWidget()
@@ -487,10 +486,10 @@ def create_downloads_tab(dialog) -> QWidget:
     hide_layout.setContentsMargins(0, 8, 0, 0)
     hide_layout.setSpacing(16)
 
-    hide_card, hide_card_lay = dialog._create_card_frame("Depot Visibility Filter")
+    hide_card, hide_card_lay = dialog._create_card_frame(tr('Depot Visibility Filter'))
 
     desc_lbl = QLabel(
-        "Highlighed buttons are Shown while unhighlited ones are hidden."
+        tr("Highlighed buttons are Shown while unhighlited ones are hidden.")
     )
     desc_lbl.setWordWrap(True)
     desc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt; border: none; background: transparent;")
@@ -539,15 +538,15 @@ def create_downloads_tab(dialog) -> QWidget:
             """)
 
     depot_defs = [
-        ("macos", "macOS", "hide_macos_depots", True, "Show or hide macOS platform depots"),
-        ("android", "Android", "hide_android_depots", True, "Show or hide Android platform depots"),
-        ("soundtracks", "Soundtracks / OST", "filter_soundtracks", True, "Show or hide soundtrack & OST depots"),
-        ("windows", "Windows", "hide_windows_depots", False, "Show or hide Windows platform depots"),
-        ("linux", "Linux", "hide_linux_depots", False, "Show or hide Linux platform depots"),
-        ("artbooks", "Artbooks / Extras", "hide_artbooks_depots", True, "Show or hide artbook, wallpaper, and extra content depots"),
-        ("demos", "Demos / Trials", "hide_demos_depots", True, "Show or hide demo and trial depots"),
-        ("tools", "Tools / SDKs", "hide_tools_depots", True, "Show or hide developer tools, dedicated servers, and SDK depots"),
-        ("search_blacklist", "Search Blacklist", "filter_search_blacklist", False, "Filter blacklisted keywords from manifest search"),
+        ("macos", "macOS", "hide_macos_depots", True, tr("Show or hide macOS platform depots")),
+        ("android", "Android", "hide_android_depots", True, tr("Show or hide Android platform depots")),
+        ("soundtracks", tr("Soundtracks / OST"), "filter_soundtracks", True, tr("Show or hide soundtrack & OST depots")),
+        ("windows", "Windows", "hide_windows_depots", False, tr("Show or hide Windows platform depots")),
+        ("linux", "Linux", "hide_linux_depots", False, tr("Show or hide Linux platform depots")),
+        ("artbooks", tr("Artbooks / Extras"), "hide_artbooks_depots", True, tr("Show or hide artbook, wallpaper, and extra content depots")),
+        ("demos", tr("Demos / Trials"), "hide_demos_depots", True, tr("Show or hide demo and trial depots")),
+        ("tools", tr("Tools / SDKs"), "hide_tools_depots", True, tr("Show or hide developer tools, dedicated servers, and SDK depots")),
+        ("search_blacklist", tr("Search Blacklist"), "filter_search_blacklist", False, tr("Filter blacklisted keywords from manifest search")),
     ]
 
     platform_tags = ("windows", "linux", "macos", "android")
@@ -564,8 +563,8 @@ def create_downloads_tab(dialog) -> QWidget:
                 if not other_active:
                     ThemedMessageBox.warning(
                         dialog,
-                        "Platform Required",
-                        "At least one platform depot type (Windows, Linux, macOS, or Android) must remain enabled so game files can be detected."
+                        tr("Platform Required"),
+                        tr("At least one platform depot type (Windows, Linux, macOS, or Android) must remain enabled so game files can be detected.")
                     )
                     b.blockSignals(True)
                     b.setChecked(True)
@@ -614,41 +613,40 @@ def create_downloads_tab(dialog) -> QWidget:
     hide_layout.addWidget(hide_card)
 
     # ── Card 2: Depot Selection Dialog Display ──
-    sel_card, sel_card_lay = dialog._create_card_frame("Depot Selection Dialog Display")
+    sel_card, sel_card_lay = dialog._create_card_frame(tr('Depot Selection Dialog Display'))
     dialog.show_hidden_depots_selector_checkbox = create_checkbox_setting(
-        "Show Hidden Depots section by default",
+        tr('Show Hidden Depots section by default'),
         "show_hidden_depots_in_selector",
         False,
         dialog,
-        "When enabled, the '▾ Hidden Depots' dropdown expander and filtered depots are visible by default in the depot selection window.",
+        tr("When enabled, the '▾ Hidden Depots' dropdown expander and filtered depots are visible by default in the depot selection window."),
     )
     sel_card_lay.addWidget(dialog.show_hidden_depots_selector_checkbox)
     dialog.new_depot_selector_checkbox = create_checkbox_setting(
-        "Use new depot selector (preview)",
+        tr('Use new depot selector (preview)'),
         "use_new_depot_selector",
         False,
         dialog,
-        "Content view for normal installs: base game, DLC, soundtracks and extras on the left, "
-        "their depots on the right. Still being polished; turn off to use the classic list.",
+        tr('Content view for normal installs: base game, DLC, soundtracks and extras on the left, their depots on the right. Still being polished; turn off to use the classic list.'),
     )
     sel_card_lay.addWidget(dialog.new_depot_selector_checkbox)
     dialog.ignore_steam_demos_checkbox = create_checkbox_setting(
-        "Ignore demos from Steam DLC mode",
+        tr('Ignore demos from Steam DLC mode'),
         "ignore_steam_demos",
         False,
         dialog,
-        "Hide Steam tab games whose names end with Demo or _demo when browsing Steam DLC mode.",
+        tr('Hide Steam tab games whose names end with Demo or _demo when browsing Steam DLC mode.'),
     )
     sel_card_lay.addWidget(dialog.ignore_steam_demos_checkbox)
     hide_layout.addWidget(sel_card)
 
     hide_layout.addStretch()
-    dl_subtabs.addTab(_scrolled(hide_widget), "Depot selection")
+    dl_subtabs.addTab(_scrolled(hide_widget), tr("Depot selection"))
 
     # Cached: built (and the caches read) only when the tab is first opened.
     cached_holder = QWidget()
     QVBoxLayout(cached_holder).setContentsMargins(0, 0, 0, 0)
-    cached_index = dl_subtabs.addTab(cached_holder, "Cached")
+    cached_index = dl_subtabs.addTab(cached_holder, tr("Cached"))
 
     def _build_cached(index: int) -> None:
         if index != cached_index or cached_holder.layout().count():
@@ -663,5 +661,5 @@ def create_downloads_tab(dialog) -> QWidget:
         dl_subtabs.setCurrentIndex(dialog.stealth_subtab_index)
 
     layout.addWidget(dl_subtabs)
-    dialog.tab_widget.addTab(tab, "Downloads")
+    dialog.tab_widget.addTab(tab, tr("Downloads"))
     return tab

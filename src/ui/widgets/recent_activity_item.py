@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
+from utils.i18n import tr
 
 if TYPE_CHECKING:
     from ui.widgets.simplified_terminal import SimplifiedTerminalWidget
@@ -31,13 +32,13 @@ class RecentActivityItemWidget(QFrame):
             time_str = entry_dt.strftime('%b %d, %H:%M')
 
         from ui.dialogs.gamelibrary import format_game_display_name
-        game_name = self.entry.get('game_name', 'Unknown')
+        game_name = self.entry.get('game_name', tr('Unknown'))
         game_data = {"game_name": game_name, "appid": self.appid}
         display_name = format_game_display_name(game_data)
 
         success = self.entry.get("success", True)
         if not success:
-            stat_text = "<span style='color: #E74C3C;'>Installation Failed</span>"
+            stat_text = tr("<span style='color: #E74C3C;'>Installation Failed</span>")
         else:
             dl_size = self.entry.get("download_size", 0)
             total_size = self.entry.get("total_size", 0)
@@ -60,18 +61,18 @@ class RecentActivityItemWidget(QFrame):
 
                 if is_patch:
                     tot_str = SimplifiedTerminalWidget._format_size(total_size)
-                    stat_text = f"<span style='color: #2ECC71;'>Success</span> • {size_str} <i>patch</i> ({tot_str}) in {dur_str} ({speed_str})"
+                    stat_text = tr("<span style='color: #2ECC71;'>Success</span> • {0} <i>patch</i> ({1}) in {2} ({3})").format(size_str, tot_str, dur_str, speed_str)
                 else:
-                    stat_text = f"<span style='color: #2ECC71;'>Success</span> • {size_str} in {dur_str} ({speed_str})"
+                    stat_text = tr("<span style='color: #2ECC71;'>Success</span> • {0} in {1} ({2})").format(size_str, dur_str, speed_str)
             elif total_size > 0:
                 from ui.widgets.simplified_terminal import SimplifiedTerminalWidget
                 tot_str = SimplifiedTerminalWidget._format_size(total_size)
                 dur_str = SimplifiedTerminalWidget._format_duration(self.entry.get("download_duration", 0))
-                stat_text = f"<span style='color: #2ECC71;'>Success</span> • Up to date ({tot_str}) in {dur_str}"
+                stat_text = tr("<span style='color: #2ECC71;'>Success</span> • Up to date ({0}) in {1}").format(tot_str, dur_str)
             elif self.entry.get("handed_off"):
-                stat_text = "<span style='color: #2ECC71;'>Handed off to Steam</span>"
+                stat_text = tr("<span style='color: #2ECC71;'>Handed off to Steam</span>")
             else:
-                stat_text = "<span style='color: #2ECC71;'>Success</span> • Zip file"
+                stat_text = tr("<span style='color: #2ECC71;'>Success</span> • Zip file")
 
         ach_status = self.entry.get("ach_status", "Skipped")
         steamless_status = self.entry.get("steamless_status", "Skipped")
@@ -91,14 +92,7 @@ class RecentActivityItemWidget(QFrame):
 
         lbl = QLabel()
         lbl.setTextFormat(Qt.TextFormat.RichText)
-        lbl.setText(f"""
-        <div style="margin-bottom: 2px;">
-            <span style="color: #FFFFFF; font-weight: bold; font-size: 9pt;">{display_name}</span>
-            <span style="color: #888888; font-size: 8pt; float: right;">[{time_str}]</span>
-            <br/>
-            <span style="color: #DDDDDD; font-size: 8pt;">{stat_text}</span>{ach_drm_html}
-        </div>
-        """)
+        lbl.setText(tr('\n        <div style="margin-bottom: 2px;">\n            <span style="color: #FFFFFF; font-weight: bold; font-size: 9pt;">{0}</span>\n            <span style="color: #888888; font-size: 8pt; float: right;">[{1}]</span>\n            <br/>\n            <span style="color: #DDDDDD; font-size: 8pt;">{2}</span>{3}\n        </div>\n        ').format(display_name, time_str, stat_text, ach_drm_html))
         lbl.setWordWrap(True)
         lbl.setStyleSheet("border: none; background: transparent;")
         lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
@@ -106,7 +100,7 @@ class RecentActivityItemWidget(QFrame):
 
         if self.is_game:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.setToolTip(f"Click to open Game Details for {game_name}")
+            self.setToolTip(tr('Click to open Game Details for {0}').format(game_name,))
             self.setStyleSheet("""
                 RecentActivityItemWidget {
                     background-color: transparent;

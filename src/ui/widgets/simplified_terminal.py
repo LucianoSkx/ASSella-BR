@@ -22,6 +22,7 @@ from ui.widgets.recent_activity_item import RecentActivityItemWidget
 from ui.widgets.updates_panel import UpdatesPanel, UpdateItemWidget
 from utils.qt_utils import clear_layout
 from utils.paths import Paths
+from utils.i18n import tr
 
 if TYPE_CHECKING:
     from ui.main_window import MainWindow
@@ -79,13 +80,13 @@ class SimplifiedTerminalWidget(QWidget):
     def _on_update_check_started(self):
         if hasattr(self, "refresh_updates_btn") and self.refresh_updates_btn:
             self.refresh_updates_btn.set_loading(True)
-            self.refresh_updates_btn.setToolTip("Checking for updates...")
+            self.refresh_updates_btn.setToolTip(tr("Checking for updates..."))
 
     @pyqtSlot()
     def _on_update_check_finished(self):
         if hasattr(self, "refresh_updates_btn") and self.refresh_updates_btn:
             self.refresh_updates_btn.set_loading(False)
-            self.refresh_updates_btn.setToolTip("Force re-check updates for all games")
+            self.refresh_updates_btn.setToolTip(tr("Force re-check updates for all games"))
         self.update_stats(immediate=True)
 
     def disconnect_signals(self):
@@ -156,7 +157,7 @@ class SimplifiedTerminalWidget(QWidget):
         mid_layout.setContentsMargins(8, 6, 8, 6)
         mid_layout.setSpacing(4)
 
-        self.updates_title = QLabel("PENDING UPDATES")
+        self.updates_title = QLabel(tr("PENDING UPDATES"))
         self.updates_scroll = QScrollArea()
         self.updates_scroll.setWidgetResizable(True)
         self.updates_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
@@ -174,7 +175,7 @@ class SimplifiedTerminalWidget(QWidget):
         mid_layout.addWidget(self.updates_scroll, 1)
 
         # Floating Update All Action Button
-        self.update_all_btn = QPushButton("⟳ Update All (0)", self.panel_mid)
+        self.update_all_btn = QPushButton(tr("⟳ Update All (0)"), self.panel_mid)
         self.update_all_btn.setFixedHeight(36)
         self.update_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update_all_btn.clicked.connect(self.main_window.run_update_all_flow)
@@ -196,7 +197,7 @@ class SimplifiedTerminalWidget(QWidget):
         icon_ref = make_svg_icon(Paths.icon("ref3.svg"), fg, size=20)
         self.refresh_updates_btn.setIcon(icon_ref)
         self.refresh_updates_btn.setIconSize(QSize(20, 20))
-        self.refresh_updates_btn.setToolTip("Force re-check updates for all games")
+        self.refresh_updates_btn.setToolTip(tr("Force re-check updates for all games"))
         self.refresh_updates_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {accent};
@@ -228,7 +229,7 @@ class SimplifiedTerminalWidget(QWidget):
         right_layout.setContentsMargins(8, 6, 8, 6)
         right_layout.setSpacing(4)
 
-        self.history_title = QLabel("RECENT ACTIVITY")
+        self.history_title = QLabel(tr("RECENT ACTIVITY"))
         self.history_scroll = QScrollArea()
         self.history_scroll.setWidgetResizable(True)
         self.history_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
@@ -258,7 +259,7 @@ class SimplifiedTerminalWidget(QWidget):
         active_layout.setSpacing(4)
 
         # Header aligned with "Download Queue" on the left
-        self.active_title = QLabel("Active Download")
+        self.active_title = QLabel(tr("Active Download"))
         active_layout.addWidget(self.active_title)
 
         # Hero Game Banner Card with Thumbnail Background
@@ -309,7 +310,7 @@ class SimplifiedTerminalWidget(QWidget):
         is_scanning = getattr(gm, "is_scanning", False)
         if total_games == 0 and is_scanning:
             clear_layout(self.updates_scroll_layout)
-            lbl = QLabel("Scanning installed games...")
+            lbl = QLabel(tr("Scanning installed games..."))
             lbl.setStyleSheet("color: #888888; font-style: italic; font-size: 9pt;")
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.updates_scroll_layout.addWidget(lbl)
@@ -360,12 +361,12 @@ class SimplifiedTerminalWidget(QWidget):
             if total_updates > 0:
                 if total_key_syncs and total_downloads:
                     self.update_all_btn.setText(
-                        f" Update All ({total_downloads} games + {total_key_syncs} keys)"
+                        tr(' Update All ({0} games + {1} keys)').format(total_downloads, total_key_syncs)
                     )
                 elif total_key_syncs:
-                    self.update_all_btn.setText(f" Update All ({total_key_syncs} keys)")
+                    self.update_all_btn.setText(tr(' Update All ({0} keys)').format(total_key_syncs,))
                 else:
-                    self.update_all_btn.setText(f" Update All ({total_downloads})")
+                    self.update_all_btn.setText(tr(' Update All ({0})').format(total_downloads,))
                 icon_cloud = make_svg_icon(Paths.icon("dl_cloud.svg"), fg, size=18)
                 self.update_all_btn.setIcon(icon_cloud)
                 self.update_all_btn.setIconSize(QSize(18, 18))
@@ -373,19 +374,17 @@ class SimplifiedTerminalWidget(QWidget):
                 is_all_running = getattr(self.main_window, "_update_all_running", False)
                 self.update_all_btn.setEnabled(not is_all_running)
                 if is_all_running:
-                    self.update_all_btn.setToolTip("Queueing updates...")
+                    self.update_all_btn.setToolTip(tr("Queueing updates..."))
                 elif total_key_syncs and total_downloads:
                     self.update_all_btn.setToolTip(
-                        f"Queue updates for {total_downloads} game(s) and sync the "
-                        f"decryption keys for {total_key_syncs} AT0-M game(s)"
+                        tr('Queue updates for {0} game(s) and sync the decryption keys for {1} AT0-M game(s)').format(total_downloads, total_key_syncs)
                     )
                 elif total_key_syncs:
                     self.update_all_btn.setToolTip(
-                        f"Sync the decryption keys for {total_key_syncs} AT0-M game(s). "
-                        f"Steam downloads the game itself."
+                        tr('Sync the decryption keys for {0} AT0-M game(s). Steam downloads the game itself.').format(total_key_syncs,)
                     )
                 else:
-                    self.update_all_btn.setToolTip("Queue updates for all pending games")
+                    self.update_all_btn.setToolTip(tr("Queue updates for all pending games"))
 
                 self.update_all_btn.setStyleSheet(f"""
                     QPushButton {{
@@ -424,14 +423,14 @@ class SimplifiedTerminalWidget(QWidget):
 
             if is_checking:
                 self.refresh_updates_btn.set_loading(True)
-                self.refresh_updates_btn.setToolTip("Checking for updates...")
+                self.refresh_updates_btn.setToolTip(tr("Checking for updates..."))
             else:
                 self.refresh_updates_btn.set_loading(False)
                 self.refresh_updates_btn.setText("")
                 icon_ref = make_svg_icon(Paths.icon("ref3.svg"), fg, size=20)
                 self.refresh_updates_btn.setIcon(icon_ref)
                 self.refresh_updates_btn.setIconSize(QSize(20, 20))
-                self.refresh_updates_btn.setToolTip("Force re-check updates for all games")
+                self.refresh_updates_btn.setToolTip(tr("Force re-check updates for all games"))
 
             self.refresh_updates_btn.setStyleSheet(f"""
                 QPushButton {{
@@ -466,7 +465,7 @@ class SimplifiedTerminalWidget(QWidget):
             self.panel_mid.update()
 
         if total_downloads + total_key_syncs == 0:
-            msg = "No actionable updates (keys pending on Hubcap)" if has_key_pending else "All games up-to-date"
+            msg = tr("No actionable updates (keys pending on Hubcap)") if has_key_pending else tr("All games up-to-date")
             lbl = QLabel(msg)
             lbl.setStyleSheet("color: #888888; font-style: italic; font-size: 9pt;")
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -493,8 +492,8 @@ class SimplifiedTerminalWidget(QWidget):
                     action_text=action_text,
                     action_callback=action_callback,
                     action_tooltip=(
-                        "Fetch the decryption keys from Hubcap and add them to "
-                        "SLSsteam. Steam downloads the game itself."
+                        tr("Fetch the decryption keys from Hubcap and add them to "
+                        "SLSsteam. Steam downloads the game itself.")
                         if action_text else ""
                     ),
                 )
@@ -505,15 +504,15 @@ class SimplifiedTerminalWidget(QWidget):
             for g in at0m_key_ready:
                 row = _make_row(
                     g,
-                    "AT0-M",
+                    tr('AT0-M'),
                     "#CE93D8",
-                    action_text="Sync Keys",
+                    action_text=tr('Sync Keys'),
                     action_callback=getattr(self.main_window, "sync_at0m_keys", None),
                 )
                 running = getattr(self.main_window, "_at0m_key_syncs_running", None) or set()
                 if str(g.get("appid", "")) in running:
                     row.action_btn.setEnabled(False)
-                    row.action_btn.setText("Syncing…")
+                    row.action_btn.setText(tr("Syncing…"))
                 self.updates_scroll_layout.addWidget(row)
         self.updates_scroll_layout.addStretch()
 
@@ -529,7 +528,7 @@ class SimplifiedTerminalWidget(QWidget):
         clear_layout(self.history_scroll_layout)
 
         if not history:
-            lbl = QLabel("No recent installation activity")
+            lbl = QLabel(tr("No recent installation activity"))
             lbl.setStyleSheet("color: #888888; font-style: italic; font-size: 9pt;")
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.history_scroll_layout.addWidget(lbl)
@@ -557,7 +556,7 @@ class SimplifiedTerminalWidget(QWidget):
                 dialog = GameLibraryDialog(self.main_window, show_details_for_appid=str(appid))
                 dialog.exec()
             except Exception as e:
-                logger.error(f"Failed to open game details from recent activity for {appid}: {e}")
+                logger.error(tr('Failed to open game details from recent activity for {0}: {1}').format(appid, e))
 
         from PyQt6.QtCore import QTimer
         QTimer.singleShot(0, _open)
@@ -592,9 +591,9 @@ class SimplifiedTerminalWidget(QWidget):
     def set_updates_checking_progress(self, current: int, total: int):
         if hasattr(self, "updates_title") and self.updates_title:
             if current >= 0 and total > 0:
-                self.updates_title.setText(f"PENDING UPDATES (CHECKING {current}/{total})")
+                self.updates_title.setText(tr('PENDING UPDATES (CHECKING {0}/{1})').format(current, total))
             else:
-                self.updates_title.setText("PENDING UPDATES")
+                self.updates_title.setText(tr("PENDING UPDATES"))
 
     def update_style(self):
         accent = self.main_window.accent_color or "#C06C84"
@@ -620,7 +619,7 @@ class SimplifiedTerminalWidget(QWidget):
                 if status == "in_progress":
                     self.active_game_card.set_sub_status("Downloading game files...")
                 elif status == "completed":
-                    self.active_game_card.set_sub_status("Download complete · Post-processing...")
+                    self.active_game_card.set_sub_status(tr("Download complete · Post-processing..."))
             elif stage == "achievements" and status == "in_progress":
                 self.active_game_card.set_sub_status("Generating achievements...")
             elif stage == "steamless" and status == "in_progress":
@@ -638,7 +637,7 @@ class SimplifiedTerminalWidget(QWidget):
         if hasattr(self.main_window, "_update_tool_update_visibility"):
             self.main_window._update_tool_update_visibility()
 
-    def show_active_job(self, game_name: str = "Installing Game...", appid: str = ""):
+    def show_active_job(self, game_name: str = tr("Installing Game..."), appid: str = ""):
         if not appid and hasattr(self.main_window, "task_manager") and self.main_window.task_manager:
             gd = getattr(self.main_window.task_manager, "game_data", {}) or {}
             meta = getattr(self.main_window.task_manager, "current_job_metadata", {}) or {}

@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 from utils.web_server import get_local_ip
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -18,15 +19,15 @@ class MainWindowWebBridgeMixin:
                 if cmd_type == "enqueue_job":
                     path = cmd.get("path")
                     metadata = cmd.get("metadata")
-                    logger.info(f"Main Window: Enqueueing job from Web UI for {metadata.get('game_name')}")
+                    logger.info(tr('Main Window: Enqueueing job from Web UI for {0}').format(metadata.get('game_name')))
                     self.job_queue.add_job(path, metadata)
                 elif cmd_type == "check_updates":
-                    logger.info("Main Window: Checking updates triggered from Web UI")
+                    logger.info(tr("Main Window: Checking updates triggered from Web UI"))
                     if self.game_manager:
                         self.game_manager.reset_up_to_date_for_recheck()
                         self.game_manager.check_game_updates_async()
             except Exception as e:
-                logger.error(f"Error processing web command: {e}")
+                logger.error(tr('Error processing web command: {0}').format(e))
 
     def _refresh_web_status_snapshot(self) -> None:
         """Publish the progress widgets' state for the web UI.
@@ -50,7 +51,7 @@ class MainWindowWebBridgeMixin:
                 speed = getattr(self.speed_label, "full_text", "") or self.speed_label.text()
         except RuntimeError as exc:
             # Widgets already destroyed (window tearing down).
-            logger.debug(f"Web status snapshot refresh skipped: {exc}")
+            logger.debug(tr('Web status snapshot refresh skipped: {0}').format(exc))
             return
 
         self._web_status_snapshot = {
@@ -96,15 +97,15 @@ class MainWindowWebBridgeMixin:
             # The UI is same-origin and already carries the token, so the plain
             # loopback URL is enough here. LAN access needs the token in the URL.
             if allow_lan:
-                self.web_ui_status_value.setText(f"http://{get_local_ip()}:{port}/?token={token}")
+                self.web_ui_status_value.setText(tr('http://{0}:{1}/?token={2}').format(get_local_ip(), port, token))
                 self.web_ui_status_value.setToolTip(
-                    "Anyone on your local network can open this link while the server is running.\n"
-                    "The token is regenerated every time the server starts."
+                    tr("Anyone on your local network can open this link while the server is running.\n"
+                    "The token is regenerated every time the server starts.")
                 )
             else:
-                self.web_ui_status_value.setText(f"http://127.0.0.1:{port}")
+                self.web_ui_status_value.setText(tr('http://127.0.0.1:{0}').format(port,))
                 self.web_ui_status_value.setToolTip(
-                    "Bound to localhost only. Enable LAN access in settings to reach this from another device."
+                    tr("Bound to localhost only. Enable LAN access in settings to reach this from another device.")
                 )
             self.web_ui_status_value.setStyleSheet(
                 f"color: {self.accent_color or '#C06C84'}; font-size: 11px; font-weight: bold; border: none; background: transparent;"
@@ -135,7 +136,7 @@ class MainWindowWebBridgeMixin:
                 if res.stdout.strip() == "active":
                     is_bg_active = True
             except Exception as e:
-                logger.debug(f"[WebBridge] Could not check assella-testing.service status: {e}")
+                logger.debug(tr('[WebBridge] Could not check assella-testing.service status: {0}').format(e))
             finally:
                 def _finish():
                     self._web_ui_svc_check_running = False
@@ -151,12 +152,12 @@ class MainWindowWebBridgeMixin:
         if self.web_server_manager and self.web_server_manager.is_running():
             return
         if is_bg_active:
-            self.web_ui_status_value.setText(f"http://{get_local_ip()}:{port} (Service)")
+            self.web_ui_status_value.setText(tr('http://{0}:{1} (Service)').format(get_local_ip(), port))
             self.web_ui_status_value.setStyleSheet(
                 "color: #44cc44; font-size: 11px; font-weight: bold; border: none; background: transparent;"
             )
         else:
-            self.web_ui_status_value.setText("Disabled")
+            self.web_ui_status_value.setText(tr("Disabled"))
             self.web_ui_status_value.setStyleSheet(
                 f"color: {self.accent_color or '#C06C84'}; font-size: 11px; font-weight: bold; border: none; background: transparent;"
             )

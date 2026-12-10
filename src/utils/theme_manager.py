@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -65,7 +66,7 @@ def get_user_themes_dir() -> Path:
             with open(template_file, "w", encoding="utf-8") as f:
                 json.dump(example_data, f, indent=4)
     except Exception as e:
-        logger.debug(f"[ThemeManager] Error creating themes directory: {e}")
+        logger.debug(tr('[ThemeManager] Error creating themes directory: {0}').format(e))
     return themes_dir
 
 
@@ -121,7 +122,7 @@ def load_all_themes() -> Dict[str, Dict[str, Any]]:
                     "custom": True,
                 }
             except Exception as e:
-                logger.warning(f"[ThemeManager] Failed to load custom theme from {file.name}: {e}")
+                logger.warning(tr('[ThemeManager] Failed to load custom theme from {0}: {1}').format(file.name, e))
 
     return themes
 

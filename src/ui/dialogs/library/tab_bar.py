@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QWidget,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -48,17 +49,17 @@ class LibraryTabBar(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        self.btn_accela = QPushButton("ASSella")
+        self.btn_accela = QPushButton(tr("ASSella"))
         self.btn_accela.setCheckable(True)
         self.btn_accela.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_accela.clicked.connect(lambda: self.set_current_tab(TAB_ACCELA))
 
-        self.btn_atom = QPushButton("AT0-M")
+        self.btn_atom = QPushButton(tr('AT0-M'))
         self.btn_atom.setCheckable(True)
         self.btn_atom.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_atom.clicked.connect(lambda: self.set_current_tab(TAB_ATOM))
 
-        self.btn_steam = QPushButton("Steam (Beta)")
+        self.btn_steam = QPushButton(tr("Steam (Beta)"))
         self.btn_steam.setCheckable(True)
         self.btn_steam.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_steam.clicked.connect(lambda: self.set_current_tab(TAB_STEAM))
@@ -152,14 +153,14 @@ class LibraryTabBar(QWidget):
         c_atom = self._counts[TAB_ATOM]
         c_steam = self._counts[TAB_STEAM]
 
-        self.btn_accela.setText(f"ASSella ({c_accela})" if c_accela > 0 else "ASSella")
-        self.btn_atom.setText(f"AT0-M ({c_atom})" if c_atom > 0 else "AT0-M")
+        self.btn_accela.setText(tr('ASSella ({0})').format(c_accela) if c_accela > 0 else tr("ASSella"))
+        self.btn_atom.setText(tr('AT0-M ({0})').format(c_atom) if c_atom > 0 else tr("AT0-M"))
         if self._is_scanning.get(TAB_STEAM):
-            self.btn_steam.setText("Steam (Beta) (Scanning...)")
+            self.btn_steam.setText(tr("Steam (Beta) (Scanning...)"))
         elif c_steam > 0:
-            self.btn_steam.setText(f"Steam (Beta) ({c_steam})")
+            self.btn_steam.setText(tr('Steam (Beta) ({0})').format(c_steam,))
         else:
-            self.btn_steam.setText("Steam (Beta)")
+            self.btn_steam.setText(tr("Steam (Beta)"))
 
     def _update_tab_state(self) -> None:
         for tab_key, btn in self._buttons.items():

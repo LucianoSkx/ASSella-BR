@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialogs.dialog_helpers import create_standard_buttons
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +24,9 @@ class DlcSelectionDialog(QDialog):
         super().__init__(parent)
         # Platform-specific title
         if sys.platform == "linux":
-            title = "Select DLC for SLSsteam Wrapper"
+            title = tr("Select DLC for SLSsteam Wrapper")
         else:
-            title = "Select DLC for GreenLuma Wrapper"
+            title = tr("Select DLC for GreenLuma Wrapper")
         self.setWindowTitle(title)
         self.dlcs = dlcs
         self.setMinimumWidth(600)
@@ -55,13 +56,13 @@ class DlcSelectionDialog(QDialog):
         self.list_widget.itemClicked.connect(self.on_dlc_item_clicked)
 
         button_layout = QHBoxLayout()
-        select_all_button = QPushButton("Select All")
+        select_all_button = QPushButton(tr("Select All"))
         select_all_button.clicked.connect(
             lambda: self._toggle_all_checkboxes(check=True)
         )
         button_layout.addWidget(select_all_button)
 
-        deselect_all_button = QPushButton("Deselect All")
+        deselect_all_button = QPushButton(tr("Deselect All"))
         deselect_all_button.clicked.connect(
             lambda: self._toggle_all_checkboxes(check=False)
         )
@@ -96,7 +97,7 @@ class DlcSelectionDialog(QDialog):
                     anchor_item = self.list_widget.item(self.anchor_row)
                     target_state = anchor_item.checkState()
                 except Exception as e:
-                    logger.warning(f"Could not find anchor item for shift-click: {e}")
+                    logger.warning(tr('Could not find anchor item for shift-click: {0}').format(e))
                     target_state = item.checkState()
 
                 start_row = min(self.anchor_row, current_row)

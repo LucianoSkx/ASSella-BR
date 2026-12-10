@@ -4,6 +4,7 @@ Extracted from ``managers/task_manager.py``. Composed back into TaskManager via
 ``AchievementsMixin`` so the public API is unchanged.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -48,7 +49,7 @@ class AchievementsMixin:
                     return False, 0
                 return False, 0
         except Exception as e:
-            logger.warning(f"AppDetails API check failed for {appid}: {e}")
+            logger.warning(tr('AppDetails API check failed for {0}: {1}').format(appid, e))
             return None, 0
     def _check_steamcommunity(self, appid: str) -> tuple[Optional[bool], int]:
         url = f"https://steamcommunity.com/stats/{appid}/achievements/"
@@ -74,24 +75,24 @@ class AchievementsMixin:
                     return True, 0
                 return False, 0
         except Exception as e:
-            logger.warning(f"Steam Community page check failed for {appid}: {e}")
+            logger.warning(tr('Steam Community page check failed for {0}: {1}').format(appid, e))
             return None, 0
     def _check_game_achievements_info(self, appid: str) -> tuple[bool, int]:
         ad_res, ad_count = self._check_appdetails(appid)
         if ad_res is True:
-            logger.info(f"[Store API] Confirmed game has achievements: {ad_count}")
+            logger.info(tr('[Store API] Confirmed game has achievements: {0}').format(ad_count))
             return True, ad_count
 
         sc_res, sc_count = self._check_steamcommunity(appid)
         if sc_res is True:
-            logger.info(f"[Steam Community] Confirmed game has achievements: {sc_count}")
+            logger.info(tr('[Steam Community] Confirmed game has achievements: {0}').format(sc_count))
             return True, sc_count
 
         if ad_res is False and sc_res is False:
-            logger.info(f"Both API and Community check confirmed game {appid} has NO achievements.")
+            logger.info(tr('Both API and Community check confirmed game {0} has NO achievements.').format(appid))
             return False, 0
 
-        logger.warning(f"Could not determine achievements status for appid {appid} due to network errors. Defaulting to True.")
+        logger.warning(tr('Could not determine achievements status for appid {0} due to network errors. Defaulting to True.').format(appid))
         return True, 0
     def _start_achievement_generation(self):
         if not self.game_data:
@@ -107,7 +108,7 @@ class AchievementsMixin:
         from utils.settings import get_settings
         settings = get_settings()
         if not settings.value("generate_achievements", False, type=bool):
-            logger.info("Achievements generation is disabled in settings. Skipping step.")
+            logger.info(tr("Achievements generation is disabled in settings. Skipping step."))
             if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
                 self.main_window.simplified_terminal.set_stage_status("achievements", "skipped")
 
@@ -130,7 +131,7 @@ class AchievementsMixin:
 
         from utils.component_manager import is_component_available
         if not is_component_available("slscheevo"):
-            logger.info("SLScheevo component is not installed. Skipping achievements step.")
+            logger.info(tr("SLScheevo component is not installed. Skipping achievements step."))
             if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
                 self.main_window.simplified_terminal.set_stage_status("achievements", "skipped")
 
@@ -151,7 +152,7 @@ class AchievementsMixin:
                 )
             return
 
-        logger.info(f"Checking achievements availability for AppID: {app_id}...")
+        logger.info(tr('Checking achievements availability for AppID: {0}...').format(app_id))
 
         if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
             self.main_window.simplified_terminal.set_stage_status("achievements", "in_progress")
@@ -163,7 +164,7 @@ class AchievementsMixin:
                 # If the network check raises unexpectedly, default to True/0
                 # so the job continues rather than stalling the queue forever.
                 logger.error(
-                    f"Achievement check thread raised unexpectedly for {app_id}: {e}",
+                    tr('Achievement check thread raised unexpectedly for {0}: {1}').format(app_id, e),
                     exc_info=True,
                 )
                 has_ach, count = True, 0
@@ -180,7 +181,7 @@ class AchievementsMixin:
         # mid-session between when the thread was spawned and now.
         from utils.settings import get_settings
         if not get_settings().value("generate_achievements", False, type=bool):
-            logger.info("Achievements generation is disabled in settings (re-checked in callback). Skipping.")
+            logger.info(tr("Achievements generation is disabled in settings (re-checked in callback). Skipping."))
             self._slscheevo_ran = False
             self._slscheevo_error = False
             self._slscheevo_completed = True
@@ -198,7 +199,7 @@ class AchievementsMixin:
             return
 
         if not has_achievements:
-            logger.info("Game has no achievements. Skipping achievements generation step.")
+            logger.info(tr("Game has no achievements. Skipping achievements generation step."))
             if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
                 self.main_window.simplified_terminal.set_stage_status("achievements", "skipped_no_achievements")
 
@@ -218,7 +219,7 @@ class AchievementsMixin:
                     self, "_finalize_job_logic", Qt.ConnectionType.QueuedConnection
                 )
         else:
-            logger.info(f"Game has achievements (count: {count}). Starting achievements generation...")
+            logger.info(tr('Game has achievements (count: {0}). Starting achievements generation...').format(count))
             self._game_achievements_count = count if count > 0 else None
             self._run_slscheevo_task()
     def _run_slscheevo_task(self):
@@ -232,7 +233,7 @@ class AchievementsMixin:
             return
 
         logger.info("\n" + "=" * 40)
-        logger.info("Starting Steam Achievement Generation...")
+        logger.info(tr("Starting Steam Achievement Generation..."))
 
         if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
             self.main_window.simplified_terminal.set_stage_status(
@@ -268,7 +269,7 @@ class AchievementsMixin:
         self._last_slscheevo_success = success
         self._last_slscheevo_message = message
         if success:
-            logger.info(f"Achievement generation completed: {message}")
+            logger.info(tr('Achievement generation completed: {0}').format(message))
             self._last_slscheevo_status = "ok"
             ach_count = getattr(self, "_game_achievements_count", None)
             if "already exist" in message.lower() or "no missing stats" in message.lower() or "already exists" in message.lower():
@@ -276,7 +277,7 @@ class AchievementsMixin:
             else:
                 self._last_slscheevo_status_text = f"Generated ({ach_count})" if ach_count else "Generated"
         else:
-            logger.info(f"Achievement generation failed: {message}")
+            logger.info(tr('Achievement generation failed: {0}').format(message))
             self._last_slscheevo_status = "error"
             self._last_slscheevo_status_text = "Failed"
 
@@ -294,7 +295,7 @@ class AchievementsMixin:
             )
     def _handle_achievement_error(self, error_info):
         _, error_value, _ = error_info
-        logger.error(f"Achievement generation failed: {error_value}")
+        logger.error(tr('Achievement generation failed: {0}').format(error_value))
         self._last_slscheevo_success = False
         self._slscheevo_error = True
         self._last_slscheevo_message = str(error_value)

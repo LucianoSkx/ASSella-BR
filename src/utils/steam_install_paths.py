@@ -20,6 +20,7 @@ This module owns that decision. It is deliberately small and Qt-free so the
 scan, the library and the details dialog all ask the same question.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -49,7 +50,7 @@ def read_acf_installdir(acf_path: Union[str, os.PathLike]) -> Optional[str]:
         with open(acf_path, "r", encoding="utf-8", errors="replace") as f:
             content = f.read()
     except OSError as e:
-        logger.debug(f"[SteamInstall] Could not read {acf_path}: {e}")
+        logger.debug(tr('[SteamInstall] Could not read {0}: {1}').format(acf_path, e))
         return None
 
     match = _INSTALLDIR_RE.search(content)

@@ -2,6 +2,7 @@
 depot_utils.py — Consolidated utility for comparing and validating Hubcap manifests against Steam API depot data.
 """
 
+from utils.i18n import tr
 import logging
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
@@ -299,7 +300,7 @@ def check_hubcap_vs_steam_depots(
                 if current_mid and str(local_mid) != str(current_mid):
                     dname = dinfo.get("name") or f"Depot {did}"
                     logger.info(
-                        f"[depot_utils] Stale depot detected: {did} (cached={local_mid}, current={current_mid})"
+                        tr('[depot_utils] Stale depot detected: {0} (cached={1}, current={2})').format(did, local_mid, current_mid)
                     )
                     is_up_to_date = False
                     stale_depots.append({
@@ -361,8 +362,7 @@ def check_hubcap_vs_steam_depots(
     # skip missing depot reporting completely to avoid false positives.
     if len(relevant_content_depots) <= 1:
         logger.debug(
-            f"[depot_utils] App {app_id_str or 'unknown'} has <= 1 relevant content depot ({len(relevant_content_depots)}). "
-            f"Skipping missing depot check."
+            tr('[depot_utils] App {0} has <= 1 relevant content depot ({1}). Skipping missing depot check.').format(app_id_str or 'unknown', len(relevant_content_depots))
         )
         return {
             "is_up_to_date": is_up_to_date,

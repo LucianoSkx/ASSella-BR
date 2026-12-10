@@ -42,6 +42,7 @@ from ui.dialogs.library.tab_bar import (
 )
 from ui.dialogs.library.steam_tab_cache import load_steam_cache, save_steam_cache
 from ui.dialogs.library.acf_scanner import scan_acf_files
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +126,7 @@ class GameLibraryDialog(
         try:
             self._steam_tab_games = load_steam_cache()
         except Exception as e:
-            logger.warning(f"Failed to load steam tab cache on startup: {e}")
+            logger.warning(tr('Failed to load steam tab cache on startup: {0}').format(e))
 
         # If cache is empty, start background scan immediately
         if not self._steam_tab_games:
@@ -147,7 +148,7 @@ class GameLibraryDialog(
 
     def _setup_window(self) -> None:
         """Configure main window properties and styles."""
-        self.setWindowTitle("Game Library")
+        self.setWindowTitle(tr("Game Library"))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setMinimumWidth(600)
         self.setMinimumHeight(400)
@@ -303,7 +304,7 @@ class GameLibraryDialog(
         if hasattr(self, "sort_combo"):
             self.sort_combo.setCurrentIndex(index)
         if hasattr(self, "sort_button"):
-            self.sort_button.setText(f"Sort by: {label} ▾")
+            self.sort_button.setText(tr('Sort by: {0} ▾').format(label,))
 
 
 
@@ -314,7 +315,7 @@ class GameLibraryDialog(
         window_layout.setSpacing(0)
 
         from ui.dialog_titlebar import DialogTitleBar
-        self.title_bar = DialogTitleBar(self, title="Game Library", can_minimize=True, can_maximize=True)
+        self.title_bar = DialogTitleBar(self, title=tr("Game Library"), can_minimize=True, can_maximize=True)
         window_layout.addWidget(self.title_bar)
 
         content_widget = QWidget()
@@ -323,24 +324,24 @@ class GameLibraryDialog(
         window_layout.addWidget(content_widget, 1)
 
         # Hidden compatibility controls (to preserve references used by mixins and tests)
-        self.scan_button = QPushButton("Scan Libraries")
+        self.scan_button = QPushButton(tr("Scan Libraries"))
         self.scan_button.clicked.connect(self._scan_for_games)
-        self.scan_imports_button = QPushButton("Scan for LUA")
+        self.scan_imports_button = QPushButton(tr("Scan for LUA"))
         self.scan_imports_button.clicked.connect(self._on_scan_imports_clicked)
-        self.select_mode_button = QPushButton("Select")
+        self.select_mode_button = QPushButton(tr("Select"))
         self.select_mode_button.setCheckable(True)
         self.select_mode_button.clicked.connect(self._toggle_select_mode)
 
         self.sort_combo = ModernComboBox()
-        self.sort_combo.addItem("Pinned First", "pinned_first")
-        self.sort_combo.addItem("Recently Installed", "recently_installed")
-        self.sort_combo.addItem("Has Update First", "update_first")
-        self.sort_combo.addItem("DLC Only First", "dlc_only_first")
-        self.sort_combo.addItem("Name (A-Z)", "name_asc")
-        self.sort_combo.addItem("Name (Z-A)", "name_desc")
-        self.sort_combo.addItem("Size (Smallest)", "size_asc")
-        self.sort_combo.addItem("Size (Largest)", "size_desc")
-        self.sort_combo.addItem("AppID", "appid")
+        self.sort_combo.addItem(tr("Pinned First"), 'pinned_first')
+        self.sort_combo.addItem(tr("Recently Installed"), 'recently_installed')
+        self.sort_combo.addItem(tr("Has Update First"), 'update_first')
+        self.sort_combo.addItem(tr("DLC Only First"), 'dlc_only_first')
+        self.sort_combo.addItem(tr("Name (A-Z)"), 'name_asc')
+        self.sort_combo.addItem(tr("Name (Z-A)"), 'name_desc')
+        self.sort_combo.addItem(tr("Size (Smallest)"), 'size_asc')
+        self.sort_combo.addItem(tr("Size (Largest)"), 'size_desc')
+        self.sort_combo.addItem(tr("AppID"), 'appid')
 
         # Load last saved sort option
         if self.settings:
@@ -358,7 +359,7 @@ class GameLibraryDialog(
         search_layout.setSpacing(0)
 
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search games...")
+        self.search_input.setPlaceholderText(tr("Search games..."))
         self.search_input.setFixedHeight(38)
         self.search_input.setMinimumWidth(320)
         self.search_input.setMaximumWidth(580)
@@ -392,7 +393,7 @@ class GameLibraryDialog(
 
         # Minimal borderless "Sort by: [Current Option] ▾" button
         saved_label = self.sort_combo.currentText() or "Pinned First"
-        self.sort_button = QPushButton(f"Sort by: {saved_label} ▾")
+        self.sort_button = QPushButton(tr('Sort by: {0} ▾').format(saved_label,))
         self.sort_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.sort_button.setStyleSheet(
             f"""
@@ -419,7 +420,7 @@ class GameLibraryDialog(
         layout.addWidget(self.games_list)
 
         # --- Persistent Floating Options / Actions Button ---
-        self.selection_fab = QPushButton("options", self)
+        self.selection_fab = QPushButton(tr("options"), self)
         self.selection_fab.setObjectName("SelectionFab")
         self.selection_fab.setVisible(True)
         self.selection_fab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -459,7 +460,7 @@ class GameLibraryDialog(
         self.btn_clear = None
 
         # --- Status Footer (omitted from layout to maximize space for games list) ---
-        self.info_label = QLabel("Found 0 installed Steam games")
+        self.info_label = QLabel(tr("Found 0 installed Steam games"))
         self.info_label.setVisible(False)
 
     def _connect_signals(self) -> None:
@@ -512,7 +513,7 @@ class GameLibraryDialog(
         if hasattr(self, "tab_bar"):
             self.tab_bar.set_scanning(TAB_STEAM, True)
         if getattr(self, "_active_tab", "") == TAB_STEAM and not self._steam_tab_games:
-            self.info_label.setText("Scanning Steam libraries for installed games... Please wait.")
+            self.info_label.setText(tr("Scanning Steam libraries for installed games... Please wait."))
         self.executor.submit(self._bg_scan_steam_games)
 
     def _bg_scan_steam_games(self) -> None:
@@ -524,7 +525,7 @@ class GameLibraryDialog(
             # Safely emit cross-thread signal to GUI thread
             self.steam_scan_complete.emit(games)
         except Exception as e:
-            logger.error(f"[GameLibrary] Steam ACF scan error: {e}")
+            logger.error(tr('[GameLibrary] Steam ACF scan error: {0}').format(e))
             self.steam_scan_complete.emit([])
 
     def _on_steam_scan_complete(self, games: list) -> None:
@@ -548,7 +549,7 @@ class GameLibraryDialog(
             dialog.exec()
             self._details_dialog = None
         except Exception as e:
-            logger.error(f"Failed to load Game Details V2: {e}", exc_info=True)
+            logger.error(tr('Failed to load Game Details V2: {0}').format(e), exc_info=True)
 
     def _show_details_for_appid(self, appid: str) -> None:
         appid_str = str(appid).strip()
@@ -578,7 +579,7 @@ class GameLibraryDialog(
                         "source": "database",
                     }
             except Exception as e:
-                logger.debug(f"[GameLibrary] Database lookup fallback for {appid_str}: {e}")
+                logger.debug(tr('[GameLibrary] Database lookup fallback for {0}: {1}').format(appid_str, e))
 
         if not game_data:
             # Check recent history cache for game name
@@ -596,7 +597,7 @@ class GameLibraryDialog(
                         }
                         break
             except Exception as e:
-                logger.debug(f"[GameLibrary] History lookup fallback for {appid_str}: {e}")
+                logger.debug(tr('[GameLibrary] History lookup fallback for {0}: {1}').format(appid_str, e))
 
         if not game_data:
             game_data = {"appid": appid_str, "game_name": f"App {appid_str}", "is_installed": False, "installed": False}
@@ -616,7 +617,7 @@ class GameLibraryDialog(
                     try:
                         widget.update_proton_badge()
                     except Exception as e:
-                        logger.debug(f"[GameLibrary] Could not update proton badge for {appid}: {e}")
+                        logger.debug(tr('[GameLibrary] Could not update proton badge for {0}: {1}').format(appid, e))
                 return
 
         # Fallback for bulk updates ("*") or if _items_by_appid wasn't populated for this item
@@ -634,7 +635,7 @@ class GameLibraryDialog(
                     if hasattr(widget, "update_proton_badge"):
                         widget.update_proton_badge()
                 except Exception as e:
-                    logger.debug(f"[GameLibrary] Could not update badges for item {i}: {e}")
+                    logger.debug(tr('[GameLibrary] Could not update badges for item {0}: {1}').format(i, e))
 
     def closeEvent(self, event) -> None:
         """Cleanup resources on close."""

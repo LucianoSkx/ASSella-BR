@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 from PyQt6.QtCore import Qt, pyqtSlot, pyqtSignal, QTimer
 from utils.logger import qt_log_handler
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class StatusPagerWidget(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(36)
-        self.last_msg = "SYSTEM READY · DRAG AND DROP ZIP TO INSTALL"
+        self.last_msg = tr("SYSTEM READY · DRAG AND DROP ZIP TO INSTALL")
         self._broadcast_active = False
         self._critical_warning_active = False
 
@@ -76,7 +77,7 @@ class StatusPagerWidget(QFrame):
                         lvl = str(data.get("level", "warning")).lower()
                         self.broadcast_signal.emit(msg, dur, lvl)
             except Exception as e:
-                logger.debug(f"Remote broadcast check skipped/failed: {e}")
+                logger.debug(tr('Remote broadcast check skipped/failed: {0}').format(e))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -102,7 +103,7 @@ class StatusPagerWidget(QFrame):
         self._broadcast_active = False
         self.label.setStyleSheet("")
         self.update_style()
-        self.set_status("SYSTEM READY · DRAG AND DROP ZIP TO INSTALL", force=True)
+        self.set_status(tr("SYSTEM READY · DRAG AND DROP ZIP TO INSTALL"), force=True)
 
     def set_status(self, message: str, force: bool = False, is_warning: bool = False) -> None:
         """Programmatically set the status message on the pager."""

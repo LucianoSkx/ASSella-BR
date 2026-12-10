@@ -21,6 +21,7 @@ manifest files describe the branch build, so every downstream consumer
 unchanged.
 """
 
+from utils.i18n import tr
 import io
 import logging
 import re
@@ -120,7 +121,7 @@ def build_branch_bundle(
     try:
         api_data = get_depot_info_from_api(int(app_id), app_token, force_refresh=True)
     except Exception as e:
-        logger.error(f"[BranchBundle] PICS lookup failed for {app_id}: {e}", exc_info=True)
+        logger.error(tr('[BranchBundle] PICS lookup failed for {0}: {1}').format(app_id, e), exc_info=True)
         api_data = None
     api_depots = (api_data or {}).get("depots") or {}
     branches = (api_data or {}).get("branches") or {}
@@ -162,9 +163,7 @@ def build_branch_bundle(
         to_generate[depot_id] = gid
 
     logger.info(
-        f"[BranchBundle] {app_id} branch '{branch}': {len(new_gids)} depot(s) differ from public, "
-        f"{len(lua_gids) - len(new_gids) - len(dropped)} shared with public, {len(dropped)} not in branch "
-        f"{sorted(dropped) if dropped else ''}"
+        tr("[BranchBundle] {0} branch '{1}': {2} depot(s) differ from public, {3} shared with public, {4} not in branch {5}").format(app_id, branch, len(new_gids), len(lua_gids) - len(new_gids) - len(dropped), len(dropped), sorted(dropped) if dropped else '')
     )
 
     generated: Dict[str, bytes] = {}
@@ -177,7 +176,7 @@ def build_branch_bundle(
             # Keep the branch GID in the lua anyway: DownloadDepotsTask retries the
             # generation on demand for the depots the user actually selects.
             failed.append(depot_id)
-            logger.warning(f"[BranchBundle] /generate/manifest failed for depot {depot_id} gid {gid}: {err}")
+            logger.warning(tr('[BranchBundle] /generate/manifest failed for depot {0} gid {1}: {2}').format(depot_id, gid, err))
 
     # ── 4. Write the branch bundle ─────────────────────────────────────────
     branch_lua = _rewrite_lua(lua_text, new_gids, new_sizes, dropped)
@@ -199,8 +198,7 @@ def build_branch_bundle(
 
     if failed:
         logger.warning(
-            f"[BranchBundle] Bundle {save_path.name} written without {len(failed)} manifest(s) "
-            f"({', '.join(failed)}); they will be generated on demand at download time."
+            tr('[BranchBundle] Bundle {0} written without {1} manifest(s) ({2}); they will be generated on demand at download time.').format(save_path.name, len(failed), ', '.join(failed))
         )
-    logger.info(f"[BranchBundle] Saved branch bundle to {save_path}")
+    logger.info(tr('[BranchBundle] Saved branch bundle to {0}').format(save_path))
     return str(save_path), None

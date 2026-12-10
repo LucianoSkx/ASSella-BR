@@ -4,6 +4,7 @@ Theme Manager.
 Handles application theming, palette application, and font loading.
 """
 
+from utils.i18n import tr
 import logging
 import os
 from pathlib import Path
@@ -621,20 +622,20 @@ def _load_and_set_font(
     app: QApplication, font_path: Path, current_font: Optional[QFont]
 ) -> Tuple[bool, str]:
     """Load a font file from disk and set it to the application."""
-    logger.debug(f"Attempting to load font from: {font_path}")
+    logger.debug(tr('Attempting to load font from: {0}').format(font_path))
 
     if not font_path.exists():
-        logger.warning(f"Font file not found at: {font_path}")
+        logger.warning(tr('Font file not found at: {0}').format(font_path))
         return False, str(font_path)
 
     font_id = QFontDatabase.addApplicationFont(str(font_path))
     if font_id == -1:
-        logger.warning(f"QFontDatabase failed to load font: {font_path}")
+        logger.warning(tr('QFontDatabase failed to load font: {0}').format(font_path))
         return False, str(font_path)
 
     families = QFontDatabase.applicationFontFamilies(font_id)
     if not families:
-        logger.warning(f"No font families returned for: {font_path}")
+        logger.warning(tr('No font families returned for: {0}').format(font_path))
         return False, str(font_path)
 
     font_name = families[0]
@@ -708,7 +709,7 @@ def apply_font(
     # Case 2: Custom user-selected font family provided
     if font and font.family():
         font_family = font.family()
-        logger.debug(f"Using requested user font: {font_family}")
+        logger.debug(tr('Using requested user font: {0}').format(font_family))
         if app.font() != font:
             app.setFont(font)
         return True, font_family
@@ -720,7 +721,7 @@ def apply_font(
     # Case 3: ASSella Preferred Default Font — Open Sans
     families = QFontDatabase.families()
     if "Open Sans" in families:
-        logger.info(f"Using ASSella preferred default font: Open Sans ({target_size}pt)")
+        logger.info(tr('Using ASSella preferred default font: Open Sans ({0}pt)').format(target_size))
         new_font = QFont("Open Sans", target_size)
         new_font.setBold(is_bold)
         new_font.setItalic(is_italic)
@@ -728,7 +729,7 @@ def apply_font(
         return True, "Open Sans"
 
     if "Google Sans" in families:
-        logger.info(f"Using ASSella preferred default font: Google Sans ({target_size}pt)")
+        logger.info(tr('Using ASSella preferred default font: Google Sans ({0}pt)').format(target_size))
         new_font = QFont("Google Sans", target_size)
         new_font.setBold(is_bold)
         new_font.setItalic(is_italic)
@@ -736,7 +737,7 @@ def apply_font(
         return True, "Google Sans"
 
     if "Roboto" in families:
-        logger.debug("Roboto font found in system database, using as fallback")
+        logger.debug(tr("Roboto font found in system database, using as fallback"))
         new_font = QFont("Roboto", target_size)
         new_font.setBold(is_bold)
         new_font.setItalic(is_italic)
@@ -748,7 +749,7 @@ def apply_font(
     if fallback_res.exists():
         return _load_and_set_font(app, fallback_res, font)
 
-    logger.debug("Falling back to system default application font")
+    logger.debug(tr("Falling back to system default application font"))
     system_font = font if font else QFont()
     app.setFont(system_font)
     return True, system_font.family() or "sans-serif"

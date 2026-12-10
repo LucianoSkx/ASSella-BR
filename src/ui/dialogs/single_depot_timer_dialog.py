@@ -11,6 +11,7 @@ from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
 from utils.paths import Paths
+from utils.i18n import tr
 
 
 ACTION_NO = 0
@@ -24,7 +25,7 @@ class SingleDepotTimerDialog(QDialog):
     ACTION_YES = ACTION_YES
     ACTION_MANUAL = ACTION_MANUAL
 
-    def __init__(self, parent=None, title="Single Depot Option", message="Game has only one depot.\n\nProceed to download and add it to queue?", seconds=3):
+    def __init__(self, parent=None, title="Single Depot Option", message=tr("Game has only one depot.\n\nProceed to download and add it to queue?"), seconds=3):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setFixedWidth(410)
@@ -50,7 +51,7 @@ class SingleDepotTimerDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch()
         
-        self.yes_btn = QPushButton(f"Yes ({self.seconds})")
+        self.yes_btn = QPushButton(tr('Yes ({0})').format(self.seconds,))
         self.yes_btn.setIcon(QIcon(str(Paths.icon("check.svg"))))
         self.yes_btn.setFixedHeight(32)
         self.yes_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -69,11 +70,11 @@ class SingleDepotTimerDialog(QDialog):
         """)
         self.yes_btn.clicked.connect(self._on_yes_clicked)
         
-        self.manual_btn = QPushButton("Manual")
+        self.manual_btn = QPushButton(tr("Manual"))
         self.manual_btn.setIcon(QIcon(str(Paths.icon("settings.svg"))))
         self.manual_btn.setFixedHeight(32)
         self.manual_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.manual_btn.setToolTip("Open minimal depot selection to choose download drive or custom files")
+        self.manual_btn.setToolTip(tr("Open minimal depot selection to choose download drive or custom files"))
         self.manual_btn.setStyleSheet("""
             QPushButton {
                 background: rgba(255, 255, 255, 0.08);
@@ -89,7 +90,7 @@ class SingleDepotTimerDialog(QDialog):
         """)
         self.manual_btn.clicked.connect(self._on_manual_clicked)
 
-        self.no_btn = QPushButton("No")
+        self.no_btn = QPushButton(tr("No"))
         self.no_btn.setIcon(QIcon(str(Paths.icon("close.svg"))))
         self.no_btn.setFixedHeight(32)
         self.no_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -140,4 +141,4 @@ class SingleDepotTimerDialog(QDialog):
             self.timer.stop()
             self.done(self.ACTION_YES)
         else:
-            self.yes_btn.setText(f"Yes ({self.seconds})")
+            self.yes_btn.setText(tr('Yes ({0})').format(self.seconds,))

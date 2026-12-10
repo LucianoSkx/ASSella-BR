@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QWidget,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -154,7 +155,7 @@ class MiniSwitchToggle(QWidget):
             from ui.theme import is_christmas_theme
             is_christmas = is_christmas_theme()
         except Exception as e:
-            logger.debug(f"[MiniSwitchToggle] Theme preset lookup failed: {e}")
+            logger.debug(tr('[MiniSwitchToggle] Theme preset lookup failed: {0}').format(e))
             is_christmas = False
 
         if is_christmas and not self._greyscaled:
@@ -230,7 +231,7 @@ def _make_local_indicator(in_local: bool, is_missing: bool = False) -> QWidget:
                 border-radius: 5px;
             }
         """)
-        dot.setToolTip("Decryption key present in local database")
+        dot.setToolTip(tr("Decryption key present in local database"))
         h_lay.addWidget(dot)
     elif is_missing:
         dot = QFrame()
@@ -241,7 +242,7 @@ def _make_local_indicator(in_local: bool, is_missing: bool = False) -> QWidget:
                 border-radius: 5px;
             }
         """)
-        dot.setToolTip("Decryption key not available locally or on Hubcap")
+        dot.setToolTip(tr("Decryption key not available locally or on Hubcap"))
         h_lay.addWidget(dot)
     else:
         empty = QLabel("")
@@ -340,7 +341,7 @@ def _make_bulk_toggle_bar(
     lay.setContentsMargins(4, 2, 4, 4)
     lay.setSpacing(8)
 
-    lbl = QLabel(f"Select All / None ({category_name}):")
+    lbl = QLabel(tr('Select All / None ({0}):').format(category_name,))
     lbl.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 8.5pt;")
     lay.addWidget(lbl)
 

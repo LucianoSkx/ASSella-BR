@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 )
 from ui.dialogs.themed_message_box import ThemedMessageBox
 from utils.font_safety import status_dot
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -119,14 +120,14 @@ class HealthStatusTile(QPushButton):
         self.title_lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(self.title_lbl)
 
-        self.status_lbl = QLabel("Checking...")
+        self.status_lbl = QLabel(tr('Checking...'))
         self.status_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status_lbl.setWordWrap(True)
         self.status_lbl.setStyleSheet("font-size: 10pt; font-weight: bold; color: #FFFFFF; border: none; background: transparent;")
         self.status_lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(self.status_lbl)
 
-        self.set_state("neutral", "Checking...")
+        self.set_state("neutral", tr("Checking..."))
 
     def set_state(self, state: str, text: str):
         self.status_lbl.setText(text)
@@ -238,21 +239,21 @@ def create_health_tab(dialog) -> QWidget:
     layout.setSpacing(8)
 
     # ── 1. SLSsteam Status (3-Button Status Row) ────────────────────────
-    sls_card, sls_layout = dialog._create_card_frame("System & SLSsteam Status")
+    sls_card, sls_layout = dialog._create_card_frame(tr('System & SLSsteam Status'))
 
     tiles_row = QHBoxLayout()
     tiles_row.setContentsMargins(0, 4, 0, 4)
     tiles_row.setSpacing(12)
 
-    dialog.health_sls_bin_btn = HealthStatusTile("SLSsteam Binary")
+    dialog.health_sls_bin_btn = HealthStatusTile(tr("SLSsteam Binary"))
     dialog.health_sls_bin_btn.clicked.connect(lambda: on_sls_bin_tile_clicked(dialog))
     tiles_row.addWidget(dialog.health_sls_bin_btn, 1)
 
-    dialog.health_sls_ver_btn = HealthStatusTile("Version")
+    dialog.health_sls_ver_btn = HealthStatusTile(tr('Version'))
     dialog.health_sls_ver_btn.clicked.connect(lambda: on_sls_version_tile_clicked(dialog))
     tiles_row.addWidget(dialog.health_sls_ver_btn, 1)
 
-    dialog.health_sls_proc_btn = HealthStatusTile("SLS Process")
+    dialog.health_sls_proc_btn = HealthStatusTile(tr("SLS Process"))
     dialog.health_sls_proc_btn.clicked.connect(lambda: refresh_health_tab_status(dialog))
     tiles_row.addWidget(dialog.health_sls_proc_btn, 1)
 
@@ -263,13 +264,13 @@ def create_health_tab(dialog) -> QWidget:
     path_row.setContentsMargins(2, 6, 2, 2)
     path_row.setSpacing(10)
 
-    dialog.health_sls_path_lbl = QLabel("Checking...")
+    dialog.health_sls_path_lbl = QLabel(tr('Checking...'))
     dialog.health_sls_path_lbl.setWordWrap(True)
     dialog.health_sls_path_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; font-family: monospace; border: none; background: transparent;")
     dialog.health_sls_path_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     path_row.addWidget(dialog.health_sls_path_lbl, 1)
 
-    dialog.health_refresh_btn = QPushButton("Refresh Status")
+    dialog.health_refresh_btn = QPushButton(tr("Refresh Status"))
     dialog.health_refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.health_refresh_btn.setStyleSheet(f"""
         QPushButton {{
@@ -342,11 +343,11 @@ def create_health_tab(dialog) -> QWidget:
     from utils.helpers import is_arm64, is_nixos
     _crab_unsupported_reason = ""
     if is_nixos():
-        _crab_unsupported_reason = "Headcrab is not supported on NixOS"
+        _crab_unsupported_reason = tr("Headcrab is not supported on NixOS")
     elif is_arm64():
-        _crab_unsupported_reason = "Headcrab is not supported on ARM64"
+        _crab_unsupported_reason = tr("Headcrab is not supported on ARM64")
 
-    dialog.health_h3adcrab_btn = QPushButton("h3adcrab")
+    dialog.health_h3adcrab_btn = QPushButton(tr("h3adcrab"))
     if _crab_unsupported_reason:
         dialog.health_h3adcrab_btn.setEnabled(False)
         dialog.health_h3adcrab_btn.setCursor(Qt.CursorShape.ForbiddenCursor)
@@ -355,11 +356,11 @@ def create_health_tab(dialog) -> QWidget:
     else:
         dialog.health_h3adcrab_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         dialog.health_h3adcrab_btn.setStyleSheet(crab_btn_style)
-        dialog.health_h3adcrab_btn.setToolTip("Install or update SLSsteam via Headcrab installer")
+        dialog.health_h3adcrab_btn.setToolTip(tr("Install or update SLSsteam via Headcrab installer"))
         dialog.health_h3adcrab_btn.clicked.connect(lambda: on_h3adcrab_clicked(dialog))
     crab_row.addWidget(dialog.health_h3adcrab_btn, 1)
 
-    dialog.health_r3set_crab_btn = QPushButton("r3set-crab")
+    dialog.health_r3set_crab_btn = QPushButton(tr('r3set-crab'))
     if _crab_unsupported_reason:
         dialog.health_r3set_crab_btn.setEnabled(False)
         dialog.health_r3set_crab_btn.setCursor(Qt.CursorShape.ForbiddenCursor)
@@ -368,15 +369,15 @@ def create_health_tab(dialog) -> QWidget:
     else:
         dialog.health_r3set_crab_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         dialog.health_r3set_crab_btn.setStyleSheet(crab_danger_btn_style)
-        dialog.health_r3set_crab_btn.setToolTip("Uninstall SLSsteam/Headcrab and reset Steam to vanilla")
+        dialog.health_r3set_crab_btn.setToolTip(tr("Uninstall SLSsteam/Headcrab and reset Steam to vanilla"))
         dialog.health_r3set_crab_btn.clicked.connect(lambda: on_r3set_crab_clicked(dialog))
     crab_row.addWidget(dialog.health_r3set_crab_btn, 1)
 
-    dialog.health_smallcrab_btn = QPushButton("smallcrab")
+    dialog.health_smallcrab_btn = QPushButton(tr("smallcrab"))
     dialog.health_smallcrab_btn.setEnabled(False)
     dialog.health_smallcrab_btn.setCursor(Qt.CursorShape.ForbiddenCursor)
     dialog.health_smallcrab_btn.setStyleSheet(disabled_crab_style)
-    dialog.health_smallcrab_btn.setToolTip("smallcrab installer is temporarily disabled")
+    dialog.health_smallcrab_btn.setToolTip(tr("smallcrab installer is temporarily disabled"))
     crab_row.addWidget(dialog.health_smallcrab_btn, 1)
 
     sls_layout.addLayout(crab_row)
@@ -392,10 +393,10 @@ def create_health_tab(dialog) -> QWidget:
     dialog.health_steam_updates_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
     steam_updates_row.addWidget(dialog.health_steam_updates_lbl, 1)
 
-    dialog.health_steam_updates_btn = QPushButton("Disable Steam Updates")
+    dialog.health_steam_updates_btn = QPushButton(tr("Disable Steam Updates"))
     dialog.health_steam_updates_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.health_steam_updates_btn.setStyleSheet(crab_btn_style)
-    dialog.health_steam_updates_btn.setToolTip("Steam reads steam.cfg when it starts, so this applies on the next Steam start.")
+    dialog.health_steam_updates_btn.setToolTip(tr("Steam reads steam.cfg when it starts, so this applies on the next Steam start."))
     dialog.health_steam_updates_btn.clicked.connect(lambda: on_steam_updates_clicked(dialog))
     steam_updates_row.addWidget(dialog.health_steam_updates_btn, 0)
 
@@ -405,9 +406,9 @@ def create_health_tab(dialog) -> QWidget:
 
     # ── 2. SLS Config (Linux/Steam Deck) ──────────────────────────────
     if sys.platform == "linux":
-        sls_cfg_card, sls_cfg_layout = dialog._create_card_frame("SLS Config")
+        sls_cfg_card, sls_cfg_layout = dialog._create_card_frame(tr('SLS Config'))
 
-        sls_cfg_desc = QLabel("Validate and synchronize ~/.config/SLSsteam/config.yaml against upstream template.")
+        sls_cfg_desc = QLabel(tr("Validate and synchronize ~/.config/SLSsteam/config.yaml against upstream template."))
         sls_cfg_desc.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt; font-weight: 400; border: none; background: transparent;")
         sls_cfg_desc.setWordWrap(True)
         sls_cfg_layout.addWidget(sls_cfg_desc)
@@ -437,20 +438,20 @@ def create_health_tab(dialog) -> QWidget:
             }
         """
 
-        dialog.assfixer_check_btn = QPushButton("Check")
+        dialog.assfixer_check_btn = QPushButton(tr("Check"))
         dialog.assfixer_check_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         dialog.assfixer_check_btn.setStyleSheet(btn_style)
         dialog.assfixer_check_btn.clicked.connect(lambda: run_assfixer_check(dialog))
         btn_row.addWidget(dialog.assfixer_check_btn)
 
-        dialog.assfixer_repair_btn = QPushButton("Fix Config")
+        dialog.assfixer_repair_btn = QPushButton(tr("Fix Config"))
         dialog.assfixer_repair_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         dialog.assfixer_repair_btn.setStyleSheet(STYLE_FIX_CONFIG_BLINK_A)
         dialog.assfixer_repair_btn.setEnabled(False)
         dialog.assfixer_repair_btn.clicked.connect(lambda: run_assfixer_repair(dialog))
         btn_row.addWidget(dialog.assfixer_repair_btn)
 
-        dialog.assfixer_restore_btn = QPushButton("Restore Backup")
+        dialog.assfixer_restore_btn = QPushButton(tr("Restore Backup"))
         dialog.assfixer_restore_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         dialog.assfixer_restore_btn.setStyleSheet(btn_style)
         try:
@@ -480,14 +481,14 @@ def create_health_tab(dialog) -> QWidget:
                 _start_assfixer_blink(dialog)
                 issues = getattr(assfixer, "boot_issues", [])
                 if issues:
-                    dialog.assfixer_status_lbl.setText(f"[!] SLS config has {len(issues)} issue(s) needing fix")
+                    dialog.assfixer_status_lbl.setText(tr('[!] SLS config has {0} issue(s) needing fix').format(len(issues),))
                     dialog.assfixer_status_lbl.setToolTip("\n".join(issues))
                     dialog.assfixer_status_lbl.setStyleSheet("color: #e0af68; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
                     dialog.assfixer_status_lbl.show()
             else:
                 dialog.assfixer_repair_btn.hide()
         except Exception as e:
-            logger.debug(f"Failed to check boot_status for health tab: {e}")
+            logger.debug(tr('Failed to check boot_status for health tab: {0}').format(e))
             dialog.assfixer_repair_btn.hide()
 
         layout.addWidget(sls_cfg_card)
@@ -496,17 +497,17 @@ def create_health_tab(dialog) -> QWidget:
     rec_card, rec_layout = dialog._create_card_frame("")
     rec_header_row = QHBoxLayout()
     rec_header_row.setContentsMargins(0, 0, 0, 2)
-    rec_title_lbl = QLabel("Recommended Settings")
+    rec_title_lbl = QLabel(tr("Recommended Settings"))
     rec_title_lbl.setStyleSheet(f"font-size: 10pt; font-weight: bold; color: {dialog.accent_color}; border: none; background: transparent;")
     rec_header_row.addWidget(rec_title_lbl)
     rec_header_row.addStretch()
 
-    dialog.rec_score_badge = QLabel(f"{status_dot()} Checking...")
+    dialog.rec_score_badge = QLabel(tr('{0} Checking...').format(status_dot(),))
     dialog.rec_score_badge.setStyleSheet("font-size: 8.5pt; font-weight: bold; color: #81C784; background: rgba(76, 175, 80, 0.12); border: 1px solid rgba(76, 175, 80, 0.35); border-radius: 6px; padding: 2px 10px;")
     rec_header_row.addWidget(dialog.rec_score_badge)
     rec_layout.addLayout(rec_header_row)
 
-    rec_desc = QLabel("Essential settings recommended for the optimal ASSella workflow.")
+    rec_desc = QLabel(tr("Essential settings recommended for the optimal ASSella workflow."))
     rec_desc.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt; font-weight: 400; border: none; background: transparent; margin-bottom: 4px;")
     rec_desc.setWordWrap(True)
     rec_layout.addWidget(rec_desc)
@@ -517,8 +518,8 @@ def create_health_tab(dialog) -> QWidget:
     dialog.twp_chk_gateway.setChecked(dialog.settings.value("isp_bypass_mode", "auto", type=str) == "auto")
     dialog.twp_chk_gateway.toggled.connect(lambda: on_rec_setting_toggled(dialog))
     rec_layout.addWidget(create_rec_setting_row(
-        "Hubcap Gateway (Auto)",
-        "Smart fallback routing to bypass ISP throttling and rate limits",
+        tr("Hubcap Gateway (Auto)"),
+        tr("Smart fallback routing to bypass ISP throttling and rate limits"),
         dialog.twp_chk_gateway,
     ))
 
@@ -526,8 +527,8 @@ def create_health_tab(dialog) -> QWidget:
     dialog.twp_chk_sls_api.setChecked(dialog.settings.value("experimental_acf_independent", False, type=bool))
     dialog.twp_chk_sls_api.toggled.connect(lambda: on_rec_setting_toggled(dialog))
     rec_layout.addWidget(create_rec_setting_row(
-        "SLSsteam Native API",
-        "Native ACF generation and automated Steam game registration",
+        tr("SLSsteam Native API"),
+        tr("Native ACF generation and automated Steam game registration"),
         dialog.twp_chk_sls_api,
     ))
 
@@ -535,8 +536,8 @@ def create_health_tab(dialog) -> QWidget:
     dialog.twp_chk_achievements.setChecked(not dialog.settings.value("generate_achievements", True, type=bool))
     dialog.twp_chk_achievements.toggled.connect(lambda: on_rec_setting_toggled(dialog))
     rec_layout.addWidget(create_rec_setting_row(
-        "Skip achievement generation",
-        "Skip legacy achievement schema generation to accelerate downloads",
+        tr("Skip achievement generation"),
+        tr("Skip legacy achievement schema generation to accelerate downloads"),
         dialog.twp_chk_achievements,
     ))
 
@@ -544,12 +545,12 @@ def create_health_tab(dialog) -> QWidget:
     dialog.twp_chk_macos.setChecked(dialog.settings.value("hide_macos_depots", False, type=bool))
     dialog.twp_chk_macos.toggled.connect(lambda: on_rec_setting_toggled(dialog))
     rec_layout.addWidget(create_rec_setting_row(
-        "Hide Platform Clutter",
-        "Filter out unnecessary macOS & Android depots from download queues",
+        tr("Hide Platform Clutter"),
+        tr("Filter out unnecessary macOS & Android depots from download queues"),
         dialog.twp_chk_macos,
     ))
 
-    dialog.health_apply_rec_btn = QPushButton("Apply Recommended Settings")
+    dialog.health_apply_rec_btn = QPushButton(tr("Apply Recommended Settings"))
     dialog.health_apply_rec_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.health_apply_rec_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     dialog.health_apply_rec_btn.setStyleSheet(f"""
@@ -580,7 +581,7 @@ def create_health_tab(dialog) -> QWidget:
     scroll.setWidget(container)
     outer_layout.addWidget(scroll)
 
-    dialog.tab_widget.addTab(tab, "Health")
+    dialog.tab_widget.addTab(tab, tr("Health"))
     QTimer.singleShot(50, lambda: refresh_health_tab_status(dialog))
     return tab
 
@@ -601,26 +602,26 @@ def refresh_health_tab_status(dialog) -> None:
 
     # 1. SLSsteam Binary
     if installed:
-        dialog.health_sls_bin_btn.set_state("ok", "Detected")
+        dialog.health_sls_bin_btn.set_state("ok", tr("Detected"))
         if hasattr(dialog, "health_sls_path_lbl") and dialog.health_sls_path_lbl:
             dialog.health_sls_path_lbl.setText(so_path)
     else:
-        dialog.health_sls_bin_btn.set_state("error", "Not Detected")
+        dialog.health_sls_bin_btn.set_state("error", tr("Not Detected"))
         if hasattr(dialog, "health_sls_path_lbl") and dialog.health_sls_path_lbl:
-            dialog.health_sls_path_lbl.setText("Not detected")
+            dialog.health_sls_path_lbl.setText(tr("Not detected"))
 
     # 2. SLS Process
     if not steam_running:
-        dialog.health_sls_proc_btn.set_state("neutral", "Inactive")
+        dialog.health_sls_proc_btn.set_state("neutral", tr("Inactive"))
     elif sls_active:
-        dialog.health_sls_proc_btn.set_state("ok", "Active")
+        dialog.health_sls_proc_btn.set_state("ok", tr("Active"))
     else:
-        dialog.health_sls_proc_btn.set_state("warn" if installed else "neutral", "Inactive")
+        dialog.health_sls_proc_btn.set_state("warn" if installed else "neutral", tr("Inactive"))
 
     # 3. Version Check (Async)
     if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-        dialog.health_sls_ver_btn.title_lbl.setText("Version")
-    dialog.health_sls_ver_btn.set_state("neutral", "Checking...")
+        dialog.health_sls_ver_btn.title_lbl.setText(tr("Version"))
+    dialog.health_sls_ver_btn.set_state("neutral", tr("Checking..."))
 
     def _ver_worker():
         try:
@@ -645,32 +646,32 @@ def handle_sls_version_check_done(dialog, result: dict) -> None:
     tag = result.get("release_tag") or ""
     if status == "up_to_date":
         if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-            dialog.health_sls_ver_btn.title_lbl.setText(tag if tag else "SLSsteam Version")
-        dialog.health_sls_ver_btn.set_state("ok", "Up to date!")
+            dialog.health_sls_ver_btn.title_lbl.setText(tag if tag else tr("SLSsteam Version"))
+        dialog.health_sls_ver_btn.set_state("ok", tr("Up to date!"))
     elif status == "outdated":
         if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-            dialog.health_sls_ver_btn.title_lbl.setText(tag if tag else "SLSsteam Version")
-        dialog.health_sls_ver_btn.set_state("warn", "Update!")
+            dialog.health_sls_ver_btn.title_lbl.setText(tag if tag else tr("SLSsteam Version"))
+        dialog.health_sls_ver_btn.set_state("warn", tr("Update!"))
     elif status == "no_local":
         if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-            dialog.health_sls_ver_btn.title_lbl.setText("Version")
-        dialog.health_sls_ver_btn.set_state("neutral", "Not Installed")
+            dialog.health_sls_ver_btn.title_lbl.setText(tr("Version"))
+        dialog.health_sls_ver_btn.set_state("neutral", tr("Not Installed"))
     else:
         from ui.dialogs.settings_sls import is_headcrab_installed, get_sls_paths
         paths = get_sls_paths()
         if paths.get("detected"):
             if is_headcrab_installed():
                 if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-                    dialog.health_sls_ver_btn.title_lbl.setText("SLSsteam Version")
+                    dialog.health_sls_ver_btn.title_lbl.setText(tr("SLSsteam Version"))
                 dialog.health_sls_ver_btn.set_state("ok", "Headcrab")
             else:
                 if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-                    dialog.health_sls_ver_btn.title_lbl.setText("SLSsteam Version")
-                dialog.health_sls_ver_btn.set_state("ok", "Detected")
+                    dialog.health_sls_ver_btn.title_lbl.setText(tr("SLSsteam Version"))
+                dialog.health_sls_ver_btn.set_state("ok", tr("Detected"))
         else:
             if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-                dialog.health_sls_ver_btn.title_lbl.setText("Version")
-            dialog.health_sls_ver_btn.set_state("neutral", "Unknown")
+                dialog.health_sls_ver_btn.title_lbl.setText(tr("Version"))
+            dialog.health_sls_ver_btn.set_state("neutral", tr("Unknown"))
 
 
 def on_sls_bin_tile_clicked(dialog) -> None:
@@ -694,8 +695,8 @@ def on_sls_version_tile_clicked(dialog) -> None:
             return
         reply = ThemedMessageBox.question(
             dialog,
-            "SLSsteam Update Available",
-            "A newer SLSsteam build is available. Run Headcrab to install or update?",
+            tr("SLSsteam Update Available"),
+            tr("A newer SLSsteam build is available. Run Headcrab to install or update?"),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes
         )
@@ -704,8 +705,8 @@ def on_sls_version_tile_clicked(dialog) -> None:
             return
 
     if hasattr(dialog.health_sls_ver_btn, "title_lbl"):
-        dialog.health_sls_ver_btn.title_lbl.setText("Version")
-    dialog.health_sls_ver_btn.set_state("neutral", "Checking...")
+        dialog.health_sls_ver_btn.title_lbl.setText(tr("Version"))
+    dialog.health_sls_ver_btn.set_state("neutral", tr("Checking..."))
 
     def _ver_worker():
         try:
@@ -734,7 +735,7 @@ def update_rec_score_badge(dialog) -> None:
     active_count = sum(1 for chk in chk_list if chk and chk.isChecked())
     total = len(chk_list)
     if active_count == total:
-        dialog.rec_score_badge.setText(f"{status_dot()} {active_count}/{total} Optimal")
+        dialog.rec_score_badge.setText(tr('{0} {1}/{2} Optimal').format(status_dot(), active_count, total))
         dialog.rec_score_badge.setStyleSheet(
             "font-size: 8.5pt; font-weight: bold; color: #81C784; "
             "background: rgba(76, 175, 80, 0.12); "
@@ -743,9 +744,9 @@ def update_rec_score_badge(dialog) -> None:
         )
         if hasattr(dialog, "health_apply_rec_btn") and dialog.health_apply_rec_btn:
             dialog.health_apply_rec_btn.setEnabled(False)
-            dialog.health_apply_rec_btn.setToolTip("All recommended settings are already applied.")
+            dialog.health_apply_rec_btn.setToolTip(tr("All recommended settings are already applied."))
     else:
-        dialog.rec_score_badge.setText(f"{status_dot()} {active_count}/{total} Recommended")
+        dialog.rec_score_badge.setText(tr('{0} {1}/{2} Recommended').format(status_dot(), active_count, total))
         dialog.rec_score_badge.setStyleSheet(
             "font-size: 8.5pt; font-weight: bold; color: #FFB74D; "
             "background: rgba(255, 152, 0, 0.12); "
@@ -754,7 +755,7 @@ def update_rec_score_badge(dialog) -> None:
         )
         if hasattr(dialog, "health_apply_rec_btn") and dialog.health_apply_rec_btn:
             dialog.health_apply_rec_btn.setEnabled(True)
-            dialog.health_apply_rec_btn.setToolTip("Click to apply all recommended settings.")
+            dialog.health_apply_rec_btn.setToolTip(tr("Click to apply all recommended settings."))
 
 
 def apply_health_recommended_settings(dialog) -> None:
@@ -800,13 +801,13 @@ def apply_health_recommended_settings(dialog) -> None:
         dialog.hide_android_depots_checkbox.setChecked(True)
 
     update_rec_score_badge(dialog)
-    ThemedMessageBox.information(dialog, "Settings Applied", "Recommended workflow settings applied successfully!")
+    ThemedMessageBox.information(dialog, tr("Settings Applied"), tr("Recommended workflow settings applied successfully!"))
 
 
 def run_assfixer_check(dialog) -> None:
-    logger.info("ASSfixer check triggered from Settings.")
+    logger.info(tr("ASSfixer check triggered from Settings."))
     dialog.assfixer_check_btn.setEnabled(False)
-    dialog.assfixer_status_lbl.setText("Checking config against upstream template...")
+    dialog.assfixer_status_lbl.setText(tr("Checking config against upstream template..."))
     dialog.assfixer_status_lbl.setStyleSheet("color: #7aa2f7; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
     dialog.assfixer_status_lbl.show()
 
@@ -824,7 +825,7 @@ def run_assfixer_check(dialog) -> None:
 
 def handle_assfixer_check_done(dialog, result) -> None:
     needs_repair, summary, details = result
-    logger.info(f"ASSfixer check UI handler received result: needs_repair={needs_repair}, summary='{summary}', details_count={len(details)}")
+    logger.info(tr("ASSfixer check UI handler received result: needs_repair={0}, summary='{1}', details_count={2}").format(needs_repair, summary, len(details)))
     dialog.assfixer_check_btn.setEnabled(True)
     if needs_repair:
         dialog.assfixer_repair_btn.setEnabled(True)
@@ -840,11 +841,11 @@ def handle_assfixer_check_done(dialog, result) -> None:
             assfixer.boot_status = "needs_fix"
             assfixer.boot_issues = details[:] if details else [summary]
         except Exception as _silent_err:
-            logger.debug("[health_tab] handle_assfixer_check_done: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[health_tab] handle_assfixer_check_done: ignored %s"), _silent_err, exc_info=False)
     else:
         _stop_assfixer_blink(dialog)
         dialog.assfixer_repair_btn.hide()
-        dialog.assfixer_status_lbl.setText(f"[OK] {summary}")
+        dialog.assfixer_status_lbl.setText(tr('[OK] {0}').format(summary,))
         dialog.assfixer_status_lbl.setStyleSheet("color: #9ece6a; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
         dialog.assfixer_status_lbl.setToolTip("")
         dialog.assfixer_status_lbl.show()
@@ -853,7 +854,7 @@ def handle_assfixer_check_done(dialog, result) -> None:
             assfixer.boot_status = "optimal"
             assfixer.boot_issues = []
         except Exception as _silent_err:
-            logger.debug("[health_tab] handle_assfixer_check_done: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[health_tab] handle_assfixer_check_done: ignored %s"), _silent_err, exc_info=False)
 
 
 def run_assfixer_repair(dialog) -> None:
@@ -866,7 +867,7 @@ def run_assfixer_repair(dialog) -> None:
 
     _stop_assfixer_blink(dialog)
     dialog.assfixer_repair_btn.setEnabled(False)
-    dialog.assfixer_status_lbl.setText("Repairing and synchronizing config...")
+    dialog.assfixer_status_lbl.setText(tr("Repairing and synchronizing config..."))
     dialog.assfixer_status_lbl.setStyleSheet("color: #7aa2f7; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
     dialog.assfixer_status_lbl.show()
 
@@ -890,35 +891,35 @@ def handle_assfixer_repair_done(dialog, result) -> None:
     if success:
         _stop_assfixer_blink(dialog)
         dialog.assfixer_repair_btn.hide()
-        dialog.assfixer_status_lbl.setText(f"[OK] {msg}")
+        dialog.assfixer_status_lbl.setText(tr('[OK] {0}').format(msg,))
         dialog.assfixer_status_lbl.setStyleSheet("color: #9ece6a; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
         try:
             from utils import assfixer
             assfixer.boot_status = "optimal"
             assfixer.boot_issues = []
         except Exception as _silent_err:
-            logger.debug("[health_tab] handle_assfixer_repair_done: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[health_tab] handle_assfixer_repair_done: ignored %s"), _silent_err, exc_info=False)
         if hasattr(dialog, "main_window") and dialog.main_window:
             try:
                 if hasattr(dialog.main_window, "update_visor_status"):
                     dialog.main_window.update_visor_status()
             except Exception as _silent_err:
-                logger.debug("[health_tab] handle_assfixer_repair_done: ignored %s", _silent_err, exc_info=False)
-        ThemedMessageBox.information(dialog, "ASSfixer", msg)
+                logger.debug(tr("[health_tab] handle_assfixer_repair_done: ignored %s"), _silent_err, exc_info=False)
+        ThemedMessageBox.information(dialog, tr("ASSfixer"), msg)
     else:
         dialog.assfixer_repair_btn.setEnabled(True)
         dialog.assfixer_repair_btn.show()
         _start_assfixer_blink(dialog)
-        dialog.assfixer_status_lbl.setText(f"[FAIL] {msg}")
+        dialog.assfixer_status_lbl.setText(tr('[FAIL] {0}').format(msg,))
         dialog.assfixer_status_lbl.setStyleSheet("color: #f7768e; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
-        ThemedMessageBox.warning(dialog, "ASSfixer", msg)
+        ThemedMessageBox.warning(dialog, tr("ASSfixer"), msg)
 
 
 def run_assfixer_restore(dialog) -> None:
     reply = ThemedMessageBox.question(
         dialog,
-        "Restore Config Backup",
-        "Are you sure you want to restore the latest config backup?\nThis will overwrite current config.yaml.",
+        tr("Restore Config Backup"),
+        tr("Are you sure you want to restore the latest config backup?\nThis will overwrite current config.yaml."),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -930,18 +931,18 @@ def run_assfixer_restore(dialog) -> None:
         success, msg, bak_path = restore_config_backup()
         dialog.assfixer_restore_btn.setEnabled(has_config_backup())
         if success:
-            dialog.assfixer_status_lbl.setText(f"[OK] {msg}")
+            dialog.assfixer_status_lbl.setText(tr('[OK] {0}').format(msg,))
             dialog.assfixer_status_lbl.setStyleSheet("color: #9ece6a; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
             dialog.assfixer_status_lbl.show()
-            ThemedMessageBox.information(dialog, "Backup Restored", msg)
+            ThemedMessageBox.information(dialog, tr("Backup Restored"), msg)
         else:
-            dialog.assfixer_status_lbl.setText(f"[FAIL] {msg}")
+            dialog.assfixer_status_lbl.setText(tr('[FAIL] {0}').format(msg,))
             dialog.assfixer_status_lbl.setStyleSheet("color: #f7768e; font-size: 8.5pt; margin-top: 2px; border: none; background: transparent;")
             dialog.assfixer_status_lbl.show()
-            ThemedMessageBox.warning(dialog, "Restore Failed", msg)
+            ThemedMessageBox.warning(dialog, tr("Restore Failed"), msg)
 
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Restore Error", str(e))
+        ThemedMessageBox.critical(dialog, tr("Restore Error"), str(e))
 
 
 def _launch_terminal_and_quit_app(dialog, cmd: list) -> bool:
@@ -962,7 +963,7 @@ def _slssteam_config_path() -> Path:
         from utils.yaml_config_manager import get_user_config_path
         return get_user_config_path()
     except Exception as e:
-        logger.warning("Could not resolve the SLSsteam config path: %s", e)
+        logger.warning(tr('Could not resolve the SLSsteam config path: %s'), e)
         from utils.assfixer import DEFAULT_CONFIG_PATH
         return DEFAULT_CONFIG_PATH
 
@@ -979,7 +980,7 @@ def _backup_slssteam_config(config_path: Path) -> Tuple[bool, str]:
         from utils.assfixer import make_backup_with_rotation
         backup = make_backup_with_rotation(config_path)
     except Exception as e:
-        logger.error("Could not back up %s: %s", config_path, e)
+        logger.error(tr("Could not back up %s: %s"), config_path, e)
         return False, f"Could not back up {config_path}: {e}"
     return True, str(backup)
 
@@ -990,23 +991,16 @@ def _confirm_slssteam_backup(dialog, installer: str = "Headcrab") -> Tuple[bool,
 
     if installer == "smallcrab":
         msg = (
-            "Headcrab - the installer smallcrab is forked from - rewrites the SLSsteam "
-            "configuration when it installs, and smallcrab patches the same Steam files.\n\n"
-            f"Config file:\n{config_path}\n\n"
-            "Back it up first if you keep custom settings there. ASSella can make the copy "
-            "for you and restore it later from Health -> SLS Config -> Restore Backup."
+            tr('Headcrab - the installer smallcrab is forked from - rewrites the SLSsteam configuration when it installs, and smallcrab patches the same Steam files.\n\nConfig file:\n{0}\n\nBack it up first if you keep custom settings there. ASSella can make the copy for you and restore it later from Health -> SLS Config -> Restore Backup.').format(config_path)
         )
     else:
         msg = (
-            "Headcrab rewrites the SLSsteam configuration when it installs.\n\n"
-            f"Config file:\n{config_path}\n\n"
-            "Back it up first if you keep custom settings there. ASSella can make the copy "
-            "for you and restore it later from Health -> SLS Config -> Restore Backup."
+            tr('Headcrab rewrites the SLSsteam configuration when it installs.\n\nConfig file:\n{0}\n\nBack it up first if you keep custom settings there. ASSella can make the copy for you and restore it later from Health -> SLS Config -> Restore Backup.').format(config_path)
         )
 
     choice = ThemedMessageBox.choices(
         dialog,
-        "Back Up Your SLSsteam Config",
+        tr("Back Up Your SLSsteam Config"),
         msg,
         [
             ("Back Up Now", "backup"),
@@ -1024,7 +1018,7 @@ def _confirm_slssteam_backup(dialog, installer: str = "Headcrab") -> Tuple[bool,
 
     ok, backup_path = _backup_slssteam_config(config_path)
     if not ok:
-        ThemedMessageBox.warning(dialog, "Backup Failed", backup_path)
+        ThemedMessageBox.warning(dialog, tr("Backup Failed"), backup_path)
         return True, ""
     if not backup_path:
         return True, ""
@@ -1039,13 +1033,13 @@ def on_h3adcrab_clicked(dialog) -> None:
 
     choice = ThemedMessageBox.choices(
         dialog,
-        "Run Headcrab",
-        "Choose an installation script source to run in terminal:\n\n"
+        tr("Run Headcrab"),
+        tr("Choose an installation script source to run in terminal:\n\n"
         "Option 1: Primary mirror (Cloudflare Pages)\n"
         "curl -fsSL headcrab.pages.dev | bash\n\n"
         "Option 2: Alternative mirror (runn.i.ng / GitHub)\n"
         'curl -fsSL "https://runn.i.ng/Deadboy666/h3adcr-b/refs/heads/main/headcrab.sh" | bash\n\n'
-        "A terminal window will open and ASSella will close so Headcrab can safely configure SLSsteam without file conflicts."
+        "A terminal window will open and ASSella will close so Headcrab can safely configure SLSsteam without file conflicts.")
         + backup_note,
         [
             ("Option 1 (Cloudflare)", "opt1"),
@@ -1055,10 +1049,10 @@ def on_h3adcrab_clicked(dialog) -> None:
         default="opt1",
     )
     if choice == "opt1":
-        cmd = ["bash", "-c", "curl -fsSL headcrab.pages.dev | bash; echo; echo '--- Done. Press Enter to close ---'; read _"]
+        cmd = ["bash", "-c", tr("curl -fsSL headcrab.pages.dev | bash; echo; echo '--- Done. Press Enter to close ---'; read _")]
         _launch_terminal_and_quit_app(dialog, cmd)
     elif choice == "opt2":
-        cmd = ["bash", "-c", 'curl -fsSL "https://runn.i.ng/Deadboy666/h3adcr-b/refs/heads/main/headcrab.sh" | bash; echo; echo \'--- Done. Press Enter to close ---\'; read _']
+        cmd = ["bash", "-c", tr('curl -fsSL "https://runn.i.ng/Deadboy666/h3adcr-b/refs/heads/main/headcrab.sh" | bash; echo; echo \'--- Done. Press Enter to close ---\'; read _')]
         _launch_terminal_and_quit_app(dialog, cmd)
 
 
@@ -1066,16 +1060,16 @@ def on_r3set_crab_clicked(dialog) -> None:
     """Confirm and run reset2vanilla script in terminal without emojis."""
     reply = ThemedMessageBox.question(
         dialog,
-        "Reset Steam to Vanilla",
-        "This will uninstall SLSsteam and Headcrab, and put Steam client back to original.\n"
+        tr("Reset Steam to Vanilla"),
+        tr("This will uninstall SLSsteam and Headcrab, and put Steam client back to original.\n"
         "You will not lose the games you added.\n\n"
         "A terminal window will open and ASSella will close to allow the reset process to run.\n\n"
-        "Do you want to proceed?",
+        "Do you want to proceed?"),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
     if reply == ThemedMessageBox.StandardButton.Yes:
-        cmd = ["bash", "-c", 'curl -fsSL "https://raw.githubusercontent.com/Deadboy666/h3adcr-b-modul3s/refs/heads/main/reset2vanilla.sh" | bash; echo; echo \'--- Done. Press Enter to close ---\'; read _']
+        cmd = ["bash", "-c", tr('curl -fsSL "https://raw.githubusercontent.com/Deadboy666/h3adcr-b-modul3s/refs/heads/main/reset2vanilla.sh" | bash; echo; echo \'--- Done. Press Enter to close ---\'; read _')]
         _launch_terminal_and_quit_app(dialog, cmd)
 
 
@@ -1095,16 +1089,15 @@ def refresh_steam_updates_control(dialog) -> None:
     path = existing if existing is not None else target_steam_cfg()
 
     if blocked:
-        btn.setText("Enable Steam Updates")
+        btn.setText(tr("Enable Steam Updates"))
     else:
-        btn.setText("Disable Steam Updates")
+        btn.setText(tr("Disable Steam Updates"))
 
     if lbl is not None:
-        lbl.setText("Steam need restart after changes.")
+        lbl.setText(tr("Steam need restart after changes."))
 
     btn.setToolTip(
-        f"Toggles {path}\n"
-        "Steam reads steam.cfg when it starts, so the change applies on the next Steam start."
+        tr('Toggles {0}\nSteam reads steam.cfg when it starts, so the change applies on the next Steam start.').format(path,)
     )
 
 
@@ -1117,11 +1110,11 @@ def on_steam_updates_clicked(dialog) -> None:
     if blocked:
         reply = ThemedMessageBox.question(
             dialog,
-            "Enable Steam Updates",
-            "Enabling Steam updates is NOT recommended!\n\n"
+            tr("Enable Steam Updates"),
+            tr("Enabling Steam updates is NOT recommended!\n\n"
             "Allowing Steam to update itself may overwrite the launcher patches and cause SLSsteam to become incompatible or stop working.\n\n"
             "Make sure you are aware of this before proceeding!\n\n"
-            "Are you sure you want to enable Steam updates?",
+            "Are you sure you want to enable Steam updates?"),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )
@@ -1134,12 +1127,12 @@ def on_steam_updates_clicked(dialog) -> None:
     _refresh_main_window_status(dialog)
 
     if not ok:
-        ThemedMessageBox.critical(dialog, "Steam Updates", message)
+        ThemedMessageBox.critical(dialog, tr("Steam Updates"), message)
         return
 
     ThemedMessageBox.information(
         dialog,
-        "Steam Updates",
+        tr("Steam Updates"),
         message + "\n\nSteam reads steam.cfg when it starts - restart Steam for this to take effect.",
     )
 
@@ -1152,7 +1145,7 @@ def _refresh_main_window_status(dialog) -> None:
     try:
         main_window.refresh_system_status()
     except Exception as e:
-        logger.warning("Could not refresh the main window status: %s", e)
+        logger.warning(tr('Could not refresh the main window status: %s'), e)
 
 
 # ── smallcrab ───────────────────────────────────────────────────────────
@@ -1164,8 +1157,8 @@ def _confirm_smallcrab(dialog, backup_note: str = "") -> bool:
     """Explain what smallcrab does, then ask whether to run it."""
     choice = ThemedMessageBox.choices(
         dialog,
-        "Run smallcrab",
-        "smallcrab is an experimental fork of Headcrab.\n\n"
+        tr("Run smallcrab"),
+        tr("smallcrab is an experimental fork of Headcrab.\n\n"
         "What it does:\n"
         "  - Patches your Steam client so SLSsteam loads.\n"
         "  - Does not downgrade or update Steam.\n"
@@ -1174,9 +1167,9 @@ def _confirm_smallcrab(dialog, backup_note: str = "") -> bool:
         "The script may also ask to create steam.cfg, which stops Steam from updating "
         "itself. You can undo that with the Steam Updates button in this tab.\n\n"
         "A terminal window will open and ASSella will close, the same as the h3adcrab "
-        "button." + backup_note,
+        "button.") + backup_note,
         [
-            ("Run smallcrab", "run"),
+            (tr("Run smallcrab"), "run"),
             ("Cancel", "cancel"),
         ],
         default="run",

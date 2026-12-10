@@ -32,6 +32,7 @@ from .assets import (
     POWER_SVG,
     SEARCH_SVG,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +95,7 @@ class BottomTitleBar(QFrame):
         self._update_button_styles()
         self._update_button_colors()
         self._sync_snow_timer()
-        logger.debug("CustomTitleBar initialized.")
+        logger.debug(tr("CustomTitleBar initialized."))
 
     def _setup_ui(self) -> None:
         """Setup the layout and widgets."""
@@ -170,7 +171,7 @@ class BottomTitleBar(QFrame):
                         break
         if not pixmap.isNull():
             self.logo_label.setPixmap(pixmap)
-        self.logo_label.setToolTip("ASSella")
+        self.logo_label.setToolTip(tr("ASSella"))
         layout.addWidget(self.logo_label, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addSpacing(6)
 
@@ -183,7 +184,7 @@ class BottomTitleBar(QFrame):
             getattr(self.parent_window, "open_credits_dialog", None),
         )
         self.version_label.setStyleSheet(f"color: {accent_color}; background: transparent; border: none;")
-        self.version_label.setToolTip("View credits")
+        self.version_label.setToolTip(tr("View credits"))
         layout.addWidget(self.version_label, alignment=Qt.AlignmentFlag.AlignLeft)
 
         # Pulse fading effect on the version label when an update is available
@@ -220,43 +221,43 @@ class BottomTitleBar(QFrame):
         self.status_button.setVisible(False)
 
         self.search_button = self._create_svg_button(
-            SEARCH_SVG, getattr(parent, "open_fetch_dialog", None), "Download Game"
+            SEARCH_SVG, getattr(parent, "open_fetch_dialog", None), tr("Download Game")
         )
         layout.addWidget(self.search_button)
 
         self.game_library_button = self._create_svg_button(
-            BOOK_SVG, getattr(parent, "open_game_library", None), "Game Library"
+            BOOK_SVG, getattr(parent, "open_game_library", None), tr("Game Library")
         )
         layout.addWidget(self.game_library_button)
 
         self.settings_button = self._create_svg_button(
-            GEAR_SVG, getattr(parent, "open_settings", None), "Settings"
+            GEAR_SVG, getattr(parent, "open_settings", None), tr("Settings")
         )
         layout.addWidget(self.settings_button)
 
         self.discord_button = self._create_svg_button(
-            DISCORD_SVG, self._open_discord, "Hubcap Manifest"
+            DISCORD_SVG, self._open_discord, tr("Hubcap Manifest")
         )
         layout.addWidget(self.discord_button)
 
         self.github_button = self._create_svg_button(
-            GITHUB_SVG, self._open_github_page, "Open ASSella on GitHub"
+            GITHUB_SVG, self._open_github_page, tr("Open ASSella on GitHub")
         )
         self.github_button.setCursor(Qt.CursorShape.PointingHandCursor)
         layout.addWidget(self.github_button)
 
         self.minimize_button = self._create_svg_button(
-            MINIMIZE, self._minimize_window, "Minimize"
+            MINIMIZE, self._minimize_window, tr("Minimize")
         )
         layout.addWidget(self.minimize_button)
 
         self.maximize_button = self._create_svg_button(
-            MAXIMIZE, self._maximize_window, "Maximize"
+            MAXIMIZE, self._maximize_window, tr("Maximize")
         )
         layout.addWidget(self.maximize_button)
 
         self.close_button = self._create_svg_button(
-            POWER_SVG, self._close_window, "Close"
+            POWER_SVG, self._close_window, tr("Close")
         )
         layout.addWidget(self.close_button)
 
@@ -367,7 +368,7 @@ class BottomTitleBar(QFrame):
                     state=self._snow_state,
                 )
         except Exception as e:
-            logger.debug(f"Titlebar holiday snow overlay skipped: {e}")
+            logger.debug(tr('Titlebar holiday snow overlay skipped: {0}').format(e))
 
     def _update_button_styles(self) -> None:
         """Update all button styles with custom border and background."""
@@ -454,7 +455,7 @@ class BottomTitleBar(QFrame):
             """
             button.setStyleSheet(stylesheet)
         except Exception as e:
-            logger.error(f"Failed to update colored circle button: {e}", exc_info=True)
+            logger.error(tr('Failed to update colored circle button: {0}').format(e), exc_info=True)
 
     def update_colored_circle_button(self, button: QPushButton, color: str) -> None:
         self._update_colored_circle_button(button, color)
@@ -486,7 +487,7 @@ class BottomTitleBar(QFrame):
             button.setIcon(QIcon(pixmap))
 
         except Exception as e:
-            logger.error(f"Failed to update SVG button color: {e}", exc_info=True)
+            logger.error(tr('Failed to update SVG button color: {0}').format(e), exc_info=True)
 
     def _create_svg_button(
         self,
@@ -513,8 +514,8 @@ class BottomTitleBar(QFrame):
             return button
 
         except Exception as e:
-            logger.error(f"Failed to create SVG button: {e}", exc_info=True)
-            fallback_button = QPushButton("X")
+            logger.error(tr('Failed to create SVG button: {0}').format(e), exc_info=True)
+            fallback_button = QPushButton(tr("X"))
             fallback_button.setFixedSize(20, 20)
             if on_click:
                 fallback_button.clicked.connect(on_click)
@@ -566,7 +567,7 @@ class BottomTitleBar(QFrame):
 
     def _open_github_page(self) -> None:
         """Open the ASSella GitHub repository."""
-        self._open_url("https://github.com/niwia/ASSella")
+        self._open_url("https://github.com/LucianoSkx/ASSella-BR")
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Handle mouse press for window movement."""
@@ -610,13 +611,13 @@ class BottomTitleBar(QFrame):
         """Blink the version label when an update is available."""
         if hasattr(self, "version_label") and self.version_label:
             if show:
-                self.version_label.setToolTip("Update available — click to view & install")
+                self.version_label.setToolTip(tr("Update available — click to view & install"))
                 self.fade_animation.start()
             else:
                 self.fade_animation.stop()
                 if hasattr(self, "opacity_effect") and self.opacity_effect:
                     self.opacity_effect.setOpacity(1.0)
-                self.version_label.setToolTip("View credits")
+                self.version_label.setToolTip(tr("View credits"))
 
     def trigger_update_flow(self) -> None:
         """Triggers the self-update logic on the main window."""

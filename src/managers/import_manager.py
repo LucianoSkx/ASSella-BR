@@ -12,6 +12,7 @@ Key operations:
   - resolve_missing_counterpart(): Fetch manifests via generate or full manifest API
 """
 
+from utils.i18n import tr
 import io
 import logging
 import re
@@ -53,15 +54,15 @@ class ImportManager:
         """
         results = []
         if not self._lua_dir.exists():
-            logger.info("[ImportManager] cached_luas/ directory not found, nothing to scan")
+            logger.info(tr("[ImportManager] cached_luas/ directory not found, nothing to scan"))
             return results
 
         if not self._dkm:
-            logger.error("[ImportManager] DepotKeyManager not available")
+            logger.error(tr("[ImportManager] DepotKeyManager not available"))
             return results
 
         cached_appids = set(self._dkm.get_all_cached_appids())
-        logger.info(f"[ImportManager] {len(cached_appids)} appid(s) already in depot_keys.db")
+        logger.info(tr('[ImportManager] {0} appid(s) already in depot_keys.db').format(len(cached_appids)))
 
         for lua_path in sorted(self._lua_dir.glob("*.lua")):
             try:
@@ -89,14 +90,12 @@ class ImportManager:
                     "depot_count": len(parsed.get("depot_keys", {})),
                 })
                 logger.info(
-                    f"[ImportManager] Found unregistered lua: {lua_path.name} "
-                    f"(AppID {appid}, {len(parsed.get('depot_keys', {}))} depot keys, "
-                    f"zip={'YES' if has_zip else 'NO'})"
+                    tr('[ImportManager] Found unregistered lua: {0} (AppID {1}, {2} depot keys, zip={3})').format(lua_path.name, appid, len(parsed.get('depot_keys', {})), 'YES' if has_zip else 'NO')
                 )
             except Exception as e:
-                logger.warning(f"[ImportManager] Failed to parse {lua_path.name}: {e}")
+                logger.warning(tr('[ImportManager] Failed to parse {0}: {1}').format(lua_path.name, e))
 
-        logger.info(f"[ImportManager] Scan complete: {len(results)} unregistered lua(s) found")
+        logger.info(tr('[ImportManager] Scan complete: {0} unregistered lua(s) found').format(len(results)))
         return results
 
     # ─────────────────────────────────────────────────────────────
@@ -116,7 +115,7 @@ class ImportManager:
         try:
             text = Path(lua_path).read_text(encoding="utf-8", errors="ignore")
         except Exception as e:
-            logger.error(f"[ImportManager] Cannot read {lua_path}: {e}")
+            logger.error(tr('[ImportManager] Cannot read {0}: {1}').format(lua_path, e))
             return None
 
         result = {
@@ -196,11 +195,11 @@ class ImportManager:
             from core.steam_api import get_depot_info_from_api
             pics_data = get_depot_info_from_api(int(appid))
         except Exception as e:
-            logger.error(f"[ImportManager] PICS fetch failed for AppID {appid}: {e}")
+            logger.error(tr('[ImportManager] PICS fetch failed for AppID {0}: {1}').format(appid, e))
             return False, {}
 
         if not pics_data or not pics_data.get("depots"):
-            logger.warning(f"[ImportManager] PICS returned no depot data for AppID {appid}")
+            logger.warning(tr('[ImportManager] PICS returned no depot data for AppID {0}').format(appid))
             return False, pics_data or {}
 
         pics_depots = pics_data.get("depots", {})
@@ -218,23 +217,22 @@ class ImportManager:
             checked += 1
             if str(lua_gid) == str(pics_gid):
                 matched += 1
-                logger.debug(f"[ImportManager] Depot {depot_id}: GID matches ({lua_gid})")
+                logger.debug(tr('[ImportManager] Depot {0}: GID matches ({1})').format(depot_id, lua_gid))
             else:
                 logger.info(
-                    f"[ImportManager] Depot {depot_id}: STALE "
-                    f"(lua={lua_gid}, pics={pics_gid})"
+                    tr('[ImportManager] Depot {0}: STALE (lua={1}, pics={2})').format(depot_id, lua_gid, pics_gid)
                 )
                 return False, pics_data
 
         if checked == 0:
             # No depots could be compared — conservatively mark as stale
             logger.warning(
-                f"[ImportManager] No comparable depots for AppID {appid} — treating as stale"
+                tr('[ImportManager] No comparable depots for AppID {0} — treating as stale').format(appid)
             )
             return False, pics_data
 
         logger.info(
-            f"[ImportManager] AppID {appid}: All {matched}/{checked} depots match — FRESH"
+            tr('[ImportManager] AppID {0}: All {1}/{2} depots match — FRESH').format(appid, matched, checked)
         )
         return True, pics_data
 
@@ -273,25 +271,25 @@ class ImportManager:
                 self._lua_dir.mkdir(parents=True, exist_ok=True)
                 import shutil
                 shutil.copy2(str(lua_path), str(target_lua))
-                logger.info(f"[ImportManager] Copied lua to {target_lua}")
+                logger.info(tr('[ImportManager] Copied lua to {0}').format(target_lua))
             except Exception as e:
-                logger.warning(f"[ImportManager] Failed to copy lua: {e}")
+                logger.warning(tr('[ImportManager] Failed to copy lua: {0}').format(e))
 
         # Step 2: Inject depot keys + token into DB
         if self._dkm and depot_keys:
             ts = int(time.time())
             self._dkm.save_depot_keys(appid, depot_keys, timestamp=ts)
-            logger.info(f"[ImportManager] Injected {len(depot_keys)} depot key(s) for AppID {appid}")
+            logger.info(tr('[ImportManager] Injected {0} depot key(s) for AppID {1}').format(len(depot_keys), appid))
             if app_token:
                 self._dkm.save_app_token(appid, app_token, timestamp=ts)
-                logger.info(f"[ImportManager] Injected AppToken for AppID {appid}")
+                logger.info(tr('[ImportManager] Injected AppToken for AppID {0}').format(appid))
 
         # Step 3: Check for existing manifest zip
         from core.morrenus_api import get_selected_branch
         sel_b = get_selected_branch(appid)
         zip_path = self._find_manifest_zip(appid, branch=sel_b)
         if zip_path:
-            logger.info(f"[ImportManager] Found existing manifest zip: {zip_path}")
+            logger.info(tr('[ImportManager] Found existing manifest zip: {0}').format(zip_path))
             return {
                 "appid": appid,
                 "game_name": game_name,
@@ -304,7 +302,7 @@ class ImportManager:
         # Step 4: No manifest zip — check staleness to decide API path
         if not manifest_gids:
             # No manifest GIDs in lua — can't verify staleness, need full fetch
-            logger.info(f"[ImportManager] No manifest GIDs in lua for {appid} — need full manifest API")
+            logger.info(tr('[ImportManager] No manifest GIDs in lua for {0} — need full manifest API').format(appid))
             return {
                 "appid": appid,
                 "game_name": game_name,
@@ -316,7 +314,7 @@ class ImportManager:
         is_fresh, pics_data = self.check_lua_staleness(appid, manifest_gids)
         if is_fresh:
             # Lua is fresh — use generate API (manifest only, cheaper)
-            logger.info(f"[ImportManager] Lua is fresh for {appid} — will use generate API")
+            logger.info(tr('[ImportManager] Lua is fresh for {0} — will use generate API').format(appid))
             return {
                 "appid": appid,
                 "game_name": game_name,
@@ -327,7 +325,7 @@ class ImportManager:
             }
         else:
             # Lua is stale — need full manifest API (lua + manifests)
-            logger.info(f"[ImportManager] Lua is stale for {appid} — will use manifest API")
+            logger.info(tr('[ImportManager] Lua is stale for {0} — will use manifest API').format(appid))
             return {
                 "appid": appid,
                 "game_name": game_name,
@@ -373,7 +371,7 @@ class ImportManager:
             manifest_gids = parsed.get("manifest_gids", {}) if parsed else {}
 
             if not manifest_gids:
-                logger.info(f"[ImportManager] No manifest GIDs in lua for {appid} — falling back to full manifest API")
+                logger.info(tr('[ImportManager] No manifest GIDs in lua for {0} — falling back to full manifest API').format(appid))
                 return self._fetch_via_manifest(appid, branch)
 
             import io
@@ -388,12 +386,12 @@ class ImportManager:
                     if raw_bytes and not s_err:
                         zf.writestr(f"{d_id}_{d_gid}.manifest", raw_bytes)
                     else:
-                        logger.warning(f"[ImportManager] Single manifest generate failed for depot {d_id}: {s_err}")
+                        logger.warning(tr('[ImportManager] Single manifest generate failed for depot {0}: {1}').format(d_id, s_err))
                         all_ok = False
                         break
 
             if not all_ok:
-                logger.warning(f"[ImportManager] Falling back to full manifest API for AppID {appid}")
+                logger.warning(tr('[ImportManager] Falling back to full manifest API for AppID {0}').format(appid))
                 return self._fetch_via_manifest(appid, branch)
 
             self._manifests_dir.mkdir(parents=True, exist_ok=True)
@@ -403,11 +401,11 @@ class ImportManager:
                 save_path = self._manifests_dir / f"accela_fetch_{appid}.zip"
 
             save_path.write_bytes(zip_buffer.getvalue())
-            logger.info(f"[ImportManager] Saved generated manifest zip to {save_path}")
+            logger.info(tr('[ImportManager] Saved generated manifest zip to {0}').format(save_path))
             return str(save_path), None
 
         except Exception as e:
-            logger.warning(f"[ImportManager] Generate failed for AppID {appid} ({e}) — falling back to full manifest API")
+            logger.warning(tr('[ImportManager] Generate failed for AppID {0} ({1}) — falling back to full manifest API').format(appid, e))
             return self._fetch_via_manifest(appid, branch)
 
     def _fetch_via_manifest(

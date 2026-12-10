@@ -28,6 +28,7 @@ from utils.settings import get_settings
 from utils.plugin_manager import are_plugins_present, is_plugin_check_bypassed
 from utils.helpers import get_base_path
 from utils.color_utils import get_best_foreground_color
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -95,9 +96,9 @@ class DownloadBackendDialog(QDialog):
                 from utils.plugin_games import can_use_atom_mode
                 ok, reason = can_use_atom_mode()
             except Exception as e:
-                ok, reason = False, f"AT0-M readiness check failed: {e}"
+                ok, reason = False, tr('AT0-M readiness check failed: {0}').format(e)
             if not ok:
-                self._atom_block_reason = reason or "AT0-M is not ready"
+                self._atom_block_reason = reason or tr("AT0-M is not ready")
                 return False
         return True
 
@@ -105,7 +106,7 @@ class DownloadBackendDialog(QDialog):
         """Show why AT0-M is unavailable when it is the guard (not plugins) blocking it."""
         if self._atom_block_reason and are_plugins_present(ignore_bypass=True):
             self.steam_status_lbl.setStyleSheet("font-size: 7.5pt; color: #ff6b6b; border: none; background: transparent; font-weight: 500;")
-            self.steam_status_lbl.setText("AT0-M not ready")
+            self.steam_status_lbl.setText(tr("AT0-M not ready"))
             self.steam_status_lbl.setVisible(True)
             self.steam_card.setToolTip(self._atom_block_reason)
             self.steam_status_lbl.setToolTip(self._atom_block_reason)
@@ -162,7 +163,7 @@ class DownloadBackendDialog(QDialog):
 
         # Title: Setup DLCs / Download : {game_name} via
         action_verb = "Setup DLCs for" if self.mode == "dlc" else "Download"
-        title_lbl = QLabel(f"{action_verb} : <b style='color: {self.accent_color};'>{self.game_name}</b> via")
+        title_lbl = QLabel(tr("{0} : <b style='color: {1};'>{2}</b> via").format(action_verb, self.accent_color, self.game_name))
         title_lbl.setStyleSheet("font-size: 11pt; color: rgba(255, 255, 255, 0.95); border: none; background: transparent;")
         title_lbl.setWordWrap(True)
         body_lay.addWidget(title_lbl)
@@ -189,7 +190,7 @@ class DownloadBackendDialog(QDialog):
             self.steam_icon_lbl.setPixmap(steam_pix.scaled(46, 46, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
         steam_vbox.addWidget(self.steam_icon_lbl, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        steam_name = QLabel("Steam")
+        steam_name = QLabel(tr("Steam"))
         steam_name.setStyleSheet("font-size: 10pt; font-weight: bold; border: none; background: transparent;")
         steam_vbox.addWidget(steam_name, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -199,11 +200,11 @@ class DownloadBackendDialog(QDialog):
         if not phys_present:
             if is_plugin_check_bypassed():
                 self.steam_status_lbl.setStyleSheet("font-size: 7.5pt; color: #ffb74d; border: none; background: transparent; font-weight: 500;")
-                self.steam_status_lbl.setText("Custom Plugins")
+                self.steam_status_lbl.setText(tr("Custom Plugins"))
                 self.steam_status_lbl.setVisible(True)
             else:
                 self.steam_status_lbl.setStyleSheet("font-size: 7.5pt; color: #ff6b6b; border: none; background: transparent; font-weight: 500;")
-                self.steam_status_lbl.setText("Plugins Missing")
+                self.steam_status_lbl.setText(tr("Plugins Missing"))
                 self.steam_status_lbl.setVisible(True)
         else:
             self.steam_status_lbl.setVisible(False)
@@ -234,11 +235,11 @@ class DownloadBackendDialog(QDialog):
             self.assella_icon_lbl.setPixmap(assella_pix)
         assella_vbox.addWidget(self.assella_icon_lbl, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        assella_name = QLabel("ASSella")
+        assella_name = QLabel(tr("ASSella"))
         assella_name.setStyleSheet("font-size: 10pt; font-weight: bold; border: none; background: transparent;")
         assella_vbox.addWidget(assella_name, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        assella_sub = QLabel("Built-in")
+        assella_sub = QLabel(tr('Built-in'))
         assella_sub.setStyleSheet("font-size: 7.5pt; color: rgba(255, 255, 255, 0.45); border: none; background: transparent;")
         assella_vbox.addWidget(assella_sub, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -248,7 +249,7 @@ class DownloadBackendDialog(QDialog):
         body_lay.addLayout(cards_layout)
 
         # Plugin Missing Helper Link/Button (if blocked)
-        self.plugin_help_btn = QPushButton("Enable Plugin Support in Settings")
+        self.plugin_help_btn = QPushButton(tr("Enable Plugin Support in Settings"))
         self.plugin_help_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.plugin_help_btn.setStyleSheet("""
             QPushButton {
@@ -268,7 +269,7 @@ class DownloadBackendDialog(QDialog):
         body_lay.addWidget(self.plugin_help_btn, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         # Remember my choice Checkbox
-        self.remember_chk = QCheckBox("Remember my choice")
+        self.remember_chk = QCheckBox(tr("Remember my choice"))
         self.remember_chk.setChecked(False)
         self.remember_chk.setCursor(Qt.CursorShape.PointingHandCursor)
         self.remember_chk.setStyleSheet("""
@@ -288,7 +289,7 @@ class DownloadBackendDialog(QDialog):
         body_lay.addWidget(self.remember_chk)
 
         # Custom plugin warning (visible only when Steam is chosen and bypass is active with physical plugins missing)
-        self.custom_plugin_warn_lbl = QLabel("Custom plugins active — third-party plugin support cannot be guaranteed!")
+        self.custom_plugin_warn_lbl = QLabel(tr("Custom plugins active — third-party plugin support cannot be guaranteed!"))
         self.custom_plugin_warn_lbl.setStyleSheet("font-size: 7.5pt; color: #ffb74d; border: none; background: transparent;")
         self.custom_plugin_warn_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.custom_plugin_warn_lbl.setWordWrap(True)
@@ -302,7 +303,7 @@ class DownloadBackendDialog(QDialog):
         bot_layout.setContentsMargins(0, 8, 0, 0)
         bot_layout.setSpacing(10)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setObjectName("cancel_btn")
         self.cancel_btn.setFixedHeight(38)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -331,7 +332,7 @@ class DownloadBackendDialog(QDialog):
         # Foreground color chosen for maximum contrast against accent
         btn_fg = get_best_foreground_color(self.accent_color, dark_color="#121214", light_color="#FFFFFF")
 
-        self.proceed_btn = QPushButton("Proceed")
+        self.proceed_btn = QPushButton(tr("Proceed"))
         self.proceed_btn.setObjectName("proceed_btn")
         self.proceed_btn.setFixedHeight(38)
         self.proceed_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -484,7 +485,7 @@ class DownloadBackendDialog(QDialog):
                 dlg = SettingsDialog(self, initial_tab="at0-m")
                 dlg.exec()
             except Exception as e:
-                logger.error(f"[DownloadBackendDialog] Error opening settings: {e}")
+                logger.error(tr('[DownloadBackendDialog] Error opening settings: {0}').format(e))
 
         # Re-check plugin availability (and AT0-M readiness when guarded)
         self._plugins_available = self._compute_atom_available()
@@ -494,11 +495,11 @@ class DownloadBackendDialog(QDialog):
         if not phys_present:
             if bypassed:
                 self.steam_status_lbl.setStyleSheet("font-size: 7.5pt; color: #ffb74d; border: none; background: transparent; font-weight: 500;")
-                self.steam_status_lbl.setText("Custom Plugins")
+                self.steam_status_lbl.setText(tr("Custom Plugins"))
                 self.steam_status_lbl.setVisible(True)
             else:
                 self.steam_status_lbl.setStyleSheet("font-size: 7.5pt; color: #ff6b6b; border: none; background: transparent; font-weight: 500;")
-                self.steam_status_lbl.setText("Plugins Missing")
+                self.steam_status_lbl.setText(tr("Plugins Missing"))
                 self.steam_status_lbl.setVisible(True)
         else:
             self.steam_status_lbl.setVisible(False)
@@ -519,11 +520,11 @@ class DownloadBackendDialog(QDialog):
             val = "native" if self._choice == BACKEND_NATIVE_STEAM else "assella"
             if getattr(self, "mode", "download") == "dlc":
                 self.settings.setValue("at0m_default_dlc_action", val)
-                logger.info(f"[DownloadBackendDialog] Saved default DLC method: {val}")
+                logger.info(tr('[DownloadBackendDialog] Saved default DLC method: {0}').format(val))
             else:
                 self.settings.setValue("at0m_default_download_action", val)
                 self.settings.setValue("vapor_default_download_action", val)
-                logger.info(f"[DownloadBackendDialog] Saved default download method: {val}")
+                logger.info(tr('[DownloadBackendDialog] Saved default download method: {0}').format(val))
         self.accept()
 
     def _on_cancel(self):

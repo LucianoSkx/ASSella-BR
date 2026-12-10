@@ -7,6 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import Q_ARG, QMetaObject, Qt, pyqtSlot
 
 from ui.dialogs.themed_message_box import ThemedMessageBox
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -61,10 +62,10 @@ class MainWindowUpdateAllMixin:
         """Forces a clean re-check of updates for all games, ignoring cache."""
         # Guard: don't allow update check while Update All is actively queueing
         if getattr(self, "_update_all_running", False):
-            logger.info("Update All is running — ignoring manual update check request")
+            logger.info(tr("Update All is running — ignoring manual update check request"))
             return
         if self.game_manager:
-            logger.info("Forcing full updates check for all games (bypassing cache)")
+            logger.info(tr("Forcing full updates check for all games (bypassing cache)"))
             if hasattr(self, "simplified_terminal") and self.simplified_terminal:
                 if hasattr(self.simplified_terminal, "refresh_updates_btn") and self.simplified_terminal.refresh_updates_btn:
                     self.simplified_terminal.refresh_updates_btn.set_loading(True)
@@ -97,7 +98,7 @@ class MainWindowUpdateAllMixin:
             running = set()
             self._at0m_key_syncs_running = running
         if appid in running:
-            logger.info(f"[AT0-M] A key sync for {appid} is already running.")
+            logger.info(tr('[AT0-M] A key sync for {0} is already running.').format(appid))
             return
 
         gm = self.game_manager
@@ -112,7 +113,7 @@ class MainWindowUpdateAllMixin:
                 from managers.at0m_update_checker import At0mUpdateChecker
                 ok, message = At0mUpdateChecker.get_instance().sync_keys(appid)
             except Exception as e:
-                logger.error(f"[AT0-M] Key sync failed for {appid}: {e}", exc_info=True)
+                logger.error(tr('[AT0-M] Key sync failed for {0}: {1}').format(appid, e), exc_info=True)
                 ok, message = False, str(e)
             self._main_thread_callable.emit(
                 lambda: self._on_at0m_key_sync_finished(appid, ok, message, name)
@@ -134,10 +135,10 @@ class MainWindowUpdateAllMixin:
         if ok:
             if hasattr(self, "status_pager") and self.status_pager:
                 self.status_pager.set_status(f"KEYS SYNCED · {name}")
-            ThemedMessageBox.information(self, "Keys Synced", message)
+            ThemedMessageBox.information(self, tr("Keys Synced"), message)
         else:
-            logger.warning(f"[AT0-M] Key sync failed for {name}: {message}")
-            ThemedMessageBox.warning(self, "Key Sync Failed", message)
+            logger.warning(tr('[AT0-M] Key sync failed for {0}: {1}').format(name, message))
+            ThemedMessageBox.warning(self, tr("Key Sync Failed"), message)
 
         self._refresh_at0m_sync_rows()
 
@@ -146,9 +147,8 @@ class MainWindowUpdateAllMixin:
         """Tells the user that the keys are in place but Steam does the download."""
         ThemedMessageBox.information(
             self,
-            "Keys Synced",
-            f"Keys synced for:\n{names_text}\n\n"
-            f"Launch or update the game(s) in Steam to finish.",
+            tr("Keys Synced"),
+            tr('Keys synced for:\n{0}\n\nLaunch or update the game(s) in Steam to finish.').format(names_text,),
         )
 
     def run_update_all_flow(self) -> None:
@@ -161,8 +161,8 @@ class MainWindowUpdateAllMixin:
         if gm and (getattr(gm, "manifest_check_task", None) is not None or getattr(gm, "manifest_check_runner", None) is not None):
             ThemedMessageBox.information(
                 self,
-                "Update Check Running",
-                "Please wait for the update check to finish before queuing updates.",
+                tr("Update Check Running"),
+                tr("Please wait for the update check to finish before queuing updates."),
             )
             return
         self._update_all_running = True
@@ -193,8 +193,8 @@ class MainWindowUpdateAllMixin:
             self._update_all_running = False
             ThemedMessageBox.information(
                 self,
-                "No Updates Available",
-                "All games in your library are up to date!",
+                tr("No Updates Available"),
+                tr("All games in your library are up to date!"),
             )
             return
 
@@ -228,18 +228,18 @@ class MainWindowUpdateAllMixin:
                     self._set_update_all_btn_preparing(
                         key_processed, total, current_name=key_name
                     )
-                    logger.info(f"[Update All] Syncing keys for {key_name} ({key_appid})...")
+                    logger.info(tr('[Update All] Syncing keys for {0} ({1})...').format(key_name, key_appid))
                     try:
                         ok, message = checker.sync_keys(key_appid)
                     except Exception as e:
-                        logger.error(f"[Update All] Key sync failed for {key_name}: {e}")
+                        logger.error(tr('[Update All] Key sync failed for {0}: {1}').format(key_name, e))
                         ok, message = False, str(e)
                     key_processed += 1
                     if ok:
                         synced_names.append(key_name)
-                        logger.info(f"[Update All] Keys synced for {key_name}")
+                        logger.info(tr('[Update All] Keys synced for {0}').format(key_name))
                     else:
-                        logger.warning(f"[Update All] Key sync failed for {key_name}: {message}")
+                        logger.warning(tr('[Update All] Key sync failed for {0}: {1}').format(key_name, message))
                         skipped_names.append(key_name)
 
             for idx, game_data in enumerate(updateable_games):
@@ -247,7 +247,7 @@ class MainWindowUpdateAllMixin:
                 name = format_game_display_name(game_data)
                 update_status = game_data.get("update_status")
                 self._set_update_all_btn_preparing(key_processed + idx, total, current_name=name)
-                logger.info(f"[Update All] Preparing {name} ({idx + 1}/{total})...")
+                logger.info(tr('[Update All] Preparing {0} ({1}/{2})...').format(name, idx + 1, total))
                 try:
                     local_path = None
                     branch = _api.get_selected_branch(appid)
@@ -271,11 +271,11 @@ class MainWindowUpdateAllMixin:
                             parsed_data = assembled
 
                         task.finished.connect(on_finished)
-                        task.progress.connect(lambda msg: logger.info(f"[Update All] {msg}"))
+                        task.progress.connect(lambda msg: logger.info(tr('[Update All] {0}').format(msg)))
                         try:
                             task.run()
                         except Exception as e:
-                            logger.error(f"Smart update failed in Update All: {e}")
+                            logger.error(tr('Smart update failed in Update All: {0}').format(e))
 
                         if parsed_data:
                             local_path = str(fpath)
@@ -288,16 +288,16 @@ class MainWindowUpdateAllMixin:
                                 with zipfile.ZipFile(zp, "r") as z:
                                     return any(f.endswith(".lua") for f in z.namelist())
                             except Exception as e:
-                                logger.debug(f"[Update All] Could not inspect zip {zp} for .lua files: {e}")
+                                logger.debug(tr('[Update All] Could not inspect zip {0} for .lua files: {1}').format(zp, e))
                                 return False
 
                         if not local_path or not has_lua(local_path):
-                            logger.info(f"Update All: Fetching classic manifest for {name} (branch={branch})")
+                            logger.info(tr('Update All: Fetching classic manifest for {0} (branch={1})').format(name, branch))
                             if local_path and Path(local_path).exists():
                                 Path(local_path).unlink()  # Delete bad/lua-less zip
                             fpath_val, error = _api.download_manifest(appid, branch=branch)
                             if error or not fpath_val:
-                                logger.warning(f"Update All: manifest download failed for {name}: {error}")
+                                logger.warning(tr('Update All: manifest download failed for {0}: {1}').format(name, error))
                                 skipped_names.append(name)
                                 continue
                             local_path = str(fpath_val)
@@ -307,7 +307,7 @@ class MainWindowUpdateAllMixin:
                         try:
                             parsed_data = zip_task.run(local_path)
                         except Exception as e:
-                            logger.error(f"Update All: Failed to process zip for {name}: {e}")
+                            logger.error(tr('Update All: Failed to process zip for {0}: {1}').format(name, e))
                             skipped_names.append(name)
                             continue
 
@@ -337,14 +337,14 @@ class MainWindowUpdateAllMixin:
                                 has_new_depot = any(d not in cached_all for d in depots)
                                 if has_new_depot:
                                     # New depot added since last selection — clear cache and force re-prompt
-                                    logger.info(f"Update All: new depot detected for {name} (appid={appid}), prompting user")
+                                    logger.info(tr('Update All: new depot detected for {0} (appid={1}), prompting user').format(name, appid))
                                     settings.remove(f"depot_selection/{appid}")
                                 else:
                                     selected_depots = [d for d in cached_selected if d in depots]
                                     if selected_depots:
                                         should_prompt = False
                             except Exception as e:
-                                logger.debug(f"[Update All] Could not parse cached depot selection for {appid}: {e}")
+                                logger.debug(tr('[Update All] Could not parse cached depot selection for {0}: {1}').format(appid, e))
 
                         if should_prompt:
                             auto_skip = settings.value("auto_skip_single_choice", True, type=bool)
@@ -399,8 +399,7 @@ class MainWindowUpdateAllMixin:
                                             )
                                     except Exception as err:
                                         logger.error(
-                                            f"Error displaying depot selection dialog for {_appid} "
-                                            f"in Update All: {err}"
+                                            tr('Error displaying depot selection dialog for {0} in Update All: {1}').format(_appid, err)
                                         )
                                     finally:
                                         _done_event.set()
@@ -417,8 +416,7 @@ class MainWindowUpdateAllMixin:
                                 # otherwise wait for the user.
                                 if not done_event.wait(timeout=DIALOG_WAIT_SECONDS):
                                     logger.warning(
-                                        f"Update All: depot dialog for {appid} did not report back "
-                                        f"within {DIALOG_WAIT_SECONDS}s; skipping this game"
+                                        tr('Update All: depot dialog for {0} did not report back within {1}s; skipping this game').format(appid, DIALOG_WAIT_SECONDS)
                                     )
                                     selected_depots = None
                                 else:
@@ -426,7 +424,7 @@ class MainWindowUpdateAllMixin:
                                     selected_dlc_appids = result_holder[1] or []
 
                         if not selected_depots:
-                            logger.info(f"Update All: skipping {name} — depot selection cancelled or no depots selected")
+                            logger.info(tr('Update All: skipping {0} — depot selection cancelled or no depots selected').format(name))
                             skipped_names.append(name)
                             continue
 
@@ -441,7 +439,7 @@ class MainWindowUpdateAllMixin:
                                 }),
                             )
                         except Exception as e:
-                            logger.warning(f"Failed to cache depot selection: {e}")
+                            logger.warning(tr('Failed to cache depot selection: {0}').format(e))
 
                         metadata["selected_depots_list"] = selected_depots
                         if selected_dlc_appids is not None:
@@ -449,16 +447,16 @@ class MainWindowUpdateAllMixin:
 
                     self.job_queue.add_job(local_path, metadata)
                     queued += 1
-                    logger.info(f"Update All queued: {name}")
+                    logger.info(tr('Update All queued: {0}').format(name))
 
                     # Update button progress after each successful queue
                     self._set_update_all_btn_preparing(key_processed + queued, total)
 
                 except Exception as e:
-                    logger.error(f"Update All failed for {name}: {e}", exc_info=True)
+                    logger.error(tr('Update All failed for {0}: {1}').format(name, e), exc_info=True)
                     skipped_names.append(name)
 
-            logger.info(f"[Update All]: queued {queued} of {total} games.")
+            logger.info(tr('[Update All]: queued {0} of {1} games.').format(queued, total))
 
             # Release guard and refresh UI
             self._update_all_running = False
@@ -501,7 +499,7 @@ class MainWindowUpdateAllMixin:
         try:
             fn()
         except Exception as e:
-            logger.error(f"Error executing on main thread: {e}", exc_info=True)
+            logger.error(tr('Error executing on main thread: {0}').format(e), exc_info=True)
 
     def _set_update_all_btn_preparing(self, done: int, total: int, current_name: str = "") -> None:
         """Thread-safe: update the Update All button to show preparation progress."""
@@ -529,13 +527,13 @@ class MainWindowUpdateAllMixin:
                 btn.setEnabled(False)
                 if done < total:
                     if current_name:
-                        btn.setToolTip(f"Preparing updates... ({done} of {total} ready - {current_name})")
+                        btn.setToolTip(tr('Preparing updates... ({0} of {1} ready - {2})').format(done, total, current_name))
                     else:
-                        btn.setToolTip(f"Preparing updates... ({done} of {total} ready)")
+                        btn.setToolTip(tr('Preparing updates... ({0} of {1} ready)').format(done, total))
                 else:
-                    btn.setToolTip("Queueing updates...")
+                    btn.setToolTip(tr("Queueing updates..."))
         except Exception as e:
-            logger.debug(f"[Update All] Could not update button preparing state: {e}")
+            logger.debug(tr('[Update All] Could not update button preparing state: {0}').format(e))
 
     @pyqtSlot(str, bool)
     @pyqtSlot(str, bool, bool)
@@ -544,21 +542,18 @@ class MainWindowUpdateAllMixin:
         if key_sync_only:
             ThemedMessageBox.warning(
                 self,
-                "Update All — Keys Not Synced",
-                f"The decryption keys could not be synced for:\n{names_text}\n\n"
-                f"Open the game individually to retry.",
+                tr("Update All — Keys Not Synced"),
+                tr('The decryption keys could not be synced for:\n{0}\n\nOpen the game individually to retry.').format(names_text,),
             )
         elif all_skipped:
             ThemedMessageBox.warning(
                 self,
-                "Update All — Manual Action Required",
-                f"All pending updates were skipped because they require manual depot selection.\n\n"
-                f"Please update these games individually:\n{names_text}",
+                tr("Update All — Manual Action Required"),
+                tr('All pending updates were skipped because they require manual depot selection.\n\nPlease update these games individually:\n{0}').format(names_text,),
             )
         else:
             ThemedMessageBox.information(
                 self,
-                "Update All — Some Games Skipped",
-                f"Updates were queued, but the following game(s) need manual depot selection:\n\n"
-                f"{names_text}\n\nOpen them individually to install the update.",
+                tr("Update All — Some Games Skipped"),
+                tr('Updates were queued, but the following game(s) need manual depot selection:\n\n{0}\n\nOpen them individually to install the update.').format(names_text,),
             )

@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.sizes import size_control
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ class _Job(QThread):
         except Exception as e:
             if self._cancel_token and self._cancel_token.is_set():
                 return
-            logger.warning(f"[CachedTab] background job failed: {e}")
+            logger.warning(tr('[CachedTab] background job failed: {0}').format(e))
             self.done.emit(e)
 
 
@@ -85,7 +86,7 @@ class CachedTabPage(QWidget):
         lay.setContentsMargins(4, 8, 4, 4)
         lay.setSpacing(8)
 
-        self.info = QLabel("Loading cached games…")
+        self.info = QLabel(tr("Loading cached games…"))
         self.info.setStyleSheet(MUTED)
         self.info.setWordWrap(True)
         lay.addWidget(self.info)
@@ -109,10 +110,11 @@ class CachedTabPage(QWidget):
             return
         n = len(self._all_rows)
         self.info.setText(
-            f"{n} game{'s' if n != 1 else ''} with cached info. Clearing removes it everywhere ASSella "
-            "keeps it; it is fetched again the next time you open the game. Installed and AT0-M games "
-            "keep their decryption keys."
-            if n else "No cached game info."
+            tr("{0} game with cached info. Clearing removes it everywhere ASSella keeps it; it is fetched again the next time you open the game. Installed and AT0-M games keep their decryption keys.").format(n)
+            if n == 1
+            else tr("{0} games with cached info. Clearing removes it everywhere ASSella keeps it; it is fetched again the next time you open the games. Installed and AT0-M games keep their decryption keys.").format(n)
+            if n
+            else tr("No cached game info.")
         )
 
     def _row(self, appid: str, name: str) -> None:
@@ -124,9 +126,9 @@ class CachedTabPage(QWidget):
         h.setContentsMargins(8, 0, 8, 0)
         w.setFixedHeight(_ROW_H)
         lbl = QLabel(name)
-        lbl.setToolTip(f"AppID {appid}")
+        lbl.setToolTip(tr('AppID {0}').format(appid,))
         lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; border: none; background: transparent;")
-        btn = QPushButton("Clear")
+        btn = QPushButton(tr("Clear"))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         size_control(btn, None)
         h.addWidget(lbl, 1)
@@ -139,7 +141,7 @@ class CachedTabPage(QWidget):
 
         def _clear():
             btn.setEnabled(False)
-            btn.setText("Clearing…")
+            btn.setText(tr("Clearing…"))
             from utils.game_cache import clear_game_cache
 
             def _done(res):
@@ -147,7 +149,7 @@ class CachedTabPage(QWidget):
                     return
                 if isinstance(res, Exception):
                     btn.setEnabled(True)
-                    btn.setText("Clear")
+                    btn.setText(tr("Clear"))
                     btn.setToolTip(str(res))
                     return
                 row = self.lst.row(item)
@@ -185,13 +187,13 @@ class CachedTabPage(QWidget):
         if self._is_loaded:
             return
         self._cancel_token.clear()
-        self.info.setText("Loading cached games…")
+        self.info.setText(tr("Loading cached games…"))
 
         def _loaded(res):
             if sip.isdeleted(self) or self._cancel_token.is_set():
                 return
             if isinstance(res, Exception):
-                self.info.setText(f"Could not read the caches: {res}")
+                self.info.setText(tr('Could not read the caches: {0}').format(res,))
                 return
             self._is_loaded = True
             self._all_rows = res or []

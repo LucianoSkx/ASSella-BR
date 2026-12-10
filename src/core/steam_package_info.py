@@ -6,6 +6,7 @@ appcache (packageinfo.vdf and appinfo.vdf) to determine which depots Steam
 normally selects and installs for a given AppID.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import struct
@@ -64,7 +65,7 @@ def _load_packageinfo() -> tuple[Dict[int, Set[str]], Dict[int, Set[str]]]:
         return cached_data, cached_subs
 
     # Re-parse packageinfo.vdf
-    logger.debug(f"[SteamPackageInfo] Parsing {pkg_path}...")
+    logger.debug(tr('[SteamPackageInfo] Parsing {0}...').format(pkg_path))
     new_map: Dict[int, Set[str]] = {}
     new_subs: Dict[int, Set[str]] = {}
 
@@ -101,13 +102,12 @@ def _load_packageinfo() -> tuple[Dict[int, Set[str]], Dict[int, Set[str]]]:
         _PACKAGEINFO_CACHE["data"] = new_map
         _PACKAGEINFO_CACHE["subs"] = new_subs
         logger.debug(
-            f"[SteamPackageInfo] Successfully cached {len(new_map)} apps and "
-            f"{len(new_subs)} package memberships from packageinfo.vdf"
+            tr('[SteamPackageInfo] Successfully cached {0} apps and {1} package memberships from packageinfo.vdf').format(len(new_map), len(new_subs))
         )
         return new_map, new_subs
 
     except Exception as e:
-        logger.warning(f"[SteamPackageInfo] Failed to parse packageinfo.vdf: {e}")
+        logger.warning(tr('[SteamPackageInfo] Failed to parse packageinfo.vdf: {0}').format(e))
         return {}, {}
 
 
@@ -208,12 +208,12 @@ def get_steam_recommended_depots(
 
         if filtered:
             logger.info(
-                f"[SteamPackageInfo] Smart Select detected {len(filtered)} depot(s) from packageinfo: {filtered}"
+                tr('[SteamPackageInfo] Smart Select detected {0} depot(s) from packageinfo: {1}').format(len(filtered), filtered)
             )
             return sorted(filtered, key=lambda x: int(x) if x.isdigit() else 0)
 
     # 3. Fallback: use legacy platform-based smart defaults
     logger.debug(
-        f"[SteamPackageInfo] No matching depots in packageinfo for AppID {app_id}. Falling back to default heuristics."
+        tr('[SteamPackageInfo] No matching depots in packageinfo for AppID {0}. Falling back to default heuristics.').format(app_id)
     )
     return get_smart_default_depots(depots, target_platform=target_platform, language=language)

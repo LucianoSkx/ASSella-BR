@@ -4,6 +4,7 @@ Implements LuaTools-compatible 4-phase process with SHA-256 conflict detection.
 Backups stored in .lfix/ directory (with legacy .luafix_backup/ support).
 """
 
+from utils.i18n import tr
 import hashlib
 import json
 import logging
@@ -54,7 +55,7 @@ class FixManager:
         legacy_receipt = target_dir / RECEIPT_FILE
 
         if legacy_dir.exists() or legacy_receipt.exists():
-            logger.info(f"[FixManager] Migrating legacy fix data to {FIX_DIR}")
+            logger.info(tr('[FixManager] Migrating legacy fix data to {0}').format(FIX_DIR))
             fix_dir.mkdir(parents=True, exist_ok=True)
             cls._migrate_legacy_backup(target_dir, fix_dir)
             return fix_dir
@@ -74,13 +75,13 @@ class FixManager:
                 with open(legacy_receipt_path, "r", encoding="utf-8") as f:
                     rec = json.load(f)
             except Exception as e:
-                logger.warning(f"[FixManager] Error reading legacy receipt: {e}")
+                logger.warning(tr('[FixManager] Error reading legacy receipt: {0}').format(e))
 
         fix_id = rec.get("fix_id") or "legacy"
         fix_key = cls._safe_fix_key(fix_id)
         fix_subdir = contained_path(new_dir, fix_key)
         if fix_subdir is None:
-            logger.warning("[FixManager] Refusing to migrate legacy fix outside the fix directory")
+            logger.warning(tr('[FixManager] Refusing to migrate legacy fix outside the fix directory'))
             return
         fix_subdir.mkdir(parents=True, exist_ok=True)
 
@@ -133,7 +134,7 @@ class FixManager:
             if legacy_receipt_path.is_file():
                 legacy_receipt_path.unlink(missing_ok=True)
         except Exception as e:
-            logger.warning(f"[FixManager] Failed to write migrated record: {e}")
+            logger.warning(tr('[FixManager] Failed to write migrated record: {0}').format(e))
 
     @classmethod
     def _safe_fix_key(cls, fix_id: str) -> str:
@@ -176,7 +177,7 @@ class FixManager:
                     h.update(chunk)
             return h.hexdigest()
         except Exception as e:
-            logger.warning(f"[FixManager] Failed to hash {filepath}: {e}")
+            logger.warning(tr('[FixManager] Failed to hash {0}: {1}').format(filepath, e))
             return None
 
     # ──────────────────────────────────────────────────────────────
@@ -217,7 +218,7 @@ class FixManager:
                 # Guard against path traversal / zip slip attacks
                 member_path = Path(member.filename)
                 if member_path.is_absolute() or any(part.startswith("..") or part == ".." for part in member_path.parts):
-                    logger.warning(f"[FixManager] Skipping malicious path: {member.filename}")
+                    logger.warning(tr('[FixManager] Skipping malicious path: {0}').format(member.filename))
                     continue
 
                 # Resolve destination and check containment
@@ -226,7 +227,7 @@ class FixManager:
                     dest_full = dest_file.resolve()
                     target_full = target_dir.resolve()
                     if not str(dest_full).startswith(str(target_full) + os.sep) and dest_full != target_full:
-                        logger.warning(f"[FixManager] Path escapes game directory: {member.filename}")
+                        logger.warning(tr('[FixManager] Path escapes game directory: {0}').format(member.filename))
                         continue
                 except Exception:
                     continue
@@ -271,7 +272,7 @@ class FixManager:
         fix_key = cls._safe_fix_key(fix_id)
         record_path = contained_path(fix_dir, f"{fix_key}.json")
         if record_path is None:
-            logger.error(f"[FixManager] Refusing to write fix record outside {fix_dir}")
+            logger.error(tr('[FixManager] Refusing to write fix record outside {0}').format(fix_dir))
             return None
 
         # Build provisional record
@@ -299,7 +300,7 @@ class FixManager:
                 json.dump(record, f, indent=2)
             return record_path
         except Exception as e:
-            logger.error(f"[FixManager] Failed to write provisional record: {e}")
+            logger.error(tr('[FixManager] Failed to write provisional record: {0}').format(e))
             return None
 
     # ──────────────────────────────────────────────────────────────
@@ -376,7 +377,7 @@ class FixManager:
                         progress_cb(f"Applying {i+1}/{len(plan_entries)}: {Path(rel_path).name}")
 
                 except Exception as e:
-                    logger.warning(f"[FixManager] Failed to apply {rel_path}: {e}")
+                    logger.warning(tr('[FixManager] Failed to apply {0}: {1}').format(rel_path, e))
                     failed_count += 1
 
         return applied_entries, failed_count
@@ -413,7 +414,7 @@ class FixManager:
                 json.dump(record, f, indent=2)
             return True
         except Exception as e:
-            logger.error(f"[FixManager] Failed to write settled record: {e}")
+            logger.error(tr('[FixManager] Failed to write settled record: {0}').format(e))
             return False
 
     # ──────────────────────────────────────────────────────────────
@@ -470,7 +471,7 @@ class FixManager:
         if not plan_entries:
             return False, "No files to apply (all selected files may already be up to date)."
 
-        logger.info(f"[FixManager] Planning: {modified_count} modified, {added_count} added files")
+        logger.info(tr('[FixManager] Planning: {0} modified, {1} added files').format(modified_count, added_count))
 
         # ── Phase 2: COMMIT ──
         if progress_cb:
@@ -512,7 +513,7 @@ class FixManager:
             msg_parts.append(f"({failed_count} failed)")
         msg = " ".join(msg_parts)
 
-        logger.info(f"[FixManager] Fix applied successfully: {fix_id}")
+        logger.info(tr('[FixManager] Fix applied successfully: {0}').format(fix_id))
         return True, msg
 
     # ──────────────────────────────────────────────────────────────
@@ -571,7 +572,7 @@ class FixManager:
                 if isinstance(data, dict) and data.get("fix_id"):
                     receipts.append(data)
             except Exception as e:
-                logger.warning(f"[FixManager] Error reading receipt {record_file}: {e}")
+                logger.warning(tr('[FixManager] Error reading receipt {0}: {1}').format(record_file, e))
 
         return receipts
 
@@ -823,7 +824,7 @@ class FixManager:
                 if fix_dir.is_dir() and not any(fix_dir.iterdir()):
                     fix_dir.rmdir()
             except Exception as e:
-                logger.debug(f"[FixManager] Could not remove empty fix directory {fix_dir}: {e}")
+                logger.debug(tr('[FixManager] Could not remove empty fix directory {0}: {1}').format(fix_dir, e))
             return True, "Fix record and backups discarded. Game files were left unchanged."
 
         preflight = cls.preview_restore(target_dir, fix_id)
@@ -842,8 +843,7 @@ class FixManager:
 
         if preflight.get("has_legacy_files"):
             logger.warning(
-                f"[FixManager] Restoring legacy fix '{preflight.get('fix_id')}' without post-install hashes; "
-                f"restoring files directly from backup."
+                tr("[FixManager] Restoring legacy fix '{0}' without post-install hashes; restoring files directly from backup.").format(preflight.get('fix_id'))
             )
 
         restored_count = 0
@@ -868,7 +868,7 @@ class FixManager:
                     if dest_file is None:
                         # A recorded path that leaves the game folder is never written to.
                         logger.warning(
-                            f"[FixManager] Skipping '{rel_path}': path is outside the game directory"
+                            tr("[FixManager] Skipping '{0}': path is outside the game directory").format(rel_path)
                         )
                         errors += 1
                         continue
@@ -909,7 +909,7 @@ class FixManager:
                                 progress_cb(f"Removing: {Path(rel_path).name}")
 
                 except Exception as e:
-                    logger.warning(f"[FixManager] Error handling {rel_path}: {e}")
+                    logger.warning(tr('[FixManager] Error handling {0}: {1}').format(rel_path, e))
                     errors += 1
 
             # Clean up backup directory and record
@@ -925,7 +925,7 @@ class FixManager:
                 if fix_dir.is_dir() and not any(fix_dir.iterdir()):
                     fix_dir.rmdir()
             except Exception as e:
-                logger.debug(f"[FixManager] Could not remove empty fix directory {fix_dir}: {e}")
+                logger.debug(tr('[FixManager] Could not remove empty fix directory {0}: {1}').format(fix_dir, e))
 
             # Build result message
             msg_parts = [f"Fix restored: {restored_count} file(s) restored, {deleted_count} file(s) removed"]
@@ -936,7 +936,7 @@ class FixManager:
             return True, " ".join(msg_parts)
 
         except Exception as e:
-            logger.error(f"[FixManager] Error removing fix: {e}", exc_info=True)
+            logger.error(tr('[FixManager] Error removing fix: {0}').format(e), exc_info=True)
             return False, f"Error removing fix: {e}"
 
     @classmethod
@@ -977,11 +977,10 @@ class FixManager:
             try:
                 shutil.copy2(our_bak, other_bak)
                 logger.info(
-                    f"[FixManager] Transferred genuine backup of {rel_path} "
-                    f"to managing fix '{managing_fid}'"
+                    tr("[FixManager] Transferred genuine backup of {0} to managing fix '{1}'").format(rel_path, managing_fid)
                 )
             except Exception as e:
-                logger.debug(f"[FixManager] Failed to forward chained backup: {e}")
+                logger.debug(tr('[FixManager] Failed to forward chained backup: {0}').format(e))
 
     # ──────────────────────────────────────────────────────────────
     # Utility Methods

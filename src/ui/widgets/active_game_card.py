@@ -3,6 +3,7 @@ import logging
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QLabel, QSizePolicy, QVBoxLayout
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ class ActiveGameCard(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.appid = None
-        self.game_name = "Installing Game..."
+        self.game_name = tr("Installing Game...")
         self.pixmap = None
         self._scaled_pixmap = None
         self.accent_color = "#C06C84"
@@ -41,7 +42,7 @@ class ActiveGameCard(QFrame):
         self.version_lbl.hide()
         lay.addWidget(self.version_lbl)
 
-        self.sub_lbl = QLabel("Downloading game files...")
+        self.sub_lbl = QLabel(tr("Downloading game files..."))
         self.sub_lbl.setStyleSheet(
             "color: rgba(255, 255, 255, 0.65); font-size: 8.5pt; font-weight: 500; background: transparent; border: none;"
         )
@@ -54,7 +55,7 @@ class ActiveGameCard(QFrame):
 
     def set_game(self, appid: str, game_name: str, accent_color: str = None):
         self.appid = str(appid) if appid else None
-        self.game_name = game_name or "Installing Game..."
+        self.game_name = game_name or tr("Installing Game...")
         if accent_color:
             self.accent_color = accent_color
         self.title_lbl.setText(self.game_name)
@@ -118,7 +119,7 @@ class ActiveGameCard(QFrame):
                     if bid_key:
                         build_lookup[bid_key] = b
             except Exception as e:
-                logger.debug(f"[ActiveGameCard] Could not load SteamDB cache for {aid}: {e}")
+                logger.debug(tr('[ActiveGameCard] Could not load SteamDB cache for {0}: {1}').format(aid, e))
 
         def _get_build_date(bid: str) -> str:
             if not bid:

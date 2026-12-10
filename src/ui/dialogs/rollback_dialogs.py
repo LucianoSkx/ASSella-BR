@@ -34,6 +34,7 @@ from ui.dialogs.themed_dialog import install_themed_frame
 
 from utils.color_utils import get_dark_container_color
 from core.steamdb_scraper import SteamDBScraper
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class ManualRollbackDialog(QDialog):
         self.selected_manifest_id = ""
         self.should_pin_build = True
 
-        self.setWindowTitle(f"Manual Rollback — {game_name or f'App {self.appid}'}")
+        self.setWindowTitle(tr('Manual Rollback — {0}').format(game_name or f'App {self.appid}',))
         # The dialog grows with its content; a fixed height squeezed the
         # layout until the labels and inputs overlapped.
         self.setMinimumWidth(520)
@@ -128,8 +129,7 @@ class ManualRollbackDialog(QDialog):
         # Header: one line, the game this rollback applies to.
         target_name = self.game_name or f"App {self.appid}"
         header_lbl = QLabel(
-            f"Download a specific version of: "
-            f"<b><span style='color:{self.accent_color}'>{target_name}</span></b>"
+            tr("Download a specific version of: <b><span style='color:{0}'>{1}</span></b>").format(self.accent_color, target_name)
         )
         header_lbl.setWordWrap(True)
         header_lbl.setStyleSheet("color: #E2E2E6; font-size: 11pt;")
@@ -140,7 +140,7 @@ class ManualRollbackDialog(QDialog):
         # Depot selector
         depot_row = QVBoxLayout()
         depot_row.setSpacing(4)
-        depot_lbl = QLabel("Target Depot:")
+        depot_lbl = QLabel(tr("Target Depot:"))
         depot_lbl.setStyleSheet("font-weight: bold; color: rgba(255, 255, 255, 0.9);")
         depot_row.addWidget(depot_lbl)
 
@@ -154,7 +154,7 @@ class ManualRollbackDialog(QDialog):
                     label += f" — {d_info['name']}"
                 self.depot_combo.addItem(label, str(d_id))
         else:
-            self.depot_combo.addItem(f"Depot {self.appid}", str(self.appid))
+            self.depot_combo.addItem(tr('Depot {0}').format(self.appid,), str(self.appid))
         self._fit_depot_combo()
         depot_row.addWidget(self.depot_combo)
         layout.addLayout(depot_row)
@@ -162,11 +162,11 @@ class ManualRollbackDialog(QDialog):
         # Build ID input
         bid_row = QVBoxLayout()
         bid_row.setSpacing(4)
-        bid_lbl = QLabel("Target Build ID:")
+        bid_lbl = QLabel(tr("Target Build ID:"))
         bid_lbl.setStyleSheet("font-weight: bold; color: rgba(255, 255, 255, 0.9);")
         bid_row.addWidget(bid_lbl)
         self.build_input = QLineEdit()
-        self.build_input.setPlaceholderText("e.g. 23935869")
+        self.build_input.setPlaceholderText(tr("e.g. 23935869"))
         self.build_input.setFixedHeight(32)
         bid_row.addWidget(self.build_input)
         layout.addLayout(bid_row)
@@ -174,20 +174,20 @@ class ManualRollbackDialog(QDialog):
         # Manifest ID input
         mid_row = QVBoxLayout()
         mid_row.setSpacing(4)
-        mid_lbl = QLabel("Target Manifest ID:")
+        mid_lbl = QLabel(tr("Target Manifest ID:"))
         mid_lbl.setStyleSheet("font-weight: bold; color: rgba(255, 255, 255, 0.9);")
         mid_row.addWidget(mid_lbl)
         self.manifest_input = QLineEdit()
-        self.manifest_input.setPlaceholderText("e.g. 4622465672933170056")
+        self.manifest_input.setPlaceholderText(tr("e.g. 4622465672933170056"))
         self.manifest_input.setFixedHeight(32)
         mid_row.addWidget(self.manifest_input)
         layout.addLayout(mid_row)
 
         # Pin build checkbox
-        self.pin_checkbox = QCheckBox("Pin build (stop ASSella updating it again)")
+        self.pin_checkbox = QCheckBox(tr("Pin build (stop ASSella updating it again)"))
         self.pin_checkbox.setChecked(True)
         self.pin_checkbox.setToolTip(
-            "Keeps ACCELA from updating this game past the build you roll back to."
+            tr("Keeps ACCELA from updating this game past the build you roll back to.")
         )
         layout.addWidget(self.pin_checkbox)
 
@@ -197,7 +197,7 @@ class ManualRollbackDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
 
-        cancel_btn = QPushButton("Cancel")
+        cancel_btn = QPushButton(tr("Cancel"))
         cancel_btn.setFixedHeight(34)
         cancel_btn.setStyleSheet("""
             QPushButton {
@@ -213,7 +213,7 @@ class ManualRollbackDialog(QDialog):
         cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(cancel_btn)
 
-        self.submit_btn = QPushButton("Start Rollback")
+        self.submit_btn = QPushButton(tr("Start Rollback"))
         self.submit_btn.setFixedHeight(34)
         self.submit_btn.setStyleSheet(f"""
             QPushButton {{
@@ -262,11 +262,11 @@ class ManualRollbackDialog(QDialog):
         manifest_id = self.manifest_input.text().strip()
 
         if not build_id or not manifest_id:
-            ThemedMessageBox.warning(self, "Missing Information", "Please enter both Build ID and Manifest ID.")
+            ThemedMessageBox.warning(self, tr("Missing Information"), tr("Please enter both Build ID and Manifest ID."))
             return
 
         if not build_id.isdigit() or not manifest_id.isdigit():
-            ThemedMessageBox.warning(self, "Invalid Input", "Build ID and Manifest ID must be numeric digits only.")
+            ThemedMessageBox.warning(self, tr("Invalid Input"), tr("Build ID and Manifest ID must be numeric digits only."))
             return
 
         self.selected_depot_id = str(depot)
@@ -295,7 +295,7 @@ class SteamDBHistoryDialog(QDialog):
         self.patchnotes_data: List[Dict[str, Any]] = []
         self.cached_depots: Dict[str, Dict[str, Any]] = {}
 
-        self.setWindowTitle(f"SteamDB Version History — {game_name or f'App {self.appid}'}")
+        self.setWindowTitle(tr('SteamDB Version History — {0}').format(game_name or f'App {self.appid}',))
         self.resize(580, 410)
         self.setModal(True)
 
@@ -365,17 +365,17 @@ class SteamDBHistoryDialog(QDialog):
         header_vbox = QVBoxLayout()
         header_vbox.setSpacing(1)
 
-        title_lbl = QLabel("SteamDB Version History (Beta)")
+        title_lbl = QLabel(tr("SteamDB Version History (Beta)"))
         title_lbl.setStyleSheet(f"font-size: 11pt; font-weight: bold; color: {self.accent_color};")
         header_vbox.addWidget(title_lbl)
 
-        sub_lbl = QLabel(f"Browse past updates for <b>{self.game_name}</b> and roll back directly.")
+        sub_lbl = QLabel(tr('Browse past updates for <b>{0}</b> and roll back directly.').format(self.game_name,))
         sub_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8pt;")
         header_vbox.addWidget(sub_lbl)
         top_row.addLayout(header_vbox)
 
         # Refresh button
-        self.refresh_btn = QPushButton("Refresh")
+        self.refresh_btn = QPushButton(tr("Refresh"))
         self.refresh_btn.setFixedHeight(26)
         self.refresh_btn.setStyleSheet("""
             QPushButton {
@@ -396,14 +396,14 @@ class SteamDBHistoryDialog(QDialog):
         # Filter box
         self.filter_input = QLineEdit()
         self.filter_input.setFixedHeight(28)
-        self.filter_input.setPlaceholderText("Filter by patch title, build ID, or date...")
+        self.filter_input.setPlaceholderText(tr("Filter by patch title, build ID, or date..."))
         self.filter_input.textChanged.connect(self._apply_filter)
         layout.addWidget(self.filter_input)
 
         # Table (sized for ~5 rows visible with scroll for rest)
         self.table = QTableWidget()
         self.table.setColumnCount(3)
-        self.table.setHorizontalHeaderLabels(["Date & Time", "Patch Title", "Build ID"])
+        self.table.setHorizontalHeaderLabels([tr("Date & Time"), tr("Patch Title"), tr("Build ID")])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
@@ -423,7 +423,7 @@ class SteamDBHistoryDialog(QDialog):
         details_layout.setContentsMargins(8, 6, 8, 6)
         details_layout.setSpacing(2)
 
-        self.status_lbl = QLabel("Connecting to SteamDB via Byparr...")
+        self.status_lbl = QLabel(tr("Connecting to SteamDB via Byparr..."))
         self.status_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8pt;")
         details_layout.addWidget(self.status_lbl)
 
@@ -438,7 +438,7 @@ class SteamDBHistoryDialog(QDialog):
         bottom_row = QHBoxLayout()
         bottom_row.setSpacing(8)
 
-        close_btn = QPushButton("Close")
+        close_btn = QPushButton(tr("Close"))
         close_btn.setFixedHeight(30)
         close_btn.setStyleSheet("""
             QPushButton {
@@ -454,7 +454,7 @@ class SteamDBHistoryDialog(QDialog):
         close_btn.clicked.connect(self.reject)
         bottom_row.addWidget(close_btn)
 
-        self.rollback_btn = QPushButton("Rollback to Selected Build")
+        self.rollback_btn = QPushButton(tr("Rollback to Selected Build"))
         self.rollback_btn.setFixedHeight(30)
         self.rollback_btn.setEnabled(False)
         self.rollback_btn.setStyleSheet(f"""
@@ -478,7 +478,7 @@ class SteamDBHistoryDialog(QDialog):
         layout.addLayout(bottom_row)
 
     def _load_history_async(self):
-        self.status_lbl.setText("Connecting to SteamDB via Byparr...")
+        self.status_lbl.setText(tr("Connecting to SteamDB via Byparr..."))
         self.refresh_btn.setEnabled(False)
         self.rollback_btn.setEnabled(False)
 
@@ -487,7 +487,7 @@ class SteamDBHistoryDialog(QDialog):
                 data = self.scraper.get_patchnotes(self.appid, limit=50)
                 self.history_loaded.emit(data)
             except Exception as e:
-                logger.error(f"Error fetching SteamDB history: {e}", exc_info=True)
+                logger.error(tr('Error fetching SteamDB history: {0}').format(e), exc_info=True)
                 self.history_error.emit(str(e))
 
         threading.Thread(target=_worker, daemon=True).start()
@@ -495,12 +495,12 @@ class SteamDBHistoryDialog(QDialog):
     def _on_history_loaded(self, data: List[Dict[str, Any]]):
         self.refresh_btn.setEnabled(True)
         self.patchnotes_data = data
-        self.status_lbl.setText(f"Loaded {len(data)} previous builds from SteamDB. Select an update to roll back.")
+        self.status_lbl.setText(tr('Loaded {0} previous builds from SteamDB. Select an update to roll back.').format(len(data),))
         self._populate_table(data)
 
     def _on_history_error(self, err_msg: str):
         self.refresh_btn.setEnabled(True)
-        self.status_lbl.setText(f"Failed to fetch SteamDB history: {err_msg}")
+        self.status_lbl.setText(tr('Failed to fetch SteamDB history: {0}').format(err_msg,))
 
     def _populate_table(self, data: List[Dict[str, Any]]):
         self.table.setRowCount(0)
@@ -557,7 +557,7 @@ class SteamDBHistoryDialog(QDialog):
             return
 
         # Fetch depot manifests asynchronously
-        self.status_lbl.setText(f"Resolving depot manifests for Build {build_id} from SteamDB...")
+        self.status_lbl.setText(tr('Resolving depot manifests for Build {0} from SteamDB...').format(build_id,))
         self.depot_info_lbl.setVisible(False)
         self.rollback_btn.setEnabled(False)
 
@@ -567,14 +567,14 @@ class SteamDBHistoryDialog(QDialog):
                 self.cached_depots[build_id] = depots
                 self.depots_loaded.emit(build_id, depots)
             except Exception as e:
-                logger.error(f"Failed to fetch depots for {build_id}: {e}")
-                self.depots_error.emit(f"Failed to resolve manifests for Build {build_id}.")
+                logger.error(tr('Failed to fetch depots for {0}: {1}').format(build_id, e))
+                self.depots_error.emit(tr('Failed to resolve manifests for Build {0}.').format(build_id))
 
         threading.Thread(target=_depot_worker, daemon=True).start()
 
     def _display_depot_info(self, build_id: str, depots: Dict[str, Dict[str, str]]):
         if not depots:
-            self.status_lbl.setText(f"Build {build_id}: No depot manifest changes recorded in this patch.")
+            self.status_lbl.setText(tr('Build {0}: No depot manifest changes recorded in this patch.').format(build_id,))
             self.depot_info_lbl.setVisible(False)
             self.rollback_btn.setEnabled(False)
             return
@@ -582,7 +582,7 @@ class SteamDBHistoryDialog(QDialog):
         depot_lines = [f"Depot {d_id} → Manifest: {info['manifest_id']}" for d_id, info in depots.items()]
         self.depot_info_lbl.setText(" | ".join(depot_lines))
         self.depot_info_lbl.setVisible(True)
-        self.status_lbl.setText(f"Ready to rollback to Build {build_id}.")
+        self.status_lbl.setText(tr('Ready to rollback to Build {0}.').format(build_id,))
         self.rollback_btn.setEnabled(True)
 
     def _on_rollback_clicked(self):
@@ -596,7 +596,7 @@ class SteamDBHistoryDialog(QDialog):
         depots = self.cached_depots.get(build_id, {})
 
         if not depots:
-            ThemedMessageBox.warning(self, "No Manifests", f"Could not find depot manifests for Build {build_id}.")
+            ThemedMessageBox.warning(self, tr("No Manifests"), tr('Could not find depot manifests for Build {0}.').format(build_id,))
             return
 
         # Use the first depot

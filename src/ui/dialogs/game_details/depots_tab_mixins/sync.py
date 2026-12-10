@@ -20,6 +20,7 @@ from utils.yaml_config_manager import (
     get_decryption_keys,
     get_user_config_path,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +33,10 @@ class DepotsSyncMixin:
         if not self.is_unlocked:
             reply = ThemedMessageBox.warning(
                 self.dialog,
-                "Advanced Configuration",
-                "Modifying depot and configuration entries is intended for advanced users only.\n\n"
+                tr("Advanced Configuration"),
+                tr("Modifying depot and configuration entries is intended for advanced users only.\n\n"
                 "Excluding required depots or keys may prevent Steam from downloading or launching the game properly.\n\n"
-                "Do you want to unlock custom configuration editing?",
+                "Do you want to unlock custom configuration editing?"),
                 ThemedMessageBox.StandardButton.Yes
                 | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
@@ -44,7 +45,7 @@ class DepotsSyncMixin:
                 self.is_unlocked = True
                 self._sync_mode_seg()
                 self.status_lbl.setText(
-                    "Editing on. Change the switches, then Save."
+                    tr("Editing on. Change the switches, then Save.")
                 )
                 self._refresh_ui()
             else:
@@ -61,7 +62,7 @@ class DepotsSyncMixin:
         self.current_state = state
         cfg_path = get_user_config_path()
         if not cfg_path.exists():
-            self.status_lbl.setText("Error: config.yaml not found.")
+            self.status_lbl.setText(tr("Error: config.yaml not found."))
             return
 
         ensure_plugins_enabled(cfg_path)
@@ -109,7 +110,7 @@ class DepotsSyncMixin:
 
                 if self.appid_str in state["live_depots"]:
                     logger.warning(
-                        f"[DepotsTab] Pruned base AppID '{self.appid_str}' from AdditionalDepots for {game_name}"
+                        tr("[DepotsTab] Pruned base AppID '{0}' from AdditionalDepots for {1}").format(self.appid_str, game_name)
                     )
                     editor.remove_depot(self.appid_str, check_shared=False)
                     removed_count += 1
@@ -180,7 +181,7 @@ class DepotsSyncMixin:
             else:
                 if self.appid_str in state["live_depots"]:
                     logger.warning(
-                        f"[DepotsTab] Pruned base AppID '{self.appid_str}' from AdditionalDepots for {game_name}"
+                        tr("[DepotsTab] Pruned base AppID '{0}' from AdditionalDepots for {1}").format(self.appid_str, game_name)
                     )
                     editor.remove_depot(self.appid_str, check_shared=False)
                     removed_count += 1
@@ -279,7 +280,7 @@ class DepotsSyncMixin:
                 added_count += len(dlc_data_pending)
             except Exception as e:
                 logger.error(
-                    f"[DepotsTab] DlcData registration failed: {e}",
+                    tr('[DepotsTab] DlcData registration failed: {0}').format(e),
                     exc_info=True,
                 )
 
@@ -298,7 +299,7 @@ class DepotsSyncMixin:
                 )
         except Exception as e:
             logger.debug(
-                f"[DepotsTab] Error persisting keys to local DB on sync: {e}"
+                tr('[DepotsTab] Error persisting keys to local DB on sync: {0}').format(e)
             )
 
         if editor.has_changes:
@@ -338,7 +339,7 @@ class DepotsSyncMixin:
                     save_plugin_library(plib)
             except Exception as e:
                 logger.debug(
-                    f"[DepotsTab] Error updating plugin library on sync: {e}"
+                    tr('[DepotsTab] Error updating plugin library on sync: {0}').format(e)
                 )
 
             SLSBridge.notify_reload()
@@ -347,9 +348,9 @@ class DepotsSyncMixin:
                 parts.append(f"{added_count} added")
             if removed_count:
                 parts.append(f"{removed_count} removed")
-            self.status_lbl.setText(f"Saved: {', '.join(parts)}.")
+            self.status_lbl.setText(tr('Saved: {0}.').format(', '.join(parts),))
         else:
-            self.status_lbl.setText("Nothing to save.")
+            self.status_lbl.setText(tr("Nothing to save."))
 
         if self.is_dlc_setup:
             self._register_dlc_setup(
@@ -425,7 +426,7 @@ class DepotsSyncMixin:
             )
         except Exception as e:
             logger.error(
-                f"[DepotsTab] Could not record AT0-M DLC setup for {self.appid_str}: {e}",
+                tr('[DepotsTab] Could not record AT0-M DLC setup for {0}: {1}').format(self.appid_str, e),
                 exc_info=True,
             )
 
@@ -442,6 +443,6 @@ class DepotsSyncMixin:
             self.on_registered(summary)
         else:
             self.status_lbl.setText(
-                f"Registered {summary['dlcs']} DLC(s), {summary['depots']} depot(s)."
+                tr('Registered {0} DLC(s), {1} depot(s).').format(summary['dlcs'], summary['depots'])
             )
             self._refresh_ui()

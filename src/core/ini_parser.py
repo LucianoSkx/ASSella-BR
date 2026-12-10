@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 
 from utils.paths import Paths
@@ -20,7 +21,7 @@ def parse_depots_ini():
     try:
         if not ini_path.exists():
             logger.warning(
-                f"'depots.ini' file not found at {str(ini_path)}. Depot names may be generic."
+                tr("'depots.ini' file not found at {0}. Depot names may be generic.").format(str(ini_path))
             )
             _depot_cache = {}
             return _depot_cache
@@ -41,12 +42,12 @@ def parse_depots_ini():
                         depot_descriptions[k.strip().lower()] = v.strip()
 
         logger.debug(
-            f"Successfully loaded {len(depot_descriptions)} depot descriptions from .ini."
+            tr('Successfully loaded {0} depot descriptions from .ini.').format(len(depot_descriptions))
         )
 
     except Exception as e:
         logger.error(
-            f"An unexpected error occurred while reading 'depots.ini': {e}",
+            tr("An unexpected error occurred while reading 'depots.ini': {0}").format(e),
             exc_info=True,
         )
 

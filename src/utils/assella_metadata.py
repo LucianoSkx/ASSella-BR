@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import os
 import re
 import json
@@ -64,7 +65,7 @@ def write_accela_metadata(
         # found on disk are still recognised on read for backward
         # compatibility, and unrelated cleanup code removes them.
              
-        logger.info(f"Successfully saved ACCELA metadata to {metadata_path}")
+        logger.info(tr('Successfully saved ACCELA metadata to {0}').format(metadata_path))
         return metadata_path
     except Exception as e:
         # Clean up orphaned temp file if still present
@@ -73,7 +74,7 @@ def write_accela_metadata(
                 os.unlink(tmp_metadata_path)
         except OSError:
             pass
-        logger.error(f"Failed to write metadata.json at {ddm_dir}: {e}", exc_info=True)
+        logger.error(tr('Failed to write metadata.json at {0}: {1}').format(ddm_dir, e), exc_info=True)
         return None
 
 def load_accela_metadata(game_path: str) -> Optional[Dict[str, Any]]:
@@ -93,7 +94,7 @@ def load_accela_metadata(game_path: str) -> Optional[Dict[str, Any]]:
                     if "appid" in data:
                         return data
             except Exception as e:
-                logger.error(f"Failed to read/parse metadata at {metadata_path}: {e}")
+                logger.error(tr('Failed to read/parse metadata at {0}: {1}').format(metadata_path, e))
     return None
         
     return None
@@ -119,7 +120,7 @@ def edit_existing_acf_metadata(
         if buildid_pat.search(content):
             content = buildid_pat.sub(rf'\1"{buildid}"', content)
         else:
-            logger.warning(f"Key 'buildid' not found in ACF: {acf_path}")
+            logger.warning(tr("Key 'buildid' not found in ACF: {0}").format(acf_path))
 
         # Update SizeOnDisk
         if size_on_disk is not None:
@@ -127,13 +128,13 @@ def edit_existing_acf_metadata(
             if size_pat.search(content):
                 content = size_pat.sub(rf'\1"{size_on_disk}"', content)
             else:
-                logger.warning(f"Key 'SizeOnDisk' not found in ACF: {acf_path}")
+                logger.warning(tr("Key 'SizeOnDisk' not found in ACF: {0}").format(acf_path))
 
         with open(acf_path, "w", encoding="utf-8") as f:
             f.write(content)
             
-        logger.info(f"Successfully edited ACF inline at {acf_path} (buildid={buildid}, SizeOnDisk={size_on_disk})")
+        logger.info(tr('Successfully edited ACF inline at {0} (buildid={1}, SizeOnDisk={2})').format(acf_path, buildid, size_on_disk))
         return True
     except Exception as e:
-        logger.error(f"Failed to edit ACF inline at {acf_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to edit ACF inline at {0}: {1}').format(acf_path, e), exc_info=True)
         return False

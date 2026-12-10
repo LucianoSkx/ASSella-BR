@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 from ui.widgets.modern_dropdown import ModernComboBox
 
 from ui.dialogs.depot_selection import storage_targets
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,7 @@ class StorageMixin:
             if 0 <= btn_id < len(storage_paths):
                 target_path = storage_paths[btn_id]
                 self.selected_storage_path = target_path
-                logger.info(f"Storage library selected via button [{btn_id}]: {target_path}")
+                logger.info(tr('Storage library selected via button [{0}]: {1}').format(btn_id, target_path))
                 if self._custom_storage_btn:
                     self._custom_storage_btn.setChecked(False)
                 if self._more_storage_combo:
@@ -132,7 +133,7 @@ class StorageMixin:
             self._more_storage_combo = ModernComboBox()
             self._more_storage_combo.setFixedHeight(28)
             self._more_storage_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._more_storage_combo.setPlaceholderText("More Drives")
+            self._more_storage_combo.setPlaceholderText(tr("More Drives"))
             for i in range(max_direct_buttons, len(storage_paths)):
                 spath = storage_paths[i]
                 target = storage_targets.describe(spath)
@@ -145,7 +146,7 @@ class StorageMixin:
                     chosen_path = self._more_storage_combo.itemData(index)
                     if chosen_path:
                         self.selected_storage_path = chosen_path
-                        logger.info(f"Storage library selected via dropdown: {chosen_path}")
+                        logger.info(tr('Storage library selected via dropdown: {0}').format(chosen_path))
                         if self._custom_storage_btn:
                             self._custom_storage_btn.setChecked(False)
                         checked_btn = self._storage_btn_group.checkedButton()
@@ -158,11 +159,11 @@ class StorageMixin:
             layout.addWidget(self._more_storage_combo, 1)
 
         # Custom directory selection button (hidden in AT0-M mode)
-        self._custom_storage_btn = QPushButton("Custom...")
+        self._custom_storage_btn = QPushButton(tr('Custom...'))
         self._custom_storage_btn.setCheckable(True)
         self._custom_storage_btn.setFixedHeight(28)
         self._custom_storage_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._custom_storage_btn.setToolTip("Select a custom directory or external drive")
+        self._custom_storage_btn.setToolTip(tr("Select a custom directory or external drive"))
         self._custom_storage_btn.setStyleSheet(_get_storage_btn_style())
         self.selected_is_standalone = False
 
@@ -172,7 +173,7 @@ class StorageMixin:
             from utils.paths import is_valid_download_directory
             from core.steam_helpers import is_path_in_steam_library
 
-            chosen_dir = ThemedFileDialog.getExistingDirectory(self, "Select Installation Directory / Steam Library")
+            chosen_dir = ThemedFileDialog.getExistingDirectory(self, tr("Select Installation Directory / Steam Library"))
             if not chosen_dir:
                 if self._custom_storage_path and self.selected_storage_path == self._custom_storage_path:
                     self._custom_storage_btn.setChecked(True)
@@ -186,8 +187,8 @@ class StorageMixin:
             if not is_valid_download_directory(real_p):
                 ThemedMessageBox.warning(
                     self,
-                    "Invalid Location",
-                    "System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location.",
+                    tr("Invalid Location"),
+                    tr("System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location."),
                 )
                 self._custom_storage_btn.setChecked(bool(self._custom_storage_path and self.selected_storage_path == self._custom_storage_path))
                 return
@@ -204,7 +205,7 @@ class StorageMixin:
             else:
                 folder_name = os.path.basename(real_p) or "Folder"
                 btn_text = f"{folder_name} (Standalone)"
-                self._custom_storage_btn.setToolTip(f"Standalone custom folder: {real_p}")
+                self._custom_storage_btn.setToolTip(tr('Standalone custom folder: {0}').format(real_p,))
 
             self._custom_storage_btn.setText(btn_text)
             self._custom_storage_btn.setChecked(True)
@@ -219,15 +220,15 @@ class StorageMixin:
                 self._more_storage_combo.setCurrentIndex(-1)
                 self._more_storage_combo.blockSignals(False)
 
-            logger.info(f"Custom storage library selected: {real_p} (standalone={self.selected_is_standalone})")
+            logger.info(tr('Custom storage library selected: {0} (standalone={1})').format(real_p, self.selected_is_standalone))
 
         self._custom_storage_btn.clicked.connect(_on_custom_btn_clicked)
         layout.addWidget(self._custom_storage_btn, 1)
 
-        self.remember_storage_chk = QCheckBox("Remember choice")
+        self.remember_storage_chk = QCheckBox(tr("Remember choice"))
         self.remember_storage_chk.setChecked(False)
         self.remember_storage_chk.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.remember_storage_chk.setToolTip("Use this library from now on without asking.\nChange it in Settings -> Downloads.")
+        self.remember_storage_chk.setToolTip(tr("Use this library from now on without asking.\nChange it in Settings -> Downloads."))
         self.remember_storage_chk.setStyleSheet("""
             QCheckBox {
                 font-size: 8pt;
@@ -253,8 +254,7 @@ class StorageMixin:
         )
         if installed_target:
             logger.info(
-                f"[DepotSelection] Pre-selecting existing install library for "
-                f"AppID {self.app_id}: {installed_target}"
+                tr('[DepotSelection] Pre-selecting existing install library for AppID {0}: {1}').format(self.app_id, installed_target)
             )
 
         default_target = storage_targets.preselect(
@@ -265,7 +265,7 @@ class StorageMixin:
             and default_target
             and os.path.realpath(self.preferred_library_path) == default_target
         ):
-            logger.info(f"[DepotSelection] Pre-selecting preferred library path: {default_target}")
+            logger.info(tr('[DepotSelection] Pre-selecting preferred library path: {0}').format(default_target))
         self.selected_storage_path = default_target
         if default_target in self._storage_buttons:
             self._storage_buttons[default_target].setChecked(True)

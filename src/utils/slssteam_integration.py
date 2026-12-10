@@ -27,6 +27,7 @@ Path resolution:
   regardless of installation type.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -60,7 +61,7 @@ _retry_lock = threading.Lock()
 def register_shutdown() -> None:
     """Signal all SLS background workers to stop. Call this on app exit."""
     _shutdown_flag.set()
-    logger.info("SLSsteam integration: shutdown signalled — all retry workers will stop")
+    logger.info(tr("SLSsteam integration: shutdown signalled — all retry workers will stop"))
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +80,7 @@ def _get_sls_log_path() -> Path:
         from core.steam_helpers import get_steam_env
         return get_steam_env().sls_log_path
     except Exception as e:
-        logger.warning(f"_get_sls_log_path: SteamEnv unavailable ({e}), using native fallback")
+        logger.warning(tr('_get_sls_log_path: SteamEnv unavailable ({0}), using native fallback').format(e))
         return Path.home() / ".SLSsteam.log"
 
 
@@ -97,7 +98,7 @@ def _get_steamapps_paths() -> List[Path]:
         if paths:
             return paths
     except Exception as e:
-        logger.warning(f"_get_steamapps_paths: SteamEnv unavailable ({e}), using native fallback")
+        logger.warning(tr('_get_steamapps_paths: SteamEnv unavailable ({0}), using native fallback').format(e))
 
     # Fallback: best-effort native + Flatpak defaults
     fallback = []
@@ -138,7 +139,7 @@ def _is_slssteam_pipe_listening() -> bool:
             return is_slssteam_process_active()
         return False
     except OSError as e:
-        logger.debug(f"[sls] pipe listening check: {e}")
+        logger.debug(tr('[sls] pipe listening check: {0}').format(e))
         return False
 
 
@@ -226,7 +227,7 @@ def _update_proc_cache_if_needed():
                 _proc_cache["steam_running"] = True
                 return
     except OSError as e:
-        logger.debug(f"[sls] FIFO check skipped: {e}")
+        logger.debug(tr('[sls] FIFO check skipped: {0}').format(e))
 
     try:
         steam_pids = []
@@ -248,7 +249,7 @@ def _update_proc_cache_if_needed():
                             if b"steam" in cdata or b".steam-wrapped" in cdata:
                                 _proc_cache["steam_running"] = True
                     except OSError as e:
-                        logger.debug(f"[sls] bwrap cmdline read: {e}")
+                        logger.debug(tr('[sls] bwrap cmdline read: {0}').format(e))
             except OSError:
                 continue
 
@@ -275,7 +276,7 @@ def _update_proc_cache_if_needed():
                         _proc_cache["slssteam_active"] = True
                         return
     except OSError as e:
-        logger.debug(f"[sls] FIFO check skipped: {e}")
+        logger.debug(tr('[sls] FIFO check skipped: {0}').format(e))
 
 
 def is_slssteam_process_active() -> bool:
@@ -329,14 +330,14 @@ def is_sls_filewatcher_dead() -> bool:
             data = f.read()
             return b"Failed to read from FileWatcher" in data
     except Exception as e:
-        logger.debug(f"is_sls_filewatcher_dead check error: {e}")
+        logger.debug(tr('is_sls_filewatcher_dead check error: {0}').format(e))
         return False
 
 
 def notify_sls_watcher_dead(main_window=None) -> None:
     """Notify UI and status pager that SLSsteam Filewatcher has crashed."""
     warning_msg = "SLSsteam Filewatcher crashed in Steam . Restart Steam"
-    logger.warning(f"[SLSsteam] {warning_msg}")
+    logger.warning(tr('[SLSsteam] {0}').format(warning_msg))
 
     if main_window is None:
         try:
@@ -357,7 +358,7 @@ def notify_sls_watcher_dead(main_window=None) -> None:
             elif hasattr(main_window, "notify_sls_filewatcher_crashed"):
                 main_window.notify_sls_filewatcher_crashed()
         except Exception as e:
-            logger.debug(f"Failed to notify main_window of dead watcher: {e}")
+            logger.debug(tr('Failed to notify main_window of dead watcher: {0}').format(e))
 
 
 
@@ -573,14 +574,13 @@ def _slssteam_api_send(command: str) -> bool:
             with open(SLSSTEAM_API_PIPE, "w", encoding="utf-8") as f:
                 f.write(command.strip() + "\n")
                 f.flush()
-        logger.info(f"SLSsteam API command sent: {command.strip()}")
+        logger.info(tr('SLSsteam API command sent: {0}').format(command.strip()))
         return True
     except OSError as e:
         # ENXIO / EPIPE / write error = reader (SLSsteam) has gone away or file inaccessible.
         # Log at warning level so it's visible but doesn't crash anything.
         logger.warning(
-            f"SLSsteam API command send failed for '{command}': {e} "
-            "(Steam/SLSsteam may have closed — command will be retried or skipped)"
+            tr("SLSsteam API command send failed for '{0}': {1} (Steam/SLSsteam may have closed — command will be retried or skipped)").format(command, e)
         )
         return False
 
@@ -600,8 +600,7 @@ def _poll_sls_log_for(
     if not log_path.exists():
         if _experimental_mode_enabled():
             logger.warning(
-                f"SLSsteam log not found at {log_path}. "
-                "Cannot poll for license events. Proceeding without confirmation."
+                tr('SLSsteam log not found at {0}. Cannot poll for license events. Proceeding without confirmation.').format(log_path)
             )
         return False
 
@@ -610,7 +609,7 @@ def _poll_sls_log_for(
 
     while time.time() < deadline:
         if _shutdown_flag.is_set():
-            logger.debug("_poll_sls_log_for: shutdown flag set — aborting poll")
+            logger.debug(tr("_poll_sls_log_for: shutdown flag set — aborting poll"))
             return False
         try:
             current_size = log_path.stat().st_size
@@ -686,12 +685,12 @@ def _wait_for_sls_license(appid: str, log_offset: int) -> bool:
     )
     if found:
         logger.info(
-            f"SLSsteam license for {appid} confirmed via log — sleeping 1.5s for memory propagation"
+            tr('SLSsteam license for {0} confirmed via log — sleeping 1.5s for memory propagation').format(appid)
         )
         # Interruptible sleep: wake early on shutdown
         _shutdown_flag.wait(timeout=1.5)
     else:
-        logger.info(f"SLSsteam license for {appid} not confirmed via log — proceeding anyway")
+        logger.info(tr('SLSsteam license for {0} not confirmed via log — proceeding anyway').format(appid))
     return found
 
 
@@ -713,8 +712,7 @@ def _verify_acf_created(appid: str, timeout: Optional[float] = None) -> bool:
 
     if not candidate_paths:
         logger.warning(
-            f"_verify_acf_created: no valid steamapps directories found to search for {appid}. "
-            "Steam may not be installed or SteamEnv detection failed."
+            tr('_verify_acf_created: no valid steamapps directories found to search for {0}. Steam may not be installed or SteamEnv detection failed.').format(appid)
         )
 
     verify_seconds = timeout if timeout is not None else MAX_ACF_VERIFY_SECONDS
@@ -722,17 +720,16 @@ def _verify_acf_created(appid: str, timeout: Optional[float] = None) -> bool:
     while time.time() < deadline:
         for p in candidate_paths:
             if p.exists():
-                logger.info(f"Steam created ACF manifest for {appid} at {p}")
+                logger.info(tr('Steam created ACF manifest for {0} at {1}').format(appid, p))
                 return True
         if is_sls_filewatcher_dead():
-            logger.info(f"_verify_acf_created: SLSsteam filewatcher is dead — breaking wait early")
+            logger.info(tr('_verify_acf_created: SLSsteam filewatcher is dead — breaking wait early'))
             break
         time.sleep(0.5)
 
     searched = ", ".join(str(p) for p in candidate_paths)
     logger.warning(
-        f"ACF manifest for {appid} not found after {verify_seconds}s. "
-        f"Searched: {searched} — Steam may create it later"
+        tr('ACF manifest for {0} not found after {1}s. Searched: {2} — Steam may create it later').format(appid, verify_seconds, searched)
     )
     return False
 
@@ -778,20 +775,19 @@ def _silent_background_retry_pipe(
                 cancelled = cancel_event.wait(timeout=wait_sec)
                 if cancelled or _shutdown_flag.is_set():
                     logger.info(
-                        f"SLS retry worker for {appid}: "
-                        f"{'cancelled (uninstall called)' if cancelled else 'app shutdown'} — stopping"
+                        tr('SLS retry worker for {0}: {1} — stopping').format(appid, 'cancelled (uninstall called)' if cancelled else 'app shutdown')
                     )
                     return
 
                 if _verify_acf_created(appid, timeout=1.0):
                     logger.info(
-                        f"Silent retry: ACF confirmed for AppID {appid} on attempt {i + 1} — done"
+                        tr('Silent retry: ACF confirmed for AppID {0} on attempt {1} — done').format(appid, i + 1)
                     )
                     return
 
                 if not _is_slssteam_available():
                     logger.info(
-                        f"SLS retry worker for {appid}: SLSsteam pipe gone (Steam closed) — stopping retry worker"
+                        tr('SLS retry worker for {0}: SLSsteam pipe gone (Steam closed) — stopping retry worker').format(appid)
                     )
                     return
 
@@ -799,24 +795,22 @@ def _silent_background_retry_pipe(
                 if watcher_dead:
                     notify_sls_watcher_dead(main_window=main_window)
                     logger.warning(
-                        f"SLS retry worker for {appid}: watcher crashed — stopping retry worker"
+                        tr('SLS retry worker for {0}: watcher crashed — stopping retry worker').format(appid)
                     )
                     return
 
                 logger.info(
-                    f"Silent background retry ({i + 1}/{len(backoff_intervals)}): "
-                    f"resending install|{appid}|{library_index} after {wait_sec}s backoff..."
+                    tr('Silent background retry ({0}/{1}): resending install|{2}|{3} after {4}s backoff...').format(i + 1, len(backoff_intervals), appid, library_index, wait_sec)
                 )
                 _slssteam_api_send(f"install|{appid}|{library_index}")
 
             # Final check after retry loop
             if _verify_acf_created(appid, timeout=1.5):
-                logger.info(f"Silent retry: ACF confirmed for AppID {appid} after retry loop — done")
+                logger.info(tr('Silent retry: ACF confirmed for AppID {0} after retry loop — done').format(appid))
                 return
 
             logger.info(
-                f"SLS retry worker for {appid}: completed {len(backoff_intervals)} retries. "
-                "Steam will discover and generate the manifest on next launch or restart."
+                tr('SLS retry worker for {0}: completed {1} retries. Steam will discover and generate the manifest on next launch or restart.').format(appid, len(backoff_intervals))
             )
         finally:
             # Clean up the registry entry so it doesn't leak
@@ -851,7 +845,7 @@ def install_via_sls(
       • metadata.json written by the caller is the authoritative library source.
     """
     if not _experimental_mode_enabled():
-        logger.debug("SLSsteam experimental mode disabled — skipping install")
+        logger.debug(tr("SLSsteam experimental mode disabled — skipping install"))
         return False
 
     if not appid or appid in ("0", "N/A", "unknown"):
@@ -861,15 +855,14 @@ def install_via_sls(
         from utils.dlc_helpers import is_dlc_only_context
         if is_dlc_only_context(str(appid), game_data):
             logger.info(
-                f"install_via_sls: DLC-only mode active for {appid} — "
-                "skipping base AppID injection/install"
+                tr('install_via_sls: DLC-only mode active for {0} — skipping base AppID injection/install').format(appid)
             )
             return True
     except Exception as e:
-        logger.debug(f"install_via_sls: DLC-only guard check error: {e}")
+        logger.debug(tr('install_via_sls: DLC-only guard check error: {0}').format(e))
 
     if _shutdown_flag.is_set():
-        logger.debug(f"install_via_sls: shutdown in progress — skipping for {appid}")
+        logger.debug(tr('install_via_sls: shutdown in progress — skipping for {0}').format(appid))
         return False
 
     # 0. Just-in-time check: ensure API: yes and LogLevels (0x2) if externally modified
@@ -877,7 +870,7 @@ def install_via_sls(
         from utils.yaml_config_manager import ensure_slssteam_prerequisites
         ensure_slssteam_prerequisites()
     except Exception as e:
-        logger.debug(f"install_via_sls: prerequisites check error: {e}")
+        logger.debug(tr('install_via_sls: prerequisites check error: {0}').format(e))
 
     # 1. Write to config in-place (always, even if Steam is closed)
     already_present = False
@@ -887,26 +880,25 @@ def install_via_sls(
         if config_path and config_path.exists():
             already_present = str(appid) in get_additional_apps(config_path)
     except Exception as e:
-        logger.debug(f"install_via_sls: could not check existing apps in config: {e}")
+        logger.debug(tr('install_via_sls: could not check existing apps in config: {0}').format(e))
 
     try:
         written = _write_appid_to_config(appid, game_name)
     except Exception as e:
-        logger.error(f"install_via_sls: failed to write {appid} to SLS config: {e}")
+        logger.error(tr('install_via_sls: failed to write {0} to SLS config: {1}').format(appid, e))
         written = False
 
     if written:
-        logger.info(f"Wrote AppID {appid} to SLS config")
+        logger.info(tr('Wrote AppID {0} to SLS config').format(appid))
     elif already_present:
-        logger.info(f"AppID {appid} is already present in SLS config")
+        logger.info(tr('AppID {0} is already present in SLS config').format(appid))
     else:
-        logger.warning(f"Failed to write AppID {appid} to SLS config")
+        logger.warning(tr('Failed to write AppID {0} to SLS config').format(appid))
 
     # 2. If SLSsteam/Steam is not available, stop here — config write is sufficient
     if not _is_slssteam_available():
         logger.info(
-            f"SLSsteam/Steam not available — AppID {appid} recorded in config.yaml. "
-            "Steam will register the game on next launch."
+            tr('SLSsteam/Steam not available — AppID {0} recorded in config.yaml. Steam will register the game on next launch.').format(appid)
         )
         return True  # Graceful: config write alone is valid
 
@@ -916,7 +908,7 @@ def install_via_sls(
         _wait_for_sls_license(appid, log_offset)
 
     if _shutdown_flag.is_set():
-        logger.debug(f"install_via_sls: shutdown during license wait — skipping pipe for {appid}")
+        logger.debug(tr('install_via_sls: shutdown during license wait — skipping pipe for {0}').format(appid))
         return True  # Config was written; that's enough
 
     # 4. Resolve the Steam library index for this install path
@@ -926,9 +918,9 @@ def install_via_sls(
             from core.steam_helpers import get_library_index, find_steam_install
             steam_path = find_steam_install()
             library_index = get_library_index(library_path, steam_path)
-            logger.info(f"Resolved library index {library_index} for path: {library_path}")
+            logger.info(tr('Resolved library index {0} for path: {1}').format(library_index, library_path))
         except Exception as e:
-            logger.warning(f"Could not resolve library index, defaulting to 0: {e}")
+            logger.warning(tr('Could not resolve library index, defaulting to 0: {0}').format(e))
 
     # 5. Send install to Steam (failure is non-fatal)
     t_pipe_0 = time.time()
@@ -937,8 +929,7 @@ def install_via_sls(
 
     if not sent:
         logger.warning(
-            f"install_via_sls: pipe send failed for {appid} — "
-            "config is written, Steam will handle it on next launch"
+            tr('install_via_sls: pipe send failed for {0} — config is written, Steam will handle it on next launch').format(appid)
         )
         return True  # Config is still written; not a hard failure
 
@@ -948,13 +939,12 @@ def install_via_sls(
     if not acf_created:
         if is_sls_filewatcher_dead():
             logger.warning(
-                f"install_via_sls: SLSsteam Filewatcher crashed in Steam . Restart Steam (AppID {appid})"
+                tr('install_via_sls: SLSsteam Filewatcher crashed in Steam . Restart Steam (AppID {0})').format(appid)
             )
             notify_sls_watcher_dead(main_window=main_window)
 
         logger.info(
-            f"ACF creation delayed for {appid} — "
-            "launching cancellable background retry worker with exponential backoff..."
+            tr('ACF creation delayed for {0} — launching cancellable background retry worker with exponential backoff...').format(appid)
         )
         _silent_background_retry_pipe(
             appid,
@@ -980,7 +970,7 @@ def uninstall_via_sls(appid: str) -> bool:
     Never raises — all failures are logged.
     """
     if not _experimental_mode_enabled():
-        logger.debug("SLSsteam experimental mode disabled — skipping uninstall")
+        logger.debug(tr("SLSsteam experimental mode disabled — skipping uninstall"))
         return False
 
     if not appid or appid in ("0", "N/A", "unknown"):
@@ -991,7 +981,7 @@ def uninstall_via_sls(appid: str) -> bool:
         cancel_event = _retry_cancel_flags.get(appid)
     if cancel_event:
         cancel_event.set()
-        logger.info(f"uninstall_via_sls: cancelled live retry worker for {appid}")
+        logger.info(tr('uninstall_via_sls: cancelled live retry worker for {0}').format(appid))
 
     success = True
 
@@ -1000,27 +990,25 @@ def uninstall_via_sls(appid: str) -> bool:
         sent = _slssteam_api_send(f"uninstall|{appid}")
         if not sent:
             logger.warning(
-                f"uninstall_via_sls: pipe send failed for {appid} — "
-                "ACF may need manual cleanup if Steam was running"
+                tr('uninstall_via_sls: pipe send failed for {0} — ACF may need manual cleanup if Steam was running').format(appid)
             )
             success = False
     else:
         logger.info(
-            f"SLSsteam not available — {appid} removed from config.yaml. "
-            "Steam will unregister on next launch."
+            tr('SLSsteam not available — {0} removed from config.yaml. Steam will unregister on next launch.').format(appid)
         )
 
     # 2. Remove from config regardless of pipe result
     try:
         removed = _remove_appid_from_config(appid)
     except Exception as e:
-        logger.error(f"uninstall_via_sls: failed to remove {appid} from SLS config: {e}")
+        logger.error(tr('uninstall_via_sls: failed to remove {0} from SLS config: {1}').format(appid, e))
         removed = False
 
     if not removed:
-        logger.debug(f"AppID {appid} not found in SLS config (already removed?)")
+        logger.debug(tr('AppID {0} not found in SLS config (already removed?)').format(appid))
     else:
-        logger.info(f"Removed AppID {appid} from SLS config")
+        logger.info(tr('Removed AppID {0} from SLS config').format(appid))
 
     return success
 
@@ -1042,12 +1030,11 @@ def patch_acf_via_sls(appid: str, library_path: str = "") -> bool:
         from utils.yaml_config_manager import ensure_slssteam_prerequisites
         ensure_slssteam_prerequisites()
     except Exception as e:
-        logger.debug(f"patch_acf_via_sls: prerequisites check error: {e}")
+        logger.debug(tr('patch_acf_via_sls: prerequisites check error: {0}').format(e))
 
     if not _is_slssteam_available():
         logger.warning(
-            f"patch_acf_via_sls: SLSsteam not available for {appid} — "
-            "ensure Steam and SLSsteam are running, then try again"
+            tr('patch_acf_via_sls: SLSsteam not available for {0} — ensure Steam and SLSsteam are running, then try again').format(appid)
         )
         return False
 
@@ -1058,7 +1045,7 @@ def patch_acf_via_sls(appid: str, library_path: str = "") -> bool:
             steam_path = find_steam_install()
             library_index = get_library_index(library_path, steam_path)
         except Exception as e:
-            logger.warning(f"Could not resolve library index for patch, defaulting to 0: {e}")
+            logger.warning(tr('Could not resolve library index for patch, defaulting to 0: {0}').format(e))
 
     return _slssteam_api_send(f"install|{appid}|{library_index}")
 
@@ -1104,7 +1091,7 @@ def get_sls_diagnostic() -> Dict[str, Any]:
             "steamapps_paths": [str(p) for p in env.steamapps_paths],
         }
     except Exception as e:
-        logger.error(f"get_sls_diagnostic: SteamEnv unavailable: {e}")
+        logger.error(tr('get_sls_diagnostic: SteamEnv unavailable: {0}').format(e))
         return {
             "is_flatpak": False,
             "steam_found": False,
@@ -1159,11 +1146,6 @@ def warn_sls_unavailable(context: str = "") -> str:
 
     logger.warning(msg)
     logger.warning(
-        f"SLS diagnostic ({diag['steam_type']} Steam): "
-        f"steam={diag['steam_path'] or 'NOT FOUND'}, "
-        f"config={'OK' if diag['config_exists'] else 'MISSING'}, "
-        f"log={'OK' if diag['log_exists'] else 'MISSING'}, "
-        f"pipe={'OK' if diag['pipe_available'] else 'MISSING'}, "
-        f"sls_so={'OK' if diag['sls_installed'] else 'MISSING'}"
+        tr('SLS diagnostic ({0} Steam): steam={1}, config={2}, log={3}, pipe={4}, sls_so={5}').format(diag['steam_type'], diag['steam_path'] or 'NOT FOUND', 'OK' if diag['config_exists'] else 'MISSING', 'OK' if diag['log_exists'] else 'MISSING', 'OK' if diag['pipe_available'] else 'MISSING', 'OK' if diag['sls_installed'] else 'MISSING')
     )
     return msg

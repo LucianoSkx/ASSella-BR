@@ -9,6 +9,7 @@ from PyQt6.QtGui import QFontMetrics
 
 from utils.task_runner import TaskRunner
 from utils.version import app_version
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ class MainWindowSystemStatusMixin:
     @pyqtSlot()
     def notify_sls_filewatcher_crashed(self) -> None:
         """Update UI when SLSsteam filewatcher has crashed in Steam."""
-        warning_msg = "SLSsteam Filewatcher crashed in Steam . Restart Steam"
+        warning_msg = tr("SLSsteam Filewatcher crashed in Steam . Restart Steam")
         if hasattr(self, "status_pager") and self.status_pager:
             self.status_pager.show_warning(warning_msg, 30)
         elif hasattr(self, "drop_text_label") and self.drop_text_label:
@@ -98,7 +99,7 @@ class MainWindowSystemStatusMixin:
             st_settings = get_settings()
             st_enabled = st_settings.value("enable_stealth_proxy", False, type=bool)
             if not st_enabled:
-                self.stealth_status_value.setText("Inactive")
+                self.stealth_status_value.setText(tr("Inactive"))
                 self.stealth_status_value.setStyleSheet(self._get_status_style("neutral"))
             else:
                 rotation = st_settings.value("stealth_rotation_enabled", False, type=bool)
@@ -130,10 +131,10 @@ class MainWindowSystemStatusMixin:
         if hasattr(self, "steam_updates_value") and self.steam_updates_value:
             blocked = self.check_steam_updates_blocked()
             if blocked:
-                self.steam_updates_value.setText("Blocked")
+                self.steam_updates_value.setText(tr("Blocked"))
                 self.steam_updates_value.setStyleSheet(self._get_status_style("success"))
             else:
-                self.steam_updates_value.setText("Allowed")
+                self.steam_updates_value.setText(tr("Allowed"))
                 self.steam_updates_value.setStyleSheet(self._get_status_style("warning"))
 
         # --- SLS Detection ---
@@ -157,10 +158,10 @@ class MainWindowSystemStatusMixin:
         if hasattr(self, "sls_status_value") and self.sls_status_value:
             self.sls_status_value.setEnabled(True)
             if sls_active:
-                self.sls_status_value.setText("Active")
+                self.sls_status_value.setText(tr("Active"))
                 self.sls_status_value.setStyleSheet(self._get_status_style("success"))
             else:
-                self.sls_status_value.setText("Disabled")
+                self.sls_status_value.setText(tr("Disabled"))
                 self.sls_status_value.setStyleSheet(self._get_status_style("neutral"))
 
         # SLSsteam API Status (Active check of process)
@@ -169,26 +170,26 @@ class MainWindowSystemStatusMixin:
         if hasattr(self, "slssteam_status_value") and self.slssteam_status_value:
             self.slssteam_status_value.setEnabled(True)
             if sls_active and is_slssteam_process_active():
-                self.slssteam_status_value.setText("Online")
+                self.slssteam_status_value.setText(tr("Online"))
                 self.slssteam_status_value.setStyleSheet(self._get_status_style("success"))
             else:
-                self.slssteam_status_value.setText("Offline")
+                self.slssteam_status_value.setText(tr("Offline"))
                 self.slssteam_status_value.setStyleSheet(self._get_status_style("error"))
 
         # Steam Client Process Status
         if hasattr(self, "steam_conn_value") and self.steam_conn_value:
             self.steam_conn_value.setEnabled(True)
             if not is_steam_process_running():
-                self.steam_conn_value.setText("Offline")
+                self.steam_conn_value.setText(tr("Offline"))
                 self.steam_conn_value.setStyleSheet(self._get_status_style("error"))
-                self.steam_conn_value.setToolTip("Steam client is not running.")
+                self.steam_conn_value.setToolTip(tr("Steam client is not running."))
             elif is_sls_filewatcher_dead():
-                self.steam_conn_value.setText("Restart")
+                self.steam_conn_value.setText(tr("Restart"))
                 self.steam_conn_value.setStyleSheet(self._get_status_style("warning"))
                 self.steam_conn_value.setToolTip(
-                    "Steam: Restart required\n"
+                    tr("Steam: Restart required\n"
                     "• SLSsteam file watcher has crashed in Steam.\n"
-                    "• Restart Steam to reload game configs and licenses."
+                    "• Restart Steam to reload game configs and licenses.")
                 )
             else:
                 from core.steam_helpers import get_installed_steam_client_version
@@ -196,7 +197,7 @@ class MainWindowSystemStatusMixin:
                 disp_text = client_ver if client_ver else "Online"
                 self.steam_conn_value.setText(disp_text)
                 self.steam_conn_value.setStyleSheet(self._get_status_style("success"))
-                self.steam_conn_value.setToolTip(f"Steam client is running (Version: {disp_text}).")
+                self.steam_conn_value.setToolTip(tr('Steam client is running (Version: {0}).').format(disp_text,))
 
         # Health Visor Status (SLS binary + version + config + SLS API)
         if hasattr(self, "health_status_value") and self.health_status_value:
@@ -219,47 +220,42 @@ class MainWindowSystemStatusMixin:
                 watcher_dead = is_sls_filewatcher_dead()
 
                 if cfg_boot_status in ("checking", None) or ver_status == "checking":
-                    self.health_status_value.setText("Checking...")
+                    self.health_status_value.setText(tr('Checking...'))
                     self.health_status_value.setStyleSheet(self._get_status_style("neutral"))
-                    self.health_status_value.setToolTip("Checking System & SLS Health status...")
+                    self.health_status_value.setToolTip(tr("Checking System & SLS Health status..."))
                 elif sls_detected and version_ok and config_ok and sls_api_active and not watcher_dead:
-                    self.health_status_value.setText("Good")
+                    self.health_status_value.setText(tr("Good"))
                     self.health_status_value.setStyleSheet(self._get_status_style("success"))
                     self.health_status_value.setToolTip(
-                        "Health: Good\n"
-                        "• SLSsteam Binary: Detected\n"
-                        f"• SLSsteam Version: Up to date ({ver_res.get('release_tag', '')})\n"
-                        "• SLS Config: Optimal\n"
-                        "• SLS Native API: Active\n\n"
-                        "Click to open Health settings."
+                        tr('Health: Good\n• SLSsteam Binary: Detected\n• SLSsteam Version: Up to date ({0})\n• SLS Config: Optimal\n• SLS Native API: Active\n\nClick to open Health settings.').format(ver_res.get('release_tag', ''),)
                     )
                 else:
                     issues = []
                     if not sls_detected:
-                        issues.append("SLSsteam binary not found")
+                        issues.append(tr("SLSsteam binary not found"))
                     elif not version_ok:
                         tag = ver_res.get("release_tag", "")
-                        issues.append(f"SLSsteam update available ({tag})" if tag else "SLSsteam outdated")
+                        issues.append(tr('SLSsteam update available ({0})').format(tag) if tag else "SLSsteam outdated")
                     if not config_ok:
-                        issues.append("SLS config needs repair/resync")
+                        issues.append(tr("SLS config needs repair/resync"))
                     if not sls_api_active:
                         if not sls_api_enabled:
-                            issues.append("SLS Native API disabled in settings")
+                            issues.append(tr("SLS Native API disabled in settings"))
                         elif not is_slssteam_process_active():
                             if not is_steam_process_running():
-                                issues.append("Steam not running (SLS not injected)")
+                                issues.append(tr("Steam not running (SLS not injected)"))
                             else:
-                                issues.append("SLS process not injected into Steam")
+                                issues.append(tr("SLS process not injected into Steam"))
                     if watcher_dead:
-                        issues.append("SLS filewatcher crashed (Restart Steam)")
+                        issues.append(tr("SLS filewatcher crashed (Restart Steam)"))
 
-                    self.health_status_value.setText("Attention" if issues else "Checking...")
+                    self.health_status_value.setText(tr("Attention") if issues else tr("Checking..."))
                     self.health_status_value.setStyleSheet(self._get_status_style("warning"))
-                    tooltip = "Health: Attention required\n" + "\n".join(f"• {iss}" for iss in issues) + "\n\nClick to open Health settings."
+                    tooltip = tr("Health: Attention required\n") + "\n".join(f"• {iss}" for iss in issues) + tr("\n\nClick to open Health settings.")
                     self.health_status_value.setToolTip(tooltip)
             except Exception as e:
-                logger.debug(f"Error updating Health visor status: {e}")
-                self.health_status_value.setText("Checking...")
+                logger.debug(tr('Error updating Health visor status: {0}').format(e))
+                self.health_status_value.setText(tr('Checking...'))
                 self.health_status_value.setStyleSheet(self._get_status_style("neutral"))
 
         # SteamDB Visor Sync (never probe Byparr HTTP/PID synchronously on GUI thread)
@@ -286,7 +282,7 @@ class MainWindowSystemStatusMixin:
                             try:
                                 running = bool(ByparrManager.is_running())
                             except Exception as e:
-                                logger.debug(f"[SteamDB] Async Byparr probe failed: {e}")
+                                logger.debug(tr('[SteamDB] Async Byparr probe failed: {0}').format(e))
                             finally:
                                 def _apply():
                                     self._byparr_probe_running = False
@@ -300,7 +296,7 @@ class MainWindowSystemStatusMixin:
                         import threading as _threading
                         _threading.Thread(target=_probe_byparr, daemon=True, name="byparr_visor_probe").start()
             except Exception as e:
-                logger.debug(f"[SteamDB] Error syncing SteamDB visor status: {e}")
+                logger.debug(tr('[SteamDB] Error syncing SteamDB visor status: {0}').format(e))
 
         # ASSella Status
         if hasattr(self, "assella_status_value") and self.assella_status_value:
@@ -312,25 +308,25 @@ class MainWindowSystemStatusMixin:
             }.get(getattr(self, "_latest_update_source", ""), "")
             via_suffix = f" (via {source_label})" if source_label else ""
             if tool_status == "update_available":
-                self.assella_status_value.setText("Update!")
+                self.assella_status_value.setText(tr("Update!"))
                 self.assella_status_value.setStyleSheet(self._get_status_style("warning"))
                 self.assella_status_value.setToolTip(
-                    f"New version available: {getattr(self, '_latest_remote_version', '')}{via_suffix}"
+                    tr('New version available: {0}{1}').format(getattr(self, '_latest_remote_version', ''), via_suffix)
                 )
             elif tool_status == "up_to_date":
-                self.assella_status_value.setText("Latest")
+                self.assella_status_value.setText(tr("Latest"))
                 self.assella_status_value.setStyleSheet(self._get_status_style("success"))
-                self.assella_status_value.setToolTip(f"ASSella is up to date (v{app_version}{via_suffix})")
+                self.assella_status_value.setToolTip(tr('ASSella is up to date (v{0}{1})').format(app_version, via_suffix))
             elif tool_status in ("offline", "error", "cant_check"):
-                self.assella_status_value.setText("Can't Check")
+                self.assella_status_value.setText(tr("Can't Check"))
                 self.assella_status_value.setStyleSheet(self._get_status_style("error"))
                 self.assella_status_value.setToolTip(
-                    f"Could not check for ASSella updates (update server unreachable)\nCurrent version: v{app_version}"
+                    tr('Could not check for ASSella updates (update server unreachable)\nCurrent version: v{0}').format(app_version,)
                 )
             else:
-                self.assella_status_value.setText("Checking...")
+                self.assella_status_value.setText(tr('Checking...'))
                 self.assella_status_value.setStyleSheet(self._get_status_style("neutral"))
-                self.assella_status_value.setToolTip("Checking for tool updates...")
+                self.assella_status_value.setToolTip(tr("Checking for tool updates..."))
 
         # Library Size Stats
         if hasattr(self, "library_size_value") and self.library_size_value:
@@ -339,7 +335,7 @@ class MainWindowSystemStatusMixin:
                 total_games = stats.get("total_games", 0)
                 total_bytes = stats.get("total_size", 0)
                 total_gb = total_bytes / 1_073_741_824
-                self.library_size_value.setText(f"{total_gb:.1f} GB ({total_games} games)")
+                self.library_size_value.setText(tr('{0:.1f} GB ({1} games)').format(total_gb, total_games))
 
     def rotate_quote(self) -> None:
         if not hasattr(self, "quote_label") or not self.quote_label:
@@ -389,18 +385,18 @@ class MainWindowSystemStatusMixin:
 
     def _apply_steamdb_visor_running(self, is_running: bool) -> None:
         if is_running:
-            self.steamdb_status_value.setText("Ready")
+            self.steamdb_status_value.setText(tr("Ready"))
             self.steamdb_status_value.setStyleSheet(self._get_status_style("success"))
             self.steamdb_status_value.setToolTip(
-                "SteamDB: Cloudflare Turnstile bypass active via Byparr\n"
-                "Version history, patch notes & depot enrichment enabled."
+                tr("SteamDB: Cloudflare Turnstile bypass active via Byparr\n"
+                "Version history, patch notes & depot enrichment enabled.")
             )
         else:
-            self.steamdb_status_value.setText("Offline")
+            self.steamdb_status_value.setText(tr("Offline"))
             self.steamdb_status_value.setStyleSheet(self._get_status_style("neutral"))
             self.steamdb_status_value.setToolTip(
-                "SteamDB: Solver is currently offline.\n"
-                "It will start automatically when version history or builds are accessed."
+                tr("SteamDB: Solver is currently offline.\n"
+                "It will start automatically when version history or builds are accessed.")
             )
 
     def check_steamdb_status(self) -> None:
@@ -418,14 +414,14 @@ class MainWindowSystemStatusMixin:
                     self.steamdb_container.setVisible(False)
                 return
         except Exception as e:
-            logger.debug(f"[SteamDB] Solver availability check failed: {e}")
+            logger.debug(tr('[SteamDB] Solver availability check failed: {0}').format(e))
             return
 
         self._steamdb_check_running = True
         if hasattr(self, "steamdb_status_value") and self.steamdb_status_value:
-            self.steamdb_status_value.setText("Checking...")
+            self.steamdb_status_value.setText(tr('Checking...'))
             self.steamdb_status_value.setStyleSheet(self._get_status_style("neutral"))
-            self.steamdb_status_value.setToolTip("Verifying SteamDB connection and bypass status...")
+            self.steamdb_status_value.setToolTip(tr("Verifying SteamDB connection and bypass status..."))
 
         def _worker():
             try:
@@ -433,10 +429,10 @@ class MainWindowSystemStatusMixin:
 
                 has_solver = ByparrManager.is_available() or bool(cffi_requests)
                 ok, provider = verify_steamdb_status(timeout_seconds=5)
-                logger.info(f"[SteamDB Visor] verify_steamdb_status result: {ok} ({provider})")
+                logger.info(tr('[SteamDB Visor] verify_steamdb_status result: {0} ({1})').format(ok, provider))
                 self._main_thread_callable.emit(lambda: self._on_steamdb_status_result(ok, provider, has_solver))
             except Exception as e:
-                logger.debug(f"[SteamDB] Error during SteamDB status verification: {e}")
+                logger.debug(tr('[SteamDB] Error during SteamDB status verification: {0}').format(e))
                 self._main_thread_callable.emit(lambda: self._on_steamdb_status_result(False, "Offline", True))
             finally:
                 self._steamdb_check_running = False
@@ -453,22 +449,21 @@ class MainWindowSystemStatusMixin:
 
             self.steamdb_container.setVisible(True)
             if is_working:
-                self.steamdb_status_value.setText("Ready")
+                self.steamdb_status_value.setText(tr("Ready"))
                 self.steamdb_status_value.setStyleSheet(self._get_status_style("success"))
                 mode_info = f" via {provider}" if provider else ""
                 self.steamdb_status_value.setToolTip(
-                    f"SteamDB: Active{mode_info}\n"
-                    "Version history, patch notes & depot enrichment enabled."
+                    tr('SteamDB: Active{0}\nVersion history, patch notes & depot enrichment enabled.').format(mode_info,)
                 )
-                logger.info(f"[SteamDB Visor] SteamDB status updated to: Ready ({provider})")
+                logger.info(tr('[SteamDB Visor] SteamDB status updated to: Ready ({0})').format(provider))
             else:
-                self.steamdb_status_value.setText("Offline")
+                self.steamdb_status_value.setText(tr("Offline"))
                 self.steamdb_status_value.setStyleSheet(self._get_status_style("neutral"))
                 self.steamdb_status_value.setToolTip(
-                    "SteamDB: Service or solver is currently offline.\n"
-                    "It will start automatically when version history or builds are accessed."
+                    tr("SteamDB: Service or solver is currently offline.\n"
+                    "It will start automatically when version history or builds are accessed.")
                 )
-                logger.info("[SteamDB Visor] SteamDB status updated to: Offline")
+                logger.info(tr("[SteamDB Visor] SteamDB status updated to: Offline"))
 
     def refresh_hubcap_stats(self, force: bool = False) -> None:
         """Fetch user statistics from Hubcap API asynchronously.
@@ -480,7 +475,7 @@ class MainWindowSystemStatusMixin:
         is_online = current_hubcap.startswith("Online")
         throttle_interval = 300.0 if is_online else 30.0
         if not force and (now - last_refresh < throttle_interval):
-            logger.debug(f"[Hubcap] Skipping stats refresh - throttled (called <{int(throttle_interval)}s ago)")
+            logger.debug(tr('[Hubcap] Skipping stats refresh - throttled (called <{0}s ago)').format(int(throttle_interval)))
             return
         self._last_hubcap_refresh_time = now
 
@@ -498,9 +493,9 @@ class MainWindowSystemStatusMixin:
 
         # Set stats text to loading
         if hasattr(self, "hubcap_api_value") and self.hubcap_api_value:
-            self.hubcap_api_value.setText("Loading...")
+            self.hubcap_api_value.setText(tr('Loading...'))
         if hasattr(self, "active_hubcap_label") and self.active_hubcap_label:
-            self.active_hubcap_label.setText("Hubcap: Loading...")
+            self.active_hubcap_label.setText(tr("Hubcap: Loading..."))
 
         def get_all_hubcap_stats():
             # Imported on the worker thread: morrenus_api takes ~0.1s to import.
@@ -519,7 +514,7 @@ class MainWindowSystemStatusMixin:
                 from utils.network_status import run_connection_check
                 steam_ok, hubcap_ok, hubcap_mode = run_connection_check(force=force)
             except Exception as e:
-                logger.error(f"Error running network connection check: {e}")
+                logger.error(tr('Error running network connection check: {0}').format(e))
                 steam_ok, hubcap_ok, hubcap_mode = False, False, "Offline"
 
             # Update values thread-safely via QMetaObject.invokeMethod
@@ -540,19 +535,19 @@ class MainWindowSystemStatusMixin:
         # 1. Update Hubcap connection label
         if hasattr(self, "hubcap_conn_value") and self.hubcap_conn_value:
             if hubcap_ok:
-                lbl = f"Online ({hubcap_mode})" if hubcap_mode and hubcap_mode not in ("Online", "Direct") else "Online"
+                lbl = tr("Online ({0})").format(hubcap_mode) if hubcap_mode and hubcap_mode not in ("Online", "Direct") else tr("Online")
                 if hubcap_mode == "Tor":
-                    lbl = "Online (Tor)"
+                    lbl = tr("Online (Tor)")
                 elif hubcap_mode == "Wire":
-                    lbl = "Online (Wire)"
+                    lbl = tr("Online (Wire)")
                 elif hubcap_mode == "DoH":
-                    lbl = "Online (DoH)"
+                    lbl = tr("Online (DoH)")
                 elif hubcap_mode == "Direct":
-                    lbl = "Online (Direct)"
+                    lbl = tr("Online (Direct)")
                 self.hubcap_conn_value.setText(lbl)
                 self.hubcap_conn_value.setStyleSheet(self._get_status_style("success"))
             else:
-                self.hubcap_conn_value.setText("Offline")
+                self.hubcap_conn_value.setText(tr("Offline"))
                 self.hubcap_conn_value.setStyleSheet(self._get_status_style("error"))
 
         # If online and tool update check is in checking/offline state, trigger check
@@ -570,12 +565,14 @@ class MainWindowSystemStatusMixin:
 
         if not isinstance(stats, dict) or "error" in stats:
             err_msg = stats.get("error", "Unknown error") if isinstance(stats, dict) else "Invalid response"
-            logger.warning(f"Failed to load Hubcap user stats: {err_msg}")
-            val = "No Key" if "key is not set" in err_msg.lower() else "Error"
+            _no_key = "key is not set" in err_msg.lower()
+            err_msg = tr("API Key is not set. Please set it in Settings.") if _no_key else err_msg
+            logger.warning(tr('Failed to load Hubcap user stats: {0}').format(err_msg))
+            val = tr("No Key") if _no_key else "Error"
             if hasattr(self, "hubcap_api_value") and self.hubcap_api_value:
                 self.hubcap_api_value.setText(val)
             if hasattr(self, "active_hubcap_label") and self.active_hubcap_label:
-                self.active_hubcap_label.setText(f"Hubcap: {val}")
+                self.active_hubcap_label.setText(tr('Hubcap: {0}').format(val,))
             return
 
         # 1. Daily usage (Manifests)
@@ -602,7 +599,7 @@ class MainWindowSystemStatusMixin:
         quota_str = f'API: {usage}/{limit} | <span style="color: {color}; font-weight: bold;">{time_text}</span>'
 
         if expiry_info["is_lifetime"]:
-            exp_desc = "Lifetime key (Never expires)"
+            exp_desc = tr("Lifetime key (Never expires)")
         elif expiry_info["is_expired"]:
             exp_desc = f"{expiry_info['formatted_date']} (Expired)"
         elif expiry_info["hours"] <= 24:
@@ -611,23 +608,21 @@ class MainWindowSystemStatusMixin:
             exp_desc = f"{expiry_info['formatted_date']} ({expiry_info['days']}d remaining, {expiry_info['percentage']:.0f}% left)"
 
         tooltip_str = (
-            f"Hubcap API:\n"
-            f"• Daily Manifests: {usage} / {limit} (resets at 00:00 UTC)\n"
-            f"• API Key Expiry: {exp_desc}"
+            tr('Hubcap API:\n• Daily Manifests: {0} / {1} (resets at 00:00 UTC)\n• API Key Expiry: {2}').format(usage, limit, exp_desc)
         )
 
         if hasattr(self, "hubcap_api_value") and self.hubcap_api_value:
             self.hubcap_api_value.setText(quota_str)
             self.hubcap_api_value.setToolTip(tooltip_str)
         if hasattr(self, "active_hubcap_label") and self.active_hubcap_label:
-            self.active_hubcap_label.setText(f"Hubcap: {quota_str}")
+            self.active_hubcap_label.setText(tr('Hubcap: {0}').format(quota_str,))
             self.active_hubcap_label.setToolTip(tooltip_str)
 
         # Hubcap is confirmed reachable and functional: ensure visor connection label reflects Online
         if hasattr(self, "hubcap_conn_value") and self.hubcap_conn_value:
             from utils.isp_bypass import connection_status
             mode = connection_status if connection_status in ("Direct", "DoH", "Tor", "Wire") else "Online"
-            lbl = f"Online ({mode})" if mode not in ("Online", "Direct") else "Online"
+            lbl = tr("Online ({0})").format(mode) if mode not in ("Online", "Direct") else tr("Online")
             self.hubcap_conn_value.setText(lbl)
             self.hubcap_conn_value.setStyleSheet(self._get_status_style("success"))
 
@@ -637,8 +632,8 @@ class MainWindowSystemStatusMixin:
 
     def _on_user_stats_error(self, err_tuple: tuple) -> None:
         """Handle async hubcap stats load error."""
-        logger.error(f"Async user stats load failed: {err_tuple[1]}")
+        logger.error(tr('Async user stats load failed: {0}').format(err_tuple[1]))
         if hasattr(self, "hubcap_api_value") and self.hubcap_api_value:
-            self.hubcap_api_value.setText("Error")
+            self.hubcap_api_value.setText(tr("Error"))
         if hasattr(self, "active_hubcap_label") and self.active_hubcap_label:
-            self.active_hubcap_label.setText("Hubcap: Error")
+            self.active_hubcap_label.setText(tr("Hubcap: Error"))

@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import datetime
 import logging
 import os
@@ -104,9 +105,7 @@ def get_session() -> requests.Session:
             session.verify = True
         else:
             logger.warning(
-                "[HubcapAPI] TLS certificate verification is DISABLED by user setting "
-                "(hubcap_disable_tls_verify). API keys and depot keys are exposed to "
-                "interception on this connection."
+                tr('[HubcapAPI] TLS certificate verification is DISABLED by user setting (hubcap_disable_tls_verify). API keys and depot keys are exposed to interception on this connection.')
             )
             session.verify = False
             session.mount("https://", SSLAdapter())
@@ -119,7 +118,7 @@ def _get_headers() -> Optional[Dict[str, str]]:
     settings = get_settings()
     api_key = settings.value("morrenus_api_key", "", type=str)
     if not api_key:
-        logger.warning("Hubcab API key is not set in settings.")
+        logger.warning(tr('Hubcab API key is not set in settings.'))
         return None
     return {"Authorization": f"Bearer {api_key}"}
 
@@ -128,7 +127,7 @@ def _handle_request_exception(e: Exception, context: str) -> str:
     """Centralized exception handler for request errors."""
     error_str = str(e).lower()
     if "429" in error_str:
-        logger.warning(f"{context} rate limited (HTTP 429 Too Many Requests). Backing off.")
+        logger.warning(tr('{0} rate limited (HTTP 429 Too Many Requests). Backing off.').format(context))
         return API_ERROR_MESSAGES.get(429, "Rate limit reached. Please wait before retrying.")
 
     logger.error(f"{context} failed: {e}")
@@ -213,7 +212,7 @@ def search_games(
       - Text queries: use /search?q=... directly (fast, free, no quota consumed).
       - Fallback: if /search itself errors, fall back to the old paginated /library endpoint.
     """
-    logger.info(f"Searching Hubcap API for: {query}")
+    logger.info(tr('Searching Hubcap API for: {0}').format(query))
     try:
         normalized_limit = int(limit)
     except (TypeError, ValueError):
@@ -230,10 +229,10 @@ def search_games(
             results = data.get("results") or []
             total = data.get("total_matches", len(results))
             if results:
-                logger.info(f"[search_games] Exact AppID match for '{query}': {len(results)} result(s)")
+                logger.info(tr("[search_games] Exact AppID match for '{0}': {1} result(s)").format(query, len(results)))
                 return {"results": results, "total_count": total}
             # No AppID match — treat as a game-name number (e.g. "007", "1984")
-            logger.info(f"[search_games] AppID '{query}' not found in Hubcap — retrying as name search")
+            logger.info(tr("[search_games] AppID '{0}' not found in Hubcap — retrying as name search").format(query))
 
     # ── Path 2: Name-based search via the free /search endpoint ──────────────
     data = _make_json_request(
@@ -243,11 +242,11 @@ def search_games(
     if isinstance(data, dict) and "error" not in data:
         results = data.get("results") or []
         total = data.get("total_matches", len(results))
-        logger.info(f"[search_games] Name search for '{query}': {len(results)} result(s) (total_matches={total})")
+        logger.info(tr("[search_games] Name search for '{0}': {1} result(s) (total_matches={2})").format(query, len(results), total))
         return {"results": results, "total_count": total}
 
     # ── Path 3: Fallback — paginated /library (legacy) ───────────────────────
-    logger.warning(f"[search_games] /search failed for '{query}', falling back to /library")
+    logger.warning(tr("[search_games] /search failed for '{0}', falling back to /library").format(query))
     offset = 0
     all_games: list[Any] = []
     total_count: Optional[int] = None
@@ -319,7 +318,7 @@ def is_stats_cache_from_previous_utc_day(cached_stats: Any) -> bool:
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         return cached_dt.date() < now_utc.date()
     except Exception as e:
-        logger.debug(f"[Hubcap] Error checking UTC timestamp: {e}")
+        logger.debug(tr('[Hubcap] Error checking UTC timestamp: {0}').format(e))
         return False
 
 
@@ -367,7 +366,7 @@ def compute_api_key_expiry_info(
             dt = dt.replace(tzinfo=datetime.timezone.utc)
         formatted_date = dt.strftime("%d/%m/%Y")
     except Exception as e:
-        logger.debug(f"[Hubcap] Could not parse expiration date '{expires_str}': {e}")
+        logger.debug(tr("[Hubcap] Could not parse expiration date '{0}': {1}").format(expires_str, e))
         return {
             "text": "Unknown",
             "color": "rgba(255, 255, 255, 0.75)",
@@ -453,13 +452,13 @@ def get_user_stats(force: bool = False) -> Dict:
     now = time.time()
     cache_day_expired = is_stats_cache_from_previous_utc_day(cached)
     if not force and now < _user_stats_backoff_until:
-        logger.debug("[Hubcap] User stats in failure backoff")
+        logger.debug(tr("[Hubcap] User stats in failure backoff"))
         return cached if isinstance(cached, dict) and cached else {"error": "Hubcap rate-limited / offline (backoff)"}
     if not force and not cache_day_expired and cached and (now - _last_user_stats_fetch < _STATS_CACHE_TTL):
-        logger.debug("[Hubcap] Using recently cached user stats (throttled)")
+        logger.debug(tr("[Hubcap] Using recently cached user stats (throttled)"))
         return cached
 
-    logger.info("Fetching user stats")
+    logger.info(tr("Fetching user stats"))
     api_key = settings.value("morrenus_api_key", "", type=str)
     res = _make_json_request("GET", "/user/stats", params={"api_key": api_key})
     if isinstance(res, dict) and "error" not in res and res:
@@ -475,7 +474,7 @@ def get_user_stats(force: bool = False) -> Dict:
     # On rate limit (429) or error, back off for _STATS_ERROR_BACKOFF seconds
     _user_stats_backoff_until = now + _STATS_ERROR_BACKOFF
     if isinstance(cached, dict) and cached:
-        logger.info("Using cached user stats due to network request error / rate limit")
+        logger.info(tr("Using cached user stats due to network request error / rate limit"))
         if cache_day_expired:
             fallback_copy = dict(cached)
             fallback_copy["daily_usage"] = 0
@@ -492,13 +491,13 @@ def get_generate_usage(force: bool = False) -> Dict:
 
     now = time.time()
     if not force and now < _generate_usage_backoff_until:
-        logger.debug("[Hubcap] Generate usage in failure backoff")
+        logger.debug(tr("[Hubcap] Generate usage in failure backoff"))
         return cached if isinstance(cached, dict) and cached else {"error": "Hubcap rate-limited / offline (backoff)"}
     if not force and cached and (now - _last_generate_usage_fetch < _STATS_CACHE_TTL):
-        logger.debug("[Hubcap] Using recently cached generation usage stats (throttled)")
+        logger.debug(tr("[Hubcap] Using recently cached generation usage stats (throttled)"))
         return cached
 
-    logger.info("Fetching generation usage stats")
+    logger.info(tr("Fetching generation usage stats"))
     res = _make_json_request("GET", "/generate/usage")
     if isinstance(res, dict) and "error" not in res and res:
         _last_generate_usage_fetch = now
@@ -508,7 +507,7 @@ def get_generate_usage(force: bool = False) -> Dict:
 
     _generate_usage_backoff_until = now + _STATS_ERROR_BACKOFF
     if isinstance(cached, dict) and cached:
-        logger.info("Using cached generation usage stats due to network request error / rate limit")
+        logger.info(tr("Using cached generation usage stats due to network request error / rate limit"))
         return cached
     return res
 
@@ -547,9 +546,9 @@ def generate_single_manifest(
             )
             if raw_bytes and not err:
                 return raw_bytes, None
-            logger.info(f"at0-m engine failed for depot {depot_id} ({err}), falling back to Hubcap API...")
+            logger.info(tr('at0-m engine failed for depot {0} ({1}), falling back to Hubcap API...').format(depot_id, err))
         except Exception as e:
-            logger.warning(f"at0-m invocation exception for depot {depot_id}: {e}, falling back to Hubcap API")
+            logger.warning(tr('at0-m invocation exception for depot {0}: {1}, falling back to Hubcap API').format(depot_id, e))
 
     headers = _get_headers()
     if not headers:
@@ -593,7 +592,7 @@ def check_health(force: bool = False) -> Dict:
     if not force and _cached_health_check:
         ttl = _HEALTH_ERROR_TTL if _cached_health_check.get("status") == "unhealthy" else _HEALTH_CACHE_TTL
         if now - _last_health_check_time < ttl:
-            logger.debug("[Hubcap] Using recently cached health check")
+            logger.debug(tr("[Hubcap] Using recently cached health check"))
             return _cached_health_check
 
     url = f"{BASE_URL}/health"
@@ -612,7 +611,7 @@ def check_health(force: bool = False) -> Dict:
         from utils.isp_bypass import HubcapRateLimitError
         # A 429 rate limit response proves Hubcap API is alive and reachable!
         if isinstance(e, HubcapRateLimitError) or getattr(getattr(e, "response", None), "status_code", None) == 429:
-            logger.info("[Hubcap] Health check encountered 429 rate limit - server is online and responding.")
+            logger.info(tr("[Hubcap] Health check encountered 429 rate limit - server is online and responding."))
             rate_limited_health = {"status": "healthy", "rate_limited": True}
             _last_health_check_time = now
             _cached_health_check = rate_limited_health
@@ -646,7 +645,7 @@ def get_selected_branch(app_id) -> str:
             if installed:
                 return installed
     except Exception as e:
-        logger.debug(f"Could not read selected branch for {app_id}: {e}")
+        logger.debug(tr('Could not read selected branch for {0}: {1}').format(app_id, e))
     return "public"
 
 
@@ -700,8 +699,7 @@ def download_manifest(
     manifests_dir = public_path.parent
 
     logger.info(
-        f"Downloading public manifest bundle {app_id} to {public_path} "
-        f"(force_update={force_update}, target branch={branch})"
+        tr('Downloading public manifest bundle {0} to {1} (force_update={2}, target branch={3})').format(app_id, public_path, force_update, branch)
     )
 
     # Backup previous manifest if setting is enabled and old buildid differs
@@ -716,9 +714,9 @@ def download_manifest(
                     if backup_path.exists():
                         backup_path.unlink()
                     os.rename(public_path, backup_path)
-                    logger.info(f"Backed up previous manifest (build {old_buildid}) to {backup_path.name}")
+                    logger.info(tr('Backed up previous manifest (build {0}) to {1}').format(old_buildid, backup_path.name))
                 except OSError as e:
-                    logger.warning(f"Failed to backup old manifest: {e}")
+                    logger.warning(tr('Failed to backup old manifest: {0}').format(e))
 
                 limit = settings.value("max_old_manifests", 3, type=int)
                 backups = list(manifests_dir.glob(f"accela_fetch_{app_id}_*.zip"))
@@ -728,11 +726,11 @@ def download_manifest(
                     for b in backups[:to_delete]:
                         try:
                             os.remove(b)
-                            logger.info(f"Deleted old manifest backup {b.name}")
+                            logger.info(tr('Deleted old manifest backup {0}').format(b.name))
                         except OSError as e:
-                            logger.warning(f"Failed to delete old manifest backup {b.name}: {e}")
+                            logger.warning(tr('Failed to delete old manifest backup {0}: {1}').format(b.name, e))
     except Exception as e:
-        logger.warning(f"Error during manifest backup routine: {e}")
+        logger.warning(tr('Error during manifest backup routine: {0}').format(e))
 
     from utils.isp_bypass import execute_hubcap_request
 
@@ -767,7 +765,7 @@ def download_manifest(
             try:
                 r.close()
             except Exception as e:
-                logger.debug(f"[Hubcap] Error closing response stream: {e}")
+                logger.debug(tr('[Hubcap] Error closing response stream: {0}').format(e))
 
         # Validate the payload before it can replace a known-good bundle.
         import zipfile
@@ -792,12 +790,12 @@ def download_manifest(
         _stream_to_file(_build_url(force_update))
     except Exception as primary_err:
         logger.warning(
-            f"Download manifest with force_update={force_update} failed for {app_id}: {primary_err}"
+            tr('Download manifest with force_update={0} failed for {1}: {2}').format(force_update, app_id, primary_err)
         )
         if not force_update:
             _cleanup_partial()
             return None, _handle_request_exception(primary_err, f"Download {app_id}")
-        logger.info(f"Retrying download for {app_id} using standard endpoint (force_update=False)...")
+        logger.info(tr('Retrying download for {0} using standard endpoint (force_update=False)...').format(app_id))
         try:
             _stream_to_file(_build_url(False))
         except Exception as fallback_err:
@@ -820,7 +818,7 @@ def download_manifest(
     branch_path = get_manifest_zip_path(app_id, branch)
     zip_path, err = build_branch_bundle(app_id, branch, public_path, branch_path)
     if err:
-        logger.error(f"Branch bundle assembly failed for {app_id} '{branch}': {err}")
+        logger.error(tr("Branch bundle assembly failed for {0} '{1}': {2}").format(app_id, branch, err))
         return None, err
     return zip_path, None
 
@@ -833,7 +831,7 @@ def get_manifest_status(app_id: str) -> Dict:
     NOTE: this endpoint has no branch parameter — it describes the PUBLIC bundle
     only. Do not use its needs_update / file_size to judge a beta-branch bundle.
     """
-    logger.info(f"Fetching manifest status for app {app_id}")
+    logger.info(tr('Fetching manifest status for app {0}').format(app_id))
     return _make_json_request("GET", f"/status/{app_id}")
 
 
@@ -868,7 +866,7 @@ def get_manifest_contents(app_id: Union[str, int], branch: str = "public") -> Di
         if (now - cached_time) < 60:
             return dict(cached_val)
 
-    logger.info(f"Fetching manifest contents for app {app_id} (public bundle; requested branch={branch})")
+    logger.info(tr('Fetching manifest contents for app {0} (public bundle; requested branch={1})').format(app_id, branch))
     data = _make_json_request("GET", f"/manifest/{app_id}/contents")
 
     if isinstance(data, dict):
@@ -1001,7 +999,6 @@ def get_hubcap_depot_keys(force: bool = False, allow_network: bool = False) -> D
         # so without this the entire recovery path would look like "nothing
         # new upstream" and fail silently. Say so instead.
         logger.warning(
-            f"[Hubcap] /depot-keys index unavailable ({index.error}); treating every "
-            f"depot as still missing a key, so the bundle refetch will be skipped."
+            tr('[Hubcap] /depot-keys index unavailable ({0}); treating every depot as still missing a key, so the bundle refetch will be skipped.').format(index.error)
         )
     return index.to_dict()

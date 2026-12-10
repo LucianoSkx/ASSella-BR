@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import platform
@@ -204,12 +205,12 @@ class LineRotatingFileHandler(logging.FileHandler):
                 if os.path.getsize(self.baseFilename) < self.max_lines * 450:
                     return
             except OSError as stat_err:
-                logger.debug(f"Log size stat skipped: {stat_err}")
+                logger.debug(tr('Log size stat skipped: {0}').format(stat_err))
                 return
             try:
                 self.rotate_by_lines()
             except Exception as rot_err:
-                logger.debug(f"Log rotation skipped: {rot_err}")
+                logger.debug(tr('Log rotation skipped: {0}').format(rot_err))
 
     def rotate_by_lines(self) -> None:
         """Trim to the newest ``max_lines``, atomically, and re-point the stream."""
@@ -230,7 +231,7 @@ class LineRotatingFileHandler(logging.FileHandler):
                 os.fsync(f.fileno())
             os.replace(tmp, self.baseFilename)
         except Exception as e:
-            logger.debug(f"Log rotation failed: {e}")
+            logger.debug(tr('Log rotation failed: {0}').format(e))
             return
 
         # Re-open against the new inode. Without this the handler keeps writing
@@ -240,7 +241,7 @@ class LineRotatingFileHandler(logging.FileHandler):
                 self.stream.close()
             self.stream = open(self.baseFilename, "a", encoding=encoding)
         except Exception as e:
-            logger.debug(f"Could not reopen log stream after rotation: {e}")
+            logger.debug(tr('Could not reopen log stream after rotation: {0}').format(e))
 
     def close(self):
         try:
@@ -497,7 +498,7 @@ def _install_global_exception_hooks() -> None:
             sys.__excepthook__(exc_type, exc_value, exc_tb)
             return
         _exc_logger.critical(
-            "Unhandled exception on main thread",
+            tr('Unhandled exception on main thread'),
             exc_info=(exc_type, exc_value, exc_tb),
         )
 
@@ -507,7 +508,7 @@ def _install_global_exception_hooks() -> None:
             return
         thread_name = getattr(args.thread, "name", "<unknown>") if args.thread else "<unknown>"
         _exc_logger.critical(
-            f"Unhandled exception in background thread '{thread_name}'",
+            tr("Unhandled exception in background thread '{0}'").format(thread_name),
             exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
         )
 
@@ -654,10 +655,10 @@ def setup_logging() -> logging.Logger:
 
     local_logger = logging.getLogger(__name__)
 
-    local_logger.info("Logging Initialized (Sensitive data redaction active)")
-    local_logger.info("Platform: %s", system_platform)
-    local_logger.info("Python: %s", sys.version)
-    local_logger.info("Log file: %s", log_path)
+    local_logger.info(tr("Logging Initialized (Sensitive data redaction active)"))
+    local_logger.info(tr("Platform: %s"), system_platform)
+    local_logger.info(tr("Python: %s"), sys.version)
+    local_logger.info(tr("Log file: %s"), log_path)
 
     return local_logger
 
@@ -677,7 +678,7 @@ def open_log_directory() -> bool:
         return True
     except Exception as e:
         local_logger = logging.getLogger(__name__)
-        local_logger.error("Failed to open log directory: %s", e)
+        local_logger.error(tr("Failed to open log directory: %s"), e)
         return False
 
 

@@ -21,6 +21,7 @@ updates, and decryption keys are never thrown away for them.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -55,7 +56,7 @@ def _connect(path: Path, write: bool = False) -> Optional[sqlite3.Connection]:
             return sqlite3.connect(str(path), timeout=10.0)
         return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)
     except sqlite3.Error as e:
-        logger.debug(f"[GameCache] cannot open {path}: {e}")
+        logger.debug(tr('[GameCache] cannot open {0}: {1}').format(path, e))
         return None
 
 
@@ -94,7 +95,7 @@ def _file_ids(folder: Path, pattern: str, rx: str) -> Set[str]:
             if m:
                 out.add(m.group(1))
     except OSError as _silent_err:
-        logger.debug("[game_cache] _file_ids: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[game_cache] _file_ids: ignored %s"), _silent_err, exc_info=False)
     return out
 
 
@@ -123,7 +124,7 @@ def _cached_appids() -> Set[str]:
             ids.update(str(r[0]) for r in conn.execute(
                 "SELECT appid FROM apps WHERE depots_json IS NOT NULL AND length(depots_json) > 0"))
         except sqlite3.Error as _silent_err:
-            logger.debug("[game_cache] _cached_appids: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[game_cache] _cached_appids: ignored %s"), _silent_err, exc_info=False)
         finally:
             conn.close()
     base = _base()
@@ -149,7 +150,7 @@ def _names(appids: Set[str]) -> Dict[str, str]:
                     if name:
                         names[str(appid)] = str(name)
         except sqlite3.Error as e:
-            logger.debug(f"[GameCache] names: {e}")
+            logger.debug(tr('[GameCache] names: {0}').format(e))
         finally:
             conn.close()
     missing = appids - names.keys()
@@ -161,7 +162,7 @@ def _names(appids: Set[str]) -> Dict[str, str]:
                 if n:
                     names[a] = str(n)
         except Exception as _silent_err:
-            logger.debug("[game_cache] _names: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[game_cache] _names: ignored %s"), _silent_err, exc_info=False)
     return names
 
 
@@ -186,14 +187,14 @@ def _protected_appids() -> Set[str]:
     try:
         out.update(str(k) for k in json.loads(_data("plugin_library.json").read_text(encoding="utf-8")))
     except Exception as _silent_err:
-        logger.debug("[game_cache] _protected_appids: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[game_cache] _protected_appids: ignored %s"), _silent_err, exc_info=False)
     try:
         from core.steam_helpers import get_steam_libraries
 
         for lib in get_steam_libraries() or []:
             out |= _file_ids(Path(lib) / "steamapps", "appmanifest_*.acf", r"^appmanifest_(\d+)\.acf$")
     except Exception as e:
-        logger.debug(f"[GameCache] steam libraries: {e}")
+        logger.debug(tr('[GameCache] steam libraries: {0}').format(e))
     return out
 
 
@@ -216,7 +217,7 @@ def _delete_rows(specs, appid: str, removed: List[str]) -> None:
             if n:
                 removed.append(f"{db} ({n})")
         except sqlite3.Error as e:
-            logger.warning(f"[GameCache] {db}: {e}")
+            logger.warning(tr('[GameCache] {0}: {1}').format(db, e))
         finally:
             conn.close()
 
@@ -247,7 +248,7 @@ def _unlink(paths, removed: List[str], label: str) -> None:
                 p.unlink()
                 n += 1
         except OSError as e:
-            logger.debug(f"[GameCache] cannot delete {p}: {e}")
+            logger.debug(tr('[GameCache] cannot delete {0}: {1}').format(p, e))
     if n:
         removed.append(f"{label} ({n})")
 
@@ -269,7 +270,7 @@ def clear_game_cache(appid: str) -> Dict[str, object]:
                                 (int(appid),)).rowcount:
                     removed.append("steam_headers.db (depots)")
         except sqlite3.Error as e:
-            logger.debug(f"[GameCache] apps: {e}")
+            logger.debug(tr('[GameCache] apps: {0}').format(e))
         finally:
             conn.close()
 
@@ -283,7 +284,7 @@ def clear_game_cache(appid: str) -> Dict[str, object]:
         if _drop_json_key(Path(get_cache_dir("editions")) / "catalog.json", appid, "apps"):
             removed.append("editions catalog")
     except Exception as _silent_err:
-        logger.debug("[game_cache] clear_game_cache: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[game_cache] clear_game_cache: ignored %s"), _silent_err, exc_info=False)
 
     files = [base / "image_cache" / f"{appid}.jpg", base / "metadata" / f"{appid}.json"]
     for d in (base / "image_cache" / "logos", base / "sgdb_cache" / "logos", base / "sgdb_cache" / "heroes"):

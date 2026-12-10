@@ -27,6 +27,7 @@ game even when the files are present. This is a common symptom of games
 transferred from ASSella to AT0M where the ACF was partially written.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -51,7 +52,7 @@ def steam_is_running() -> bool:
 
         return bool(is_steam_running())
     except Exception as e:
-        logger.debug(f"[SteamACF] Could not determine whether Steam is running: {e}")
+        logger.debug(tr('[SteamACF] Could not determine whether Steam is running: {0}').format(e))
         return False
 
 
@@ -71,7 +72,7 @@ def atomic_write_acf(acf_path: str, content: str) -> bool:
         backup = path.with_suffix(path.suffix + f".assella-bak-{stamp}")
         shutil.copy2(path, backup)
     except Exception as e:
-        logger.warning(f"[SteamACF] Could not back up ACF {acf_path}: {e}")
+        logger.warning(tr('[SteamACF] Could not back up ACF {0}: {1}').format(acf_path, e))
         return False
 
     tmp = path.with_suffix(path.suffix + f".tmp-{os.getpid()}")
@@ -83,11 +84,11 @@ def atomic_write_acf(acf_path: str, content: str) -> bool:
         os.replace(tmp, path)
         return True
     except Exception as e:
-        logger.warning(f"[SteamACF] Atomic ACF write failed for {acf_path}: {e}")
+        logger.warning(tr('[SteamACF] Atomic ACF write failed for {0}: {1}').format(acf_path, e))
         try:
             tmp.unlink(missing_ok=True)
         except Exception as unlink_err:
-            logger.debug(f"[SteamACF] Could not remove the temporary manifest file: {unlink_err}")
+            logger.debug(tr('[SteamACF] Could not remove the temporary manifest file: {0}').format(unlink_err))
         return False
 
 
@@ -172,8 +173,7 @@ def _normalize_state_flags(content: str) -> Tuple[str, bool]:
             new_content
         )
         logger.info(
-            f"[SteamACF] Normalized StateFlags {flags} -> {clean_flags} "
-            f"(cleared UpdateRequired/UpdatePaused bits)"
+            tr('[SteamACF] Normalized StateFlags {0} -> {1} (cleared UpdateRequired/UpdatePaused bits)').format(flags, clean_flags)
         )
 
     if m_update_result and m_update_result.group(1) != "0":
@@ -183,7 +183,7 @@ def _normalize_state_flags(content: str) -> Tuple[str, bool]:
             new_content
         )
         logger.info(
-            f"[SteamACF] Reset UpdateResult to 0"
+            tr('[SteamACF] Reset UpdateResult to 0')
         )
 
     return new_content, (new_content != content)
@@ -229,10 +229,10 @@ def set_acf_state_flags(acf_path: Union[str, Path], state_flags: int = 6) -> boo
 
         ok = atomic_write_acf(str(path), new_content)
         if ok:
-            logger.info(f"[SteamACF] Set StateFlags={state_flags} on {acf_path}")
+            logger.info(tr('[SteamACF] Set StateFlags={0} on {1}').format(state_flags, acf_path))
         return ok
     except Exception as e:
-        logger.warning(f"[SteamACF] Failed setting StateFlags={state_flags} on {acf_path}: {e}")
+        logger.warning(tr('[SteamACF] Failed setting StateFlags={0} on {1}: {2}').format(state_flags, acf_path, e))
         return False
 
 
@@ -268,10 +268,10 @@ def _discover_depots_from_disk(acf_path: str, appid: str) -> List[str]:
                         if depot_id != str(appid):
                             discovered.append(depot_id)
                 except Exception as ex:
-                    logger.debug(f"[SteamACF] Error parsing manifest filename {manifest_file}: {ex}")
+                    logger.debug(tr('[SteamACF] Error parsing manifest filename {0}: {1}').format(manifest_file, ex))
                     continue
     except Exception as e:
-        logger.debug(f"[SteamACF] Could not discover depots from disk: {e}")
+        logger.debug(tr('[SteamACF] Could not discover depots from disk: {0}').format(e))
 
     return sorted(set(discovered))
 _DEPOT_ENTRY_RE = re.compile(r'([ \t]*)"(\d+)"[ \t]*\r?\n[ \t]*\{(.*?)\r?\n[ \t]*\}', re.DOTALL)
@@ -367,9 +367,9 @@ def _measure_install_size(game_data: Dict[str, Any]) -> int:
                 try:
                     actual_size += os.path.getsize(os.path.join(root, file))
                 except OSError as e:
-                    logger.debug(f"[SteamACF] Could not stat a file while measuring the install size: {e}")
+                    logger.debug(tr('[SteamACF] Could not stat a file while measuring the install size: {0}').format(e))
     except OSError as e:
-        logger.warning(f"[SteamACF] Error calculating size: {e}")
+        logger.warning(tr('[SteamACF] Error calculating size: {0}').format(e))
     return actual_size
 
 
@@ -398,7 +398,7 @@ def find_appmanifest_path(game_data: Dict[str, Any], appid: str) -> Optional[str
             if candidate.exists():
                 return str(candidate)
     except Exception as e:
-        logger.debug(f"[SteamACF] Steam library scan failed for {appid}: {e}")
+        logger.debug(tr('[SteamACF] Steam library scan failed for {0}: {1}').format(appid, e))
 
     return None
 
@@ -412,7 +412,7 @@ def parse_acf_file(acf_path: Union[str, Path]) -> Dict[str, Any]:
             if isinstance(data, dict):
                 return data
     except Exception as e:
-        logger.debug(f"[SteamACF] vdf parsing failed for {acf_path}: {e}")
+        logger.debug(tr('[SteamACF] vdf parsing failed for {0}: {1}').format(acf_path, e))
 
     res: Dict[str, Any] = {"AppState": {"InstalledDepots": {}}}
     try:
@@ -423,7 +423,7 @@ def parse_acf_file(acf_path: Union[str, Path]) -> Dict[str, Any]:
             for did, mid in entries.items():
                 res["AppState"]["InstalledDepots"][str(did)] = {"manifest": str(mid)}
     except Exception as e:
-        logger.debug(f"[SteamACF] Fallback parsing failed for {acf_path}: {e}")
+        logger.debug(tr('[SteamACF] Fallback parsing failed for {0}: {1}').format(acf_path, e))
     return res
 
 
@@ -475,7 +475,7 @@ def ensure_acf_has_installed_depots(
                 wanted = disk_depots
                 missing = list(wanted)
                 logger.info(
-                    f"[SteamACF] Discovered {len(wanted)} depot(s) from disk for {appid}: {wanted}"
+                    tr('[SteamACF] Discovered {0} depot(s) from disk for {1}: {2}').format(len(wanted), appid, wanted)
                 )
 
         # Normalize StateFlags (e.g. 518 -> 4) and UpdateResult if corrupted
@@ -488,7 +488,7 @@ def ensure_acf_has_installed_depots(
 
         if not should_fix:
             logger.debug(
-                f"[SteamACF] {acf_path} already lists all {len(wanted)} depot(s) for {appid}; nothing to do."
+                tr('[SteamACF] {0} already lists all {1} depot(s) for {2}; nothing to do.').format(acf_path, len(wanted), appid)
             )
             return ACF_SKIPPED
 
@@ -496,8 +496,7 @@ def ensure_acf_has_installed_depots(
             steam_running = steam_is_running()
         if steam_running:
             logger.info(
-                f"[SteamACF] Steam is running - deferring the manifest update for {appid} "
-                "(Steam rewrites appmanifest_*.acf from its own state when it exits)."
+                tr('[SteamACF] Steam is running - deferring the manifest update for {0} (Steam rewrites appmanifest_*.acf from its own state when it exits).').format(appid)
             )
             return ACF_DEFERRED
 
@@ -507,7 +506,7 @@ def ensure_acf_has_installed_depots(
         if not missing and actual_size <= 0 and not needs_size and not is_broken:
             # Only SizeOnDisk was missing, and the install could not be
             # measured: writing "0" would be worse than leaving the file alone.
-            logger.debug(f"[SteamACF] No install size available for {appid}; leaving {acf_path} untouched.")
+            logger.debug(tr('[SteamACF] No install size available for {0}; leaving {1} untouched.').format(appid, acf_path))
             return ACF_SKIPPED
 
         # Per-depot sizes are not known individually, so the measured install
@@ -531,16 +530,15 @@ def ensure_acf_has_installed_depots(
                 )
 
         if content == original_content:
-            logger.debug(f"[SteamACF] No effective change for {acf_path}; skipping the write.")
+            logger.debug(tr('[SteamACF] No effective change for {0}; skipping the write.').format(acf_path))
             return ACF_SKIPPED
 
         if not atomic_write_acf(acf_path, content):
             return ACF_FAILED
         logger.info(
-            f"[SteamACF] Updated ACF {acf_path}: {len(wanted)} depot(s), {len(added)} added, "
-            f"flags_fixed={flags_fixed}, size_fixed={needs_size}, broken_repaired={is_broken}"
+            tr('[SteamACF] Updated ACF {0}: {1} depot(s), {2} added, flags_fixed={3}, size_fixed={4}, broken_repaired={5}').format(acf_path, len(wanted), len(added), flags_fixed, needs_size, is_broken)
         )
         return ACF_WRITTEN
     except Exception as e:
-        logger.warning(f"[SteamACF] Graceful fallback on updating ACF {acf_path}: {e}")
+        logger.warning(tr('[SteamACF] Graceful fallback on updating ACF {0}: {1}').format(acf_path, e))
         return ACF_FAILED

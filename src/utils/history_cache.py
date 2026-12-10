@@ -4,6 +4,7 @@ history_cache.py
 Persistent, disk-backed cache for game installation/processing history.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import threading
@@ -69,9 +70,9 @@ class HistoryCache:
             with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data_to_write, f, indent=2)
             tmp_path.replace(cache_path)
-            logger.debug(f"History cache saved ({len(data_to_write)} entries)")
+            logger.debug(tr('History cache saved ({0} entries)').format(len(data_to_write)))
         except Exception as e:
-            logger.warning(f"Failed to save history cache: {e}")
+            logger.warning(tr('Failed to save history cache: {0}').format(e))
             with self._lock:
                 self._dirty = True
 
@@ -91,18 +92,18 @@ class HistoryCache:
                 raw = json.load(f)
 
             if not isinstance(raw, list):
-                logger.warning("History cache file has unexpected format; discarding")
+                logger.warning(tr('History cache file has unexpected format; discarding'))
                 return
 
             with self._lock:
                 # Ensure we only load up to MAX
                 self._history = raw[:MAX_HISTORY_ENTRIES]
 
-            logger.info(f"Loaded history cache: {len(self._history)} entries")
+            logger.info(tr('Loaded history cache: {0} entries').format(len(self._history)))
         except json.JSONDecodeError as e:
-            logger.warning(f"History cache file is corrupt, discarding: {e}")
+            logger.warning(tr('History cache file is corrupt, discarding: {0}').format(e))
         except Exception as e:
-            logger.warning(f"Failed to load history cache: {e}")
+            logger.warning(tr('Failed to load history cache: {0}').format(e))
 
 
 # Module-level singleton

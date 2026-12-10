@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -39,10 +40,10 @@ def load_steam_cache() -> List[Dict[str, Any]]:
                 from utils.library_rules import repair_cached_game_names
                 repair_cached_game_names(games)
             except Exception as _silent_err:
-                logger.debug("[SteamTabCache] repair_cached_game_names skipped: %s", _silent_err)
+                logger.debug(tr("[SteamTabCache] repair_cached_game_names skipped: %s"), _silent_err)
             return games
     except Exception as e:
-        logger.warning(f"[SteamTabCache] Error loading cache: {e}")
+        logger.warning(tr('[SteamTabCache] Error loading cache: {0}').format(e))
     return []
 
 
@@ -68,5 +69,5 @@ def save_steam_cache(games: List[Dict[str, Any]]) -> bool:
         os.replace(tmp_path, str(cache_path))
         return True
     except Exception as e:
-        logger.error(f"[SteamTabCache] Failed to save cache: {e}")
+        logger.error(tr('[SteamTabCache] Failed to save cache: {0}').format(e))
         return False

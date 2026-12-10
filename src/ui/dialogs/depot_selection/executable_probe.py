@@ -9,6 +9,7 @@ synthetic appinfo caches and manifest bundles; the mixin keeps the warning box
 and the row it ticks when the answer is a depot the user did not select.
 """
 
+from utils.i18n import tr
 import logging
 import re
 import struct
@@ -66,7 +67,7 @@ def find_executable_in_appinfo_vdf(app_id, paths=None) -> Optional[str]:
             if exe_name:
                 return exe_name
     except Exception as e:
-        logger.debug(f"[DepotSelection] appinfo.vdf exe lookup error: {e}")
+        logger.debug(tr('[DepotSelection] appinfo.vdf exe lookup error: {0}').format(e))
     return None
 
 

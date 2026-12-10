@@ -31,6 +31,7 @@ The index distinguishes four states, and they must never be collapsed:
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -179,11 +180,11 @@ def _load_from_disk() -> Optional[HubcapKeyIndex]:
             return None
         data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
     except Exception as e:
-        logger.debug(f"[HubcapKeyIndex] Could not read the cached index: {e}")
+        logger.debug(tr('[HubcapKeyIndex] Could not read the cached index: {0}').format(e))
         return None
 
     if not isinstance(data, dict) or data.get("version") != CACHE_VERSION:
-        logger.debug("[HubcapKeyIndex] Cached index has an unexpected layout; ignoring it.")
+        logger.debug(tr("[HubcapKeyIndex] Cached index has an unexpected layout; ignoring it."))
         return None
 
     try:
@@ -194,7 +195,7 @@ def _load_from_disk() -> Optional[HubcapKeyIndex]:
             etag=data.get("etag"),
         )
     except Exception as e:
-        logger.debug(f"[HubcapKeyIndex] Cached index is malformed: {e}")
+        logger.debug(tr('[HubcapKeyIndex] Cached index is malformed: {0}').format(e))
         return None
 
 
@@ -206,12 +207,12 @@ def _save_to_disk(index: HubcapKeyIndex) -> None:
         tmp.write_text(json.dumps(index.to_payload()), encoding="utf-8")
         os.replace(tmp, path)
     except Exception as e:
-        logger.warning(f"[HubcapKeyIndex] Could not write the index cache: {e}")
+        logger.warning(tr('[HubcapKeyIndex] Could not write the index cache: {0}').format(e))
         try:
             if tmp.exists():
                 tmp.unlink()
         except OSError as e:
-            logger.debug(f"[HubcapKeyIndex] Could not remove the temporary cache file: {e}")
+            logger.debug(tr('[HubcapKeyIndex] Could not remove the temporary cache file: {0}').format(e))
 
 
 def get_index(*, allow_network: bool = False, force: bool = False) -> HubcapKeyIndex:
@@ -260,7 +261,7 @@ def refresh(force: bool = False) -> HubcapKeyIndex:
         return previous
 
     if not force and _last_failure_at and (time.time() - _last_failure_at) < FAILURE_BACKOFF_SECONDS:
-        logger.debug("[HubcapKeyIndex] Skipping the refresh; the last attempt failed recently.")
+        logger.debug(tr("[HubcapKeyIndex] Skipping the refresh; the last attempt failed recently."))
         if previous is not None:
             with _lock:
                 _index = previous
@@ -270,7 +271,7 @@ def refresh(force: bool = False) -> HubcapKeyIndex:
     if _on_gui_thread():
         # The window must never pay for this payload.
         logger.warning(
-            "[HubcapKeyIndex] Refusing to fetch the depot-key index on the GUI thread."
+            tr('[HubcapKeyIndex] Refusing to fetch the depot-key index on the GUI thread.')
         )
         if previous is not None:
             with _lock:
@@ -297,7 +298,7 @@ def refresh(force: bool = False) -> HubcapKeyIndex:
         if previous is not None:
             # Keep the stale snapshot: the keys that were published stay
             # published, so the snapshot still answers most questions.
-            logger.warning(f"[HubcapKeyIndex] Refresh failed ({error}); keeping the cached snapshot.")
+            logger.warning(tr('[HubcapKeyIndex] Refresh failed ({0}); keeping the cached snapshot.').format(error))
             index = previous
         else:
             index = HubcapKeyIndex(error=error)
@@ -311,8 +312,7 @@ def refresh(force: bool = False) -> HubcapKeyIndex:
         )
         _save_to_disk(index)
         logger.info(
-            f"[HubcapKeyIndex] Index loaded: {len(index.existing)} depot(s) with a key, "
-            f"{len(index.pending)} awaiting a key."
+            tr('[HubcapKeyIndex] Index loaded: {0} depot(s) with a key, {1} awaiting a key.').format(len(index.existing), len(index.pending))
         )
 
     with _lock:

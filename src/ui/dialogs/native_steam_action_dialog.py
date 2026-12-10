@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ class NativeSteamActionDialog(QDialog):
             c = QColor("#6c5ce7")
         self._r, self._g, self._b = c.red(), c.green(), c.blue()
 
-        self.setWindowTitle("How to proceed?")
+        self.setWindowTitle(tr("How to proceed?"))
         self.setFixedWidth(420)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -108,7 +109,7 @@ class NativeSteamActionDialog(QDialog):
         # Custom Themed Title Bar
         self.title_bar = DialogTitleBar(
             self,
-            title="How to proceed?",
+            title=tr("How to proceed?"),
             can_minimize=False,
             can_maximize=False,
             use_power_close=True,
@@ -122,7 +123,7 @@ class NativeSteamActionDialog(QDialog):
         container_lay.addLayout(body_lay)
 
         # Header title
-        title_lbl = QLabel("How to proceed?")
+        title_lbl = QLabel(tr("How to proceed?"))
         title_lbl.setStyleSheet("font-size: 11pt; font-weight: bold; color: rgba(255, 255, 255, 0.95); border: none; background: transparent;")
         body_lay.addWidget(title_lbl)
 
@@ -137,7 +138,7 @@ class NativeSteamActionDialog(QDialog):
         start_layout.setContentsMargins(16, 8, 16, 8)
         start_layout.setSpacing(12)
 
-        start_lbl = QLabel("Start steam download")
+        start_lbl = QLabel(tr("Start steam download"))
         start_lbl.setStyleSheet("font-size: 9.5pt; color: #FFFFFF; font-weight: 500; border: none; background: transparent;")
         start_layout.addWidget(start_lbl)
         start_layout.addStretch()
@@ -161,7 +162,7 @@ class NativeSteamActionDialog(QDialog):
         later_layout.setContentsMargins(16, 8, 16, 8)
         later_layout.setSpacing(12)
 
-        later_lbl = QLabel("Download later")
+        later_lbl = QLabel(tr("Download later"))
         later_lbl.setStyleSheet("font-size: 9.5pt; color: #FFFFFF; font-weight: 500; border: none; background: transparent;")
         later_layout.addWidget(later_lbl)
         later_layout.addStretch()
@@ -182,7 +183,7 @@ class NativeSteamActionDialog(QDialog):
         self._update_styles()
 
         # Remember my choice Checkbox
-        self.remember_chk = QCheckBox("Remember my choice")
+        self.remember_chk = QCheckBox(tr("Remember my choice"))
         self.remember_chk.setChecked(False)
         self.remember_chk.setCursor(Qt.CursorShape.PointingHandCursor)
         self.remember_chk.setStyleSheet("""
@@ -206,7 +207,7 @@ class NativeSteamActionDialog(QDialog):
         bot_layout.setContentsMargins(0, 8, 0, 0)
         bot_layout.setSpacing(10)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setObjectName("cancel_btn")
         self.cancel_btn.setFixedHeight(38)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -235,7 +236,7 @@ class NativeSteamActionDialog(QDialog):
         # Foreground color chosen for maximum contrast against accent
         btn_fg = get_best_foreground_color(self.accent_color, dark_color="#121214", light_color="#FFFFFF")
 
-        self.proceed_btn = QPushButton("Proceed")
+        self.proceed_btn = QPushButton(tr("Proceed"))
         self.proceed_btn.setObjectName("proceed_btn")
         self.proceed_btn.setFixedHeight(38)
         self.proceed_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -332,7 +333,7 @@ class NativeSteamActionDialog(QDialog):
             val = "immediate" if self._action == ACTION_DOWNLOAD else "add_only"
             self.settings.setValue("at0m_start_download_action", val)
             self.settings.setValue("vapor_start_download_action", val)
-            logger.info(f"[NativeSteamActionDialog] Saved default start download action: {val}")
+            logger.info(tr('[NativeSteamActionDialog] Saved default start download action: {0}').format(val))
 
         self.accept()
 

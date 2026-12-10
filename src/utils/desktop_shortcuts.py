@@ -12,6 +12,7 @@ Linux only. Network and disk work: call off the GUI thread.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 import re
 import sys
@@ -54,7 +55,7 @@ def find_shortcut(appid: str) -> Optional[Path]:
         try:
             text = f.read_text(encoding="utf-8", errors="ignore")
         except OSError as e:
-            logger.debug(f"[Shortcuts] cannot read {f}: {e}")
+            logger.debug(tr('[Shortcuts] cannot read {0}: {1}').format(f, e))
             continue
         # Exact match: rungameid/12 must not match rungameid/123.
         if re.search(re.escape(marker) + r"(?!\d)", text):
@@ -73,9 +74,9 @@ def _download(url: str) -> Optional[bytes]:
         r = requests.get(url, timeout=15)
         if r.status_code == 200 and r.content:
             return r.content
-        logger.debug(f"[Shortcuts] icon download HTTP {r.status_code}: {url}")
+        logger.debug(tr('[Shortcuts] icon download HTTP {0}: {1}').format(r.status_code, url))
     except Exception as e:
-        logger.debug(f"[Shortcuts] icon download failed: {e}")
+        logger.debug(tr('[Shortcuts] icon download failed: {0}').format(e))
     return None
 
 
@@ -110,7 +111,7 @@ def _install_icons(appid: str, data: bytes) -> bool:
                                 Qt.TransformationMode.SmoothTransformation)
             ok = scaled.save(str(target / f"{_icon_name(appid)}.png"), "PNG") or ok
         except OSError as e:
-            logger.debug(f"[Shortcuts] could not write {size}px icon: {e}")
+            logger.debug(tr('[Shortcuts] could not write {0}px icon: {1}').format(size, e))
     return ok
 
 
@@ -164,7 +165,7 @@ def create_shortcut(appid: str, game_name: str) -> Tuple[bool, str]:
     except OSError as e:
         return False, f"Could not write the shortcut: {e}"
     _refresh_menus()
-    logger.info(f"[Shortcuts] {'Updated' if existing else 'Created'} {path} for {appid}")
+    logger.info(tr('[Shortcuts] {0} {1} for {2}').format('Updated' if existing else 'Created', path, appid))
     return True, f"Added {name} to your app menu.{icon_note}"
 
 
@@ -192,4 +193,4 @@ def _refresh_menus() -> None:
         subprocess.run([tool, str(_applications_dir())], timeout=5,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception as e:
-        logger.debug(f"[Shortcuts] update-desktop-database failed: {e}")
+        logger.debug(tr('[Shortcuts] update-desktop-database failed: {0}').format(e))

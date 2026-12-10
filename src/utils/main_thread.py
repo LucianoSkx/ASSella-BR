@@ -14,6 +14,7 @@ Delivery mechanics, verified empirically:
   preserving the old async replay semantics of LatchSignal.
 """
 
+from utils.i18n import tr
 import logging
 import threading
 
@@ -40,7 +41,7 @@ def _build_bridge():
             try:
                 fn(*args, **kwargs)
             except Exception:
-                logger.exception("[MainThread] Posted callable failed")
+                logger.exception(tr("[MainThread] Posted callable failed"))
 
     global _bridge
     _bridge = _MainThreadBridge()
@@ -59,7 +60,7 @@ def _ensure_bridge():
             try:
                 _bridge = _build_bridge()
             except Exception:
-                logger.exception("[MainThread] Bridge creation failed")
+                logger.exception(tr("[MainThread] Bridge creation failed"))
     return _bridge
 
 
@@ -70,7 +71,7 @@ try:
         with _lock:
             _bridge = _build_bridge()
 except Exception:
-    logger.debug("[MainThread] Eager bridge creation deferred", exc_info=True)
+    logger.debug(tr("[MainThread] Eager bridge creation deferred"), exc_info=True)
 
 
 def post_to_main_thread(fn, *args, **kwargs):
@@ -89,7 +90,7 @@ def post_to_main_thread(fn, *args, **kwargs):
         try:
             fn(*args, **kwargs)
         except Exception:
-            logger.exception("[MainThread] Direct fallback call failed")
+            logger.exception(tr("[MainThread] Direct fallback call failed"))
         return
 
     if threading.current_thread() is threading.main_thread():
@@ -102,25 +103,25 @@ def post_to_main_thread(fn, *args, **kwargs):
                 fn(*args, **kwargs)
             except Exception:
                 # An exception escaping a Qt slot aborts the process in PyQt6.
-                logger.exception("[MainThread] Posted callable failed")
+                logger.exception(tr("[MainThread] Posted callable failed"))
 
         try:
             QTimer.singleShot(0, _run)
         except Exception:
-            logger.exception("[MainThread] singleShot post failed")
+            logger.exception(tr("[MainThread] singleShot post failed"))
         return
 
     bridge = _ensure_bridge()
     if bridge is None:
         # Unreachable in the app (import + main-thread use always build
         # first); last resort beats silently stalling the caller.
-        logger.error("[MainThread] No bridge available; running directly (unsafe off-thread)")
+        logger.error(tr("[MainThread] No bridge available; running directly (unsafe off-thread)"))
         try:
             fn(*args, **kwargs)
         except Exception:
-            logger.exception("[MainThread] Direct fallback call failed")
+            logger.exception(tr("[MainThread] Direct fallback call failed"))
         return
     try:
         bridge.posted.emit((fn, args, kwargs))
     except Exception:
-        logger.exception("[MainThread] Post failed")
+        logger.exception(tr("[MainThread] Post failed"))

@@ -10,6 +10,7 @@ Provides detection and clean single-click unregister/purge functionality.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -34,7 +35,7 @@ def _extract_additional_apps_with_metadata(cfg_path) -> Tuple[List[str], Dict[st
     try:
         content = cfg_path.read_text(encoding="utf-8", errors="ignore")
     except OSError as e:
-        logger.debug(f"[AssellaPending] Could not read config.yaml: {e}")
+        logger.debug(tr('[AssellaPending] Could not read config.yaml: {0}').format(e))
         return appids, inline_comments, game_titles
 
     from utils.yaml.core import _get_section_bounds
@@ -117,7 +118,7 @@ def get_pending_assella_games(
         try:
             plugin_lib = get_all_plugin_games(active_only=True) or {}
         except Exception as e:
-            logger.debug(f"[AssellaPending] Could not load plugin library: {e}")
+            logger.debug(tr('[AssellaPending] Could not load plugin library: {0}').format(e))
             plugin_lib = {}
 
     plugin_appids = {str(a).strip() for a in plugin_lib.keys()}
@@ -191,7 +192,7 @@ def remove_pending_assella_game(game: Dict[str, Any]) -> Tuple[bool, str]:
         from core.steam_helpers import slssteam_api_send
         slssteam_api_send(f"uninstall|{appid}")
     except Exception as e:
-        logger.debug(f"[AssellaPending] SLSsteam pipe uninstall error: {e}")
+        logger.debug(tr('[AssellaPending] SLSsteam pipe uninstall error: {0}').format(e))
 
     # 2. Discover associated DLC AppIDs or Depots from config.yaml
     target_ids = {appid}
@@ -206,7 +207,7 @@ def remove_pending_assella_game(game: Dict[str, Any]) -> Tuple[bool, str]:
                     if str(d_id).strip().isdigit():
                         target_ids.add(str(d_id).strip())
         except Exception as e:
-            logger.debug(f"[AssellaPending] Could not read DlcData for {appid}: {e}")
+            logger.debug(tr('[AssellaPending] Could not read DlcData for {0}: {1}').format(appid, e))
 
         try:
             with batch_config_edit(cfg_p) as editor:
@@ -222,7 +223,7 @@ def remove_pending_assella_game(game: Dict[str, Any]) -> Tuple[bool, str]:
                     editor.remove_secondary_entry("SubscriptionTimestamps", tid)
                 editor.remove_dlc(appid)
         except Exception as e:
-            logger.warning(f"[AssellaPending] Failed to update config.yaml for {appid}: {e}")
+            logger.warning(tr('[AssellaPending] Failed to update config.yaml for {0}: {1}').format(appid, e))
             return False, f"Could not update config.yaml: {e}"
 
     # 3. Clear settings keys
@@ -236,6 +237,6 @@ def remove_pending_assella_game(game: Dict[str, Any]) -> Tuple[bool, str]:
             ):
                 s.remove(k)
     except Exception as _silent_err:
-        logger.debug("[AssellaPending] _clear_settings: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[AssellaPending] _clear_settings: ignored %s"), _silent_err, exc_info=False)
 
     return True, "Removed"

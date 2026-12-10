@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import concurrent.futures
 import os
 import re
@@ -41,7 +42,7 @@ def sanitize_manifest_bytes(manifest_bytes: bytes) -> bytes:
         if modified:
             return dm.serialize(compress=False)
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Failed to sanitize manifest bytes: {e}")
+        logger.debug(tr('[ManifestResolver] Failed to sanitize manifest bytes: {0}').format(e))
     return manifest_bytes
 
 
@@ -58,10 +59,10 @@ def sanitize_manifest_file(file_path: Union[str, Path]) -> bool:
         cleaned = sanitize_manifest_bytes(raw)
         if cleaned != raw:
             p.write_bytes(cleaned)
-            logger.info(f"[ManifestResolver] Sanitized null characters in manifest: {p.name}")
+            logger.info(tr('[ManifestResolver] Sanitized null characters in manifest: {0}').format(p.name))
             return True
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Failed to sanitize manifest file {file_path}: {e}")
+        logger.debug(tr('[ManifestResolver] Failed to sanitize manifest file {0}: {1}').format(file_path, e))
     return False
 
 
@@ -170,7 +171,7 @@ def restore_depot_symlinks(manifest_source: Union[str, Path, bytes], install_dir
         try:
             install_root = install_path.resolve()
         except OSError as e:
-            logger.warning(f"[ManifestResolver] Cannot resolve install dir {install_dir}: {e}")
+            logger.warning(tr('[ManifestResolver] Cannot resolve install dir {0}: {1}').format(install_dir, e))
             return []
 
         for m in dm.payload.mappings:
@@ -184,7 +185,7 @@ def restore_depot_symlinks(manifest_source: Union[str, Path, bytes], install_dir
             # Reject absolute paths outright; ``Path("/a") / "/b"`` is "/b".
             if os.path.isabs(rel_path_str) or rel_path_str.startswith(("/", "\\")):
                 logger.warning(
-                    f"[ManifestResolver] Refusing absolute symlink path from manifest: {rel_path_str!r}"
+                    tr('[ManifestResolver] Refusing absolute symlink path from manifest: {0r}').format(rel_path_str)
                 )
                 continue
 
@@ -195,8 +196,7 @@ def restore_depot_symlinks(manifest_source: Union[str, Path, bytes], install_dir
                 resolved_dest = dest_file
             if resolved_dest != install_root and install_root not in resolved_dest.parents:
                 logger.warning(
-                    f"[ManifestResolver] Refusing symlink outside install dir: "
-                    f"{rel_path_str!r} -> {resolved_dest}"
+                    tr('[ManifestResolver] Refusing symlink outside install dir: {0r} -> {1}').format(rel_path_str, resolved_dest)
                 )
                 continue
 
@@ -208,8 +208,7 @@ def restore_depot_symlinks(manifest_source: Union[str, Path, bytes], install_dir
                 resolved_target = None
             if resolved_target is not None and install_root not in resolved_target.parents:
                 logger.warning(
-                    f"[ManifestResolver] Refusing symlink target outside install dir: "
-                    f"{rel_path_str!r} -> {target_str!r}"
+                    tr('[ManifestResolver] Refusing symlink target outside install dir: {0r} -> {1r}').format(rel_path_str, target_str)
                 )
                 continue
 
@@ -237,12 +236,12 @@ def restore_depot_symlinks(manifest_source: Union[str, Path, bytes], install_dir
 
                 os.symlink(target_str, dest_file)
                 restored.append((str(dest_file), target_str))
-                logger.info(f"[ManifestResolver] Restored symlink: {dest_file} -> {target_str}")
+                logger.info(tr('[ManifestResolver] Restored symlink: {0} -> {1}').format(dest_file, target_str))
             except Exception as e:
-                logger.warning(f"[ManifestResolver] Failed creating symlink {dest_file} -> {target_str}: {e}")
+                logger.warning(tr('[ManifestResolver] Failed creating symlink {0} -> {1}: {2}').format(dest_file, target_str, e))
                 
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Error parsing manifest for symlinks: {e}")
+        logger.debug(tr('[ManifestResolver] Error parsing manifest for symlinks: {0}').format(e))
         
     return restored
 
@@ -303,7 +302,7 @@ def resolve_appid_from_depot(depot_id: str | int) -> Tuple[Optional[str], Option
                     pass
                 return aid, f"App {aid}"
     except Exception as e:
-        logger.debug(f"[ManifestResolver] DepotKeyManager query for depot {depot_str} failed: {e}")
+        logger.debug(tr('[ManifestResolver] DepotKeyManager query for depot {0} failed: {1}').format(depot_str, e))
 
     # 2. Local Database Query
     try:
@@ -317,7 +316,7 @@ def resolve_appid_from_depot(depot_id: str | int) -> Tuple[Optional[str], Option
             if row and row["appid"]:
                 return str(row["appid"]), str(row["name"] or f"App {row['appid']}")
     except Exception as e:
-        logger.debug(f"[ManifestResolver] DB query for depot {depot_str} failed: {e}")
+        logger.debug(tr('[ManifestResolver] DB query for depot {0} failed: {1}').format(depot_str, e))
 
     # 3. Steam Store API Heuristic
     # Most Steam games allocate main depots as <appid> + 1, <appid> + 2, etc.
@@ -343,7 +342,7 @@ def resolve_appid_from_depot(depot_id: str | int) -> Tuple[Optional[str], Option
                 app_type = data.get("type", "")
                 name = data.get("name")
                 if app_type in ("game", "dlc", "application", "demo") and name:
-                    logger.info(f"[ManifestResolver] Resolved Depot {depot_str} -> AppID {cand} ({name}) via Store API")
+                    logger.info(tr('[ManifestResolver] Resolved Depot {0} -> AppID {1} ({2}) via Store API').format(depot_str, cand, name))
                     return cand_str, name
         except Exception:
             continue
@@ -356,10 +355,10 @@ def resolve_appid_from_depot(depot_id: str | int) -> Tuple[Optional[str], Option
             if info and info.get("name"):
                 depots = info.get("depots") or {}
                 if depot_str in depots or cand == depot_int:
-                    logger.info(f"[ManifestResolver] Resolved Depot {depot_str} -> AppID {cand} ({info['name']}) via PICS")
+                    logger.info(tr('[ManifestResolver] Resolved Depot {0} -> AppID {1} ({2}) via PICS').format(depot_str, cand, info['name']))
                     return str(cand), info["name"]
     except Exception as e:
-        logger.debug(f"[ManifestResolver] PICS query for depot {depot_str} failed: {e}")
+        logger.debug(tr('[ManifestResolver] PICS query for depot {0} failed: {1}').format(depot_str, e))
 
     return None, None
 
@@ -416,7 +415,7 @@ def inspect_manifest_file(manifest_path: str | Path) -> Dict[str, Any]:
         result["file_count"] = file_count
         result["executables"] = executables[:5]
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Failed to parse manifest binary for {path.name}: {e}")
+        logger.debug(tr('[ManifestResolver] Failed to parse manifest binary for {0}: {1}').format(path.name, e))
 
     return result
 
@@ -441,11 +440,11 @@ def ensure_depot_keys_for_app(appid: str, depot_id: Optional[str] = None) -> Tup
         cached_keys = dkm.get_depot_keys(appid) or {}
         cached_token = dkm.get_app_token(appid)
         if cached_keys and (depot_id is None or str(depot_id) in cached_keys):
-            logger.info(f"[ManifestResolver] Found cached depot keys for AppID {appid} in depot_keys.db")
+            logger.info(tr('[ManifestResolver] Found cached depot keys for AppID {0} in depot_keys.db').format(appid))
             keys = dict(cached_keys)
             token = cached_token
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Cache query failed: {e}")
+        logger.debug(tr('[ManifestResolver] Cache query failed: {0}').format(e))
 
     # 2. Check cached_luas directory for latest manifests (and keys/token if needed)
     try:
@@ -465,14 +464,14 @@ def ensure_depot_keys_for_app(appid: str, depot_id: Optional[str] = None) -> Tup
             for d_id, m_id in tmp_game_data.get("manifests", {}).items():
                 latest_manifests[str(d_id)] = str(m_id)
             if keys and (depot_id is None or str(depot_id) in keys) and latest_manifests:
-                logger.info(f"[ManifestResolver] Recovered depot keys and latest manifests for AppID {appid} from cached_luas")
+                logger.info(tr('[ManifestResolver] Recovered depot keys and latest manifests for AppID {0} from cached_luas').format(appid))
                 return keys, token, latest_manifests
     except Exception as e:
-        logger.debug(f"[ManifestResolver] Cached LUA parse failed: {e}")
+        logger.debug(tr('[ManifestResolver] Cached LUA parse failed: {0}').format(e))
 
     # If depot keys are already known locally, DO NOT spend an API token downloading the bundle
     if keys and (depot_id is None or str(depot_id) in keys):
-        logger.info(f"[ManifestResolver] Depot keys for AppID {appid} already satisfied locally ({len(keys)} keys). Skipping Hubcap API download.")
+        logger.info(tr('[ManifestResolver] Depot keys for AppID {0} already satisfied locally ({1} keys). Skipping Hubcap API download.').format(appid, len(keys)))
         return keys, token, latest_manifests
 
     # 3. Only if keys are missing locally, fetch current bundle from Hubcap via morrenus_api
@@ -484,7 +483,7 @@ def ensure_depot_keys_for_app(appid: str, depot_id: Optional[str] = None) -> Tup
             # callers (e.g. the "Latest Live Build" import option) must be the ones for
             # the branch the user has selected for this game, not public.
             branch = morrenus_api.get_selected_branch(appid)
-            logger.info(f"[ManifestResolver] Requesting manifest bundle from Hubcap for AppID {appid} (branch={branch}) to acquire depot keys & live manifests...")
+            logger.info(tr('[ManifestResolver] Requesting manifest bundle from Hubcap for AppID {0} (branch={1}) to acquire depot keys & live manifests...').format(appid, branch))
             zip_path, err = morrenus_api.download_manifest(appid, branch=branch)
             if zip_path and os.path.exists(zip_path):
                 with zipfile.ZipFile(zip_path, "r") as zf:
@@ -511,9 +510,9 @@ def ensure_depot_keys_for_app(appid: str, depot_id: Optional[str] = None) -> Tup
                                 dkm.save_depot_keys(appid, keys)
                                 if token:
                                     dkm.save_app_token(appid, token)
-                                logger.info(f"[ManifestResolver] Saved {len(keys)} depot key(s) to depot_keys.db for AppID {appid}")
+                                logger.info(tr('[ManifestResolver] Saved {0} depot key(s) to depot_keys.db for AppID {1}').format(len(keys), appid))
                             except Exception as _save_err:
-                                logger.warning(f"[ManifestResolver] Failed to save keys to db: {_save_err}")
+                                logger.warning(tr('[ManifestResolver] Failed to save keys to db: {0}').format(_save_err))
 
                         # Archive LUA
                         try:
@@ -532,11 +531,11 @@ def ensure_depot_keys_for_app(appid: str, depot_id: Optional[str] = None) -> Tup
                             if len(parts) == 2:
                                 latest_manifests[parts[0]] = parts[1]
 
-                logger.info(f"[ManifestResolver] Successfully acquired {len(keys)} depot keys and {len(latest_manifests)} latest manifests for AppID {appid}")
+                logger.info(tr('[ManifestResolver] Successfully acquired {0} depot keys and {1} latest manifests for AppID {2}').format(len(keys), len(latest_manifests), appid))
             else:
-                logger.warning(f"[ManifestResolver] Hubcap download_manifest failed for AppID {appid}: {err}")
+                logger.warning(tr('[ManifestResolver] Hubcap download_manifest failed for AppID {0}: {1}').format(appid, err))
         except Exception as e:
-            logger.error(f"[ManifestResolver] Failed to fetch companion bundle from Hubcap: {e}")
+            logger.error(tr('[ManifestResolver] Failed to fetch companion bundle from Hubcap: {0}').format(e))
 
     return keys, token, latest_manifests
 
@@ -587,7 +586,7 @@ def race_live_metadata(
                         "live_manifests": mfs,
                     }
         except Exception as e:
-            logger.debug(f"[ParallelRace] SteamDB cache error for App {aid_str}: {e}")
+            logger.debug(tr('[ParallelRace] SteamDB cache error for App {0}: {1}').format(aid_str, e))
         return {}
 
     def _worker_steam_pics():
@@ -610,7 +609,7 @@ def race_live_metadata(
                     "live_manifests": mfs,
                 }
         except Exception as e:
-            logger.debug(f"[ParallelRace] Steam PICS error for App {aid_str}: {e}")
+            logger.debug(tr('[ParallelRace] Steam PICS error for App {0}: {1}').format(aid_str, e))
         return {}
 
     def _worker_steamcmd():
@@ -636,7 +635,7 @@ def race_live_metadata(
                     "live_manifests": mfs,
                 }
         except Exception as e:
-            logger.debug(f"[ParallelRace] SteamCMD error for App {aid_str}: {e}")
+            logger.debug(tr('[ParallelRace] SteamCMD error for App {0}: {1}').format(aid_str, e))
         return {}
 
     def _worker_hubcap():
@@ -651,7 +650,7 @@ def race_live_metadata(
                     "live_manifests": {str(k): str(v) for k, v in m_map.items()},
                 }
         except Exception as e:
-            logger.debug(f"[ParallelRace] Hubcap error for App {aid_str}: {e}")
+            logger.debug(tr('[ParallelRace] Hubcap error for App {0}: {1}').format(aid_str, e))
         return {}
 
     f_sdb = _RACE_EXECUTOR.submit(_worker_steamdb_cache)
@@ -669,7 +668,7 @@ def race_live_metadata(
                     if res.get("live_buildid") and not results["live_buildid"]:
                         results["live_buildid"] = res["live_buildid"]
                         results["winner"] = src
-                        logger.info(f"[ParallelRace] {src} won the race for App {aid_str} (Live Build: {results['live_buildid']})")
+                        logger.info(tr('[ParallelRace] {0} won the race for App {1} (Live Build: {2})').format(src, aid_str, results['live_buildid']))
                     if res.get("game_name") and (not results["game_name"] or results["game_name"].startswith("App ")):
                         results["game_name"] = res["game_name"]
                     if res.get("live_manifests"):
@@ -677,9 +676,9 @@ def race_live_metadata(
                     if results["live_buildid"] and results["game_name"] and not results["game_name"].startswith("App "):
                         break
             except Exception as ex:
-                logger.debug(f"[ParallelRace] {src} exception: {ex}")
+                logger.debug(tr('[ParallelRace] {0} exception: {1}').format(src, ex))
     except concurrent.futures.TimeoutError:
-        logger.debug(f"[ParallelRace] Race completed via timeout barrier for App {aid_str}")
+        logger.debug(tr('[ParallelRace] Race completed via timeout barrier for App {0}').format(aid_str))
 
     # If Steam PICS did not win the initial race, keep checking it in the background
     # to reconcile whether SteamCMD provided stale info
@@ -692,8 +691,7 @@ def race_live_metadata(
                     old_bid = str(results.get("live_buildid") or "").strip()
                     if pics_bid and pics_bid != old_bid:
                         logger.warning(
-                            f"[ParallelRace] Steam PICS ground truth corrected stale {results.get('winner', 'data')} "
-                            f"for App {aid_str}: {old_bid} -> {pics_bid}"
+                            tr('[ParallelRace] Steam PICS ground truth corrected stale {0} for App {1}: {2} -> {3}').format(results.get('winner', 'data'), aid_str, old_bid, pics_bid)
                         )
                         results["live_buildid"] = pics_bid
                         if pics_res.get("game_name"):
@@ -703,17 +701,16 @@ def race_live_metadata(
                         results["winner"] = "Steam PICS (ground truth)"
                     else:
                         logger.info(
-                            f"[ParallelRace] Steam PICS confirmed {results.get('winner')} data "
-                            f"(Build {pics_bid}) as ground truth for App {aid_str}"
+                            tr('[ParallelRace] Steam PICS confirmed {0} data (Build {1}) as ground truth for App {2}').format(results.get('winner'), pics_bid, aid_str)
                         )
                     results["verified_by_pics"] = True
                     if on_pics_verified:
                         try:
                             on_pics_verified(pics_res)
                         except Exception as _cb_err:
-                            logger.debug(f"[ParallelRace] on_pics_verified callback error: {_cb_err}")
+                            logger.debug(tr('[ParallelRace] on_pics_verified callback error: {0}').format(_cb_err))
             except Exception as _p_err:
-                logger.debug(f"[ParallelRace] Background Steam PICS truth check error for App {aid_str}: {_p_err}")
+                logger.debug(tr('[ParallelRace] Background Steam PICS truth check error for App {0}: {1}').format(aid_str, _p_err))
 
         f_pics.add_done_callback(_on_pics_completed)
     else:

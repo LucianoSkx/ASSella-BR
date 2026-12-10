@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import sys
 from pathlib import Path
@@ -146,10 +147,10 @@ def is_blacklisted_system_path(path: str) -> bool:
             if "/.mount_" in resolved_str:
                 return True
         except (OSError, RuntimeError) as err:
-            logger.debug("[paths] is_blacklisted_system_path resolve failed: %s", err)
+            logger.debug(tr("[paths] is_blacklisted_system_path resolve failed: %s"), err)
         return False
     except (TypeError, ValueError) as err:
-        logger.debug("[paths] is_blacklisted_system_path failed: %s", err)
+        logger.debug(tr("[paths] is_blacklisted_system_path failed: %s"), err)
         return True
 
 

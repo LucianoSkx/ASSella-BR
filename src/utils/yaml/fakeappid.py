@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -63,7 +64,7 @@ def get_fake_app_ids(config_path: Path, fake_appid: str = "") -> Set[str]:
 
     except OSError as e:
         logger.error(
-            f"Failed to read FakeAppIds from {config_path}: {e}",
+            tr('Failed to read FakeAppIds from {0}: {1}').format(config_path, e),
             exc_info=True,
         )
 
@@ -93,7 +94,7 @@ def get_fake_appid(config_path: Path, app_id: str) -> Optional[str]:
 
     except OSError as e:
         logger.error(
-            f"Failed to read FakeAppId for '{app_id}' from {config_path}: {e}",
+            tr("Failed to read FakeAppId for '{0}' from {1}: {2}").format(app_id, config_path, e),
             exc_info=True,
         )
 
@@ -115,7 +116,7 @@ def add_fake_app_id(
     fake_appid = str(fake_appid).strip()
     game_name = str(game_name or "").replace("\r", " ").replace("\n", " ").strip()
     if not app_id or not fake_appid or any(ch in app_id + fake_appid for ch in "\r\n"):
-        logger.error(f"Refusing to write invalid FakeAppIds entry: {app_id!r} -> {fake_appid!r}")
+        logger.error(tr('Refusing to write invalid FakeAppIds entry: {0!r} -> {1!r}').format(app_id, fake_appid))
         return False
 
     if not is_slssteam_config_management_enabled():
@@ -131,10 +132,10 @@ def add_fake_app_id(
         if not editor.committed_successfully:
             return False
         if changed:
-            logger.info(f"Added AppID '{app_id}' to FakeAppIds in {config_path}")
+            logger.info(tr("Added AppID '{0}' to FakeAppIds in {1}").format(app_id, config_path))
         return changed
     except OSError as e:
-        logger.error(f"Failed to add FakeAppId '{app_id}': {e}", exc_info=True)
+        logger.error(tr("Failed to add FakeAppId '{0}': {1}").format(app_id, e), exc_info=True)
         return False
 
 def remove_fake_app_id(config_path: Path, app_id: str, fake_appid: str = "") -> bool:
@@ -177,7 +178,7 @@ def check_and_merge_fakeappid_db(config_path: Path) -> bool:
     from utils.paths import Paths
     db_path = Paths.resource("fakeapps_accela.yaml")
     if not db_path.exists():
-        logger.warning(f"Fake AppID database not found at {db_path}")
+        logger.warning(tr('Fake AppID database not found at {0}').format(db_path))
         return False
 
     # Parse database FakeAppIds
@@ -199,7 +200,7 @@ def check_and_merge_fakeappid_db(config_path: Path) -> bool:
                     if k.isdigit() and v.isdigit():
                         db_fakeapps[k] = (v, comment)
     except Exception as e:
-        logger.error(f"Failed to parse Fake AppID database: {e}")
+        logger.error(tr('Failed to parse Fake AppID database: {0}').format(e))
         return False
 
     if not db_fakeapps:
@@ -212,7 +213,7 @@ def check_and_merge_fakeappid_db(config_path: Path) -> bool:
             config_path.parent.mkdir(parents=True, exist_ok=True)
             content = ""
     except OSError as e:
-        logger.error(f"Failed to read config file {config_path}: {e}")
+        logger.error(tr('Failed to read config file {0}: {1}').format(config_path, e))
         return False
     bounds = _get_section_bounds(content, "FakeAppIds")
 
@@ -232,10 +233,10 @@ def check_and_merge_fakeappid_db(config_path: Path) -> bool:
             missing_entries[appid] = (fake_appid, comment)
 
     if not missing_entries:
-        logger.debug("No missing FakeAppIds to merge.")
+        logger.debug(tr("No missing FakeAppIds to merge."))
         return False
 
-    logger.info(f"Merging {len(missing_entries)} entries from database into SLSsteam FakeAppIds...")
+    logger.info(tr('Merging {0} entries from database into SLSsteam FakeAppIds...').format(len(missing_entries)))
     
     # Create the text block to insert
     insert_text = ""
@@ -252,7 +253,7 @@ def check_and_merge_fakeappid_db(config_path: Path) -> bool:
     # Write atomically
     _create_backup(config_path)
     if _atomic_write(config_path, new_content):
-        logger.info(f"Successfully merged Fake AppID database into {config_path}")
+        logger.info(tr('Successfully merged Fake AppID database into {0}').format(config_path))
         return True
     return False
 
@@ -286,7 +287,7 @@ def clean_fakeappid_db(config_path: Path) -> bool:
                     if k.isdigit():
                         db_appids.add(k)
     except Exception as e:
-        logger.error(f"Failed to parse Fake AppID database: {e}")
+        logger.error(tr('Failed to parse Fake AppID database: {0}').format(e))
         return False
 
     if not db_appids:
@@ -297,7 +298,7 @@ def clean_fakeappid_db(config_path: Path) -> bool:
         if not content:
             return False
     except OSError as e:
-        logger.error(f"Failed to read config file {config_path}: {e}")
+        logger.error(tr('Failed to read config file {0}: {1}').format(config_path, e))
         return False
 
     bounds = _get_section_bounds(content, "FakeAppIds")
@@ -330,6 +331,6 @@ def clean_fakeappid_db(config_path: Path) -> bool:
 
     _create_backup(config_path)
     if _atomic_write(config_path, new_content):
-        logger.info(f"Successfully cleaned {removed_count} database FakeAppIds from {config_path}")
+        logger.info(tr('Successfully cleaned {0} database FakeAppIds from {1}').format(removed_count, config_path))
         return True
     return False

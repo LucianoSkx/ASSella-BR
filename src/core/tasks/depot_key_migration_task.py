@@ -13,6 +13,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from utils.i18n import tr
 from managers.depot_key_manager import DepotKeyManager
 from utils.helpers import get_base_path
 from utils.settings import get_settings
@@ -50,8 +51,7 @@ class DepotKeyMigrationTask(QObject):
         status = dkm.migration_status()
         if status["apps"] > 0:
             logger.info(
-                f"[Migration] depot_keys.db already populated "
-                f"({status['apps']} apps, {status['keys']} keys) — skipping migration."
+                tr('[Migration] depot_keys.db already populated ({0} apps, {1} keys) — skipping migration.').format(status['apps'], status['keys'])
             )
             self.progress.emit(
                 f"[Depot Key Cache] Already populated: "
@@ -78,7 +78,7 @@ class DepotKeyMigrationTask(QObject):
         self.progress.emit(
             f"[Depot Key Cache] Starting migration: scanning {len(primary_zips)} cached zip(s)..."
         )
-        logger.info(f"[Migration] Starting — {len(primary_zips)} primary zips to scan")
+        logger.info(tr('[Migration] Starting — {0} primary zips to scan').format(len(primary_zips)))
 
         migrated = 0
         skipped = 0
@@ -89,7 +89,7 @@ class DepotKeyMigrationTask(QObject):
                 with zipfile.ZipFile(zip_path, "r") as zf:
                     lua_files = [f for f in zf.namelist() if f.endswith(".lua")]
                     if not lua_files:
-                        logger.debug(f"[Migration] {zip_path.name}: no .lua file — skipping")
+                        logger.debug(tr('[Migration] {0}: no .lua file — skipping').format(zip_path.name))
                         skipped += 1
                         continue
 
@@ -112,7 +112,7 @@ class DepotKeyMigrationTask(QObject):
                 app_token = token_match.group(1) if token_match else None
 
                 if not depot_keys:
-                    logger.debug(f"[Migration] {zip_path.name}: no depot keys found in LUA — skipping")
+                    logger.debug(tr('[Migration] {0}: no depot keys found in LUA — skipping').format(zip_path.name))
                     skipped += 1
                     continue
 
@@ -124,8 +124,7 @@ class DepotKeyMigrationTask(QObject):
                 migrated += 1
                 token_str = "with token" if app_token else "no token"
                 logger.info(
-                    f"[Migration] {zip_path.name}: migrated AppID {real_appid} — "
-                    f"{len(depot_keys)} depot key(s), {token_str}"
+                    tr('[Migration] {0}: migrated AppID {1} — {2} depot key(s), {3}').format(zip_path.name, real_appid, len(depot_keys), token_str)
                 )
                 self.progress.emit(
                     f"[Depot Key Cache] Migrated: AppID {real_appid} — "
@@ -133,10 +132,10 @@ class DepotKeyMigrationTask(QObject):
                 )
 
             except zipfile.BadZipFile:
-                logger.warning(f"[Migration] {zip_path.name}: corrupt zip — skipping")
+                logger.warning(tr('[Migration] {0}: corrupt zip — skipping').format(zip_path.name))
                 skipped += 1
             except Exception as e:
-                logger.error(f"[Migration] {zip_path.name}: failed — {e}", exc_info=True)
+                logger.error(tr('[Migration] {0}: failed — {1}').format(zip_path.name, e), exc_info=True)
                 skipped += 1
 
         # Mark migration as done

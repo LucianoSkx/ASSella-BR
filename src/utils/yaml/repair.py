@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -33,11 +34,11 @@ def fix_slssteam_config_indentation(config_path: Path) -> bool:
         if mod_apps or mod_tokens:
             if not _atomic_write(config_path, fixed_content):
                 return False
-            logger.info(f"Fixed indentation in {config_path}")
+            logger.info(tr('Fixed indentation in {0}').format(config_path))
             return True
 
         return False
 
     except OSError as e:
-        logger.error(f"Failed to fix indentation in {config_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to fix indentation in {0}: {1}').format(config_path, e), exc_info=True)
         return False

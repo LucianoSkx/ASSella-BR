@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -33,14 +34,14 @@ def _load_version() -> str:
     version_file = Paths.resource("version")
 
     if not version_file.exists():
-        logger.warning("Version file not found, using unknown version")
+        logger.warning(tr('Version file not found, using unknown version'))
         return "unknown version"
 
     try:
         with open(version_file, "r", encoding="utf-8") as f:
             return f.read().strip() or "unknown version"
     except Exception as e:
-        logger.warning(f"Failed to read version file: {e}")
+        logger.warning(tr('Failed to read version file: {0}').format(e))
         return "unknown version"
 
 
@@ -86,7 +87,7 @@ def _parse_utc_timestamp(raw: str) -> Tuple[Optional[datetime], bool]:
         has_time = ("T" in s or "t" in s or " " in s)
         return dt, has_time
     except ValueError as e:
-        logger.debug(f"ISO timestamp parse fallback for {s!r}: {e}")
+        logger.debug(tr('ISO timestamp parse fallback for {0!r}: {1}').format(s, e))
     if len(s) >= 10 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s[:10]):
         try:
             return datetime.strptime(s[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc), False
@@ -647,7 +648,7 @@ def check_for_updates(
             candidates = _parse_release_candidates(releases, channel)
         except Exception as e:
             last_error = str(e)
-            logger.debug(f"[Updater] GitHub Releases API check error: {e}")
+            logger.debug(tr('[Updater] GitHub Releases API check error: {0}').format(e))
 
     # 2. Cloudflare R2 channel manifest (primary in 'r2' mode; fallback in 'auto'
     #    when GitHub errored OR yielded no usable candidates for this channel).
@@ -664,7 +665,7 @@ def check_for_updates(
                         candidates = r2_candidates
             except Exception as e:
                 last_error = str(e)
-                logger.debug(f"[Updater] R2 release check error ({channel}): {e}")
+                logger.debug(tr('[Updater] R2 release check error ({0}): {1}').format(channel, e))
         elif server == "r2":
             last_error = "Cloudflare R2 does not host canary releases."
 
@@ -685,7 +686,7 @@ def check_for_updates(
                     candidates.append((remote_ver, _stamp_date(remote_raw)))
         except Exception as e:
             last_error = str(e)
-            logger.debug(f"[Updater] Fallback raw version check error: {e}")
+            logger.debug(tr('[Updater] Fallback raw version check error: {0}').format(e))
 
     if not candidates:
         if api_responded:

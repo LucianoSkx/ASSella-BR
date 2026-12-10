@@ -10,6 +10,7 @@ Prevents 0-byte ghost downloads by:
   2. Forcing Proton for the specified AppID in Steam's config.vdf.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import shutil
@@ -67,7 +68,7 @@ def is_proton_forced(appid: Union[int, str]) -> bool:
             if name and name != "Steam-Play-None":
                 return True
     except Exception as e:
-        logger.debug(f"[CompatTool] Error checking is_proton_forced for {aid_str}: {e}")
+        logger.debug(tr('[CompatTool] Error checking is_proton_forced for {0}: {1}').format(aid_str, e))
 
     return False
 
@@ -104,7 +105,7 @@ def get_preferred_compat_tool() -> str:
                 if preferred:
                     return str(preferred)
         except Exception as e:
-            logger.debug(f"[CompatTool] Error scanning config.vdf for preferred tool: {e}")
+            logger.debug(tr('[CompatTool] Error scanning config.vdf for preferred tool: {0}').format(e))
 
     # Fallback to local Steam compatibilitytools.d directories
     tool_dirs = [
@@ -141,7 +142,7 @@ def force_proton_for_app(
 
     config_path = get_steam_config_vdf_path()
     if not config_path or not config_path.is_file():
-        logger.error("[CompatTool] Steam config.vdf not found; cannot force Proton.")
+        logger.error(tr("[CompatTool] Steam config.vdf not found; cannot force Proton."))
         return False
 
     from utils.slssteam_integration import is_steam_process_running
@@ -149,9 +150,7 @@ def force_proton_for_app(
 
     if is_steam_process_running() or is_steam_running():
         logger.warning(
-            f"[CompatTool] Steam is currently running. Cannot modify {config_path} "
-            "because Steam holds config.vdf in memory and overwrites it on shutdown. "
-            "Please close Steam completely before applying Proton configuration."
+            tr('[CompatTool] Steam is currently running. Cannot modify {0} because Steam holds config.vdf in memory and overwrites it on shutdown. Please close Steam completely before applying Proton configuration.').format(config_path)
         )
         return False
 
@@ -183,7 +182,7 @@ def force_proton_for_app(
             try:
                 shutil.copy2(config_path, bak_path)
             except Exception as e:
-                logger.debug(f"[CompatTool] Could not create backup of config.vdf: {e}")
+                logger.debug(tr('[CompatTool] Could not create backup of config.vdf: {0}').format(e))
 
         # Atomic write
         tmp_path = config_path.with_suffix(".vdf.tmp")
@@ -191,12 +190,12 @@ def force_proton_for_app(
             vdf.dump(data, f, pretty=True)
         os.replace(tmp_path, config_path)
         logger.info(
-            f"[CompatTool] Successfully set AppID {aid_str} to use '{tool_name}' in {config_path}"
+            tr("[CompatTool] Successfully set AppID {0} to use '{1}' in {2}").format(aid_str, tool_name, config_path)
         )
         return True
 
     except Exception as e:
-        logger.error(f"[CompatTool] Failed to write CompatToolMapping in {config_path}: {e}")
+        logger.error(tr('[CompatTool] Failed to write CompatToolMapping in {0}: {1}').format(config_path, e))
         return False
 
 
@@ -234,14 +233,14 @@ def check_native_steam_platform_mismatch(
         from managers.db_manager import DatabaseManager
         app_info = DatabaseManager().get_app_info(aid_str) or {}
     except Exception as e:
-        logger.debug(f"[CompatTool] Error querying DB for AppID {aid_str}: {e}")
+        logger.debug(tr('[CompatTool] Error querying DB for AppID {0}: {1}').format(aid_str, e))
 
     if not app_info or not app_info.get("depots"):
         try:
             from core.steam_api import fetch_steamcmd_info
             app_info = fetch_steamcmd_info(aid_str, include_header=False)
         except Exception as e:
-            logger.debug(f"[CompatTool] Error fetching SteamCMD info for AppID {aid_str}: {e}")
+            logger.debug(tr('[CompatTool] Error fetching SteamCMD info for AppID {0}: {1}').format(aid_str, e))
 
     depots_dict = app_info.get("depots", {}) if isinstance(app_info, dict) else {}
     if not depots_dict:
@@ -254,7 +253,7 @@ def check_native_steam_platform_mismatch(
     try:
         from utils.plugin_games import SHARED_REDISTS
     except Exception as imp_err:
-        logger.debug(f"[CompatTool] SHARED_REDISTS import fallback: {imp_err}")
+        logger.debug(tr('[CompatTool] SHARED_REDISTS import fallback: {0}').format(imp_err))
         SHARED_REDISTS = set()
 
     for d_id_raw, d_meta in depots_dict.items():
@@ -294,14 +293,14 @@ def check_native_steam_platform_mismatch(
                 if parsed.get("depots"):
                     avail_set.update(str(d) for d in parsed["depots"].keys() if str(d) != aid_str)
             except Exception as e:
-                logger.debug(f"[CompatTool] Error reading cached Lua: {e}")
+                logger.debug(tr('[CompatTool] Error reading cached Lua: {0}').format(e))
 
         try:
             from managers.depot_key_manager import DepotKeyManager
             dkm_keys = DepotKeyManager.get_instance().get_keys_for_app(aid_str) or {}
             avail_set.update(str(d) for d in dkm_keys.keys() if str(d) != aid_str)
         except Exception as e:
-            logger.debug(f"[CompatTool] Error reading DepotKeyManager keys: {e}")
+            logger.debug(tr('[CompatTool] Error reading DepotKeyManager keys: {0}').format(e))
 
         needs_hubcap_check = not avail_set or (
             not lua_cache_fresh and not any(d in avail_set for d in linux_depots)
@@ -325,13 +324,13 @@ def check_native_steam_platform_mismatch(
                                 cached_lua.parent.mkdir(parents=True, exist_ok=True)
                                 cached_lua.write_text(lua_txt, encoding="utf-8")
                             except Exception as cache_err:
-                                logger.debug(f"[CompatTool] Could not cache Lua: {cache_err}")
+                                logger.debug(tr('[CompatTool] Could not cache Lua: {0}').format(cache_err))
                             parsed = {}
                             ProcessZipTask._parse_lua(lua_txt, parsed)
                             if parsed.get("depots"):
                                 avail_set.update(str(d) for d in parsed["depots"].keys() if str(d) != aid_str)
             except Exception as e:
-                logger.debug(f"[CompatTool] Error fetching Hubcap bundle for depot check: {e}")
+                logger.debug(tr('[CompatTool] Error fetching Hubcap bundle for depot check: {0}').format(e))
 
     if not avail_set:
         # No depot keys could be resolved -> Let downstream error handling manage this
@@ -363,9 +362,7 @@ def check_native_steam_platform_mismatch(
             "preferred_tool": preferred,
         }
         logger.warning(
-            f"[CompatTool] Platform mismatch detected for {resolved_name} ({aid_str}): "
-            f"Steam PICS has Linux depots {linux_depots}, but package only has Windows depots {details['windows_depots']}. "
-            f"Recommended Proton tool: {preferred}"
+            tr('[CompatTool] Platform mismatch detected for {0} ({1}): Steam PICS has Linux depots {2}, but package only has Windows depots {3}. Recommended Proton tool: {4}').format(resolved_name, aid_str, linux_depots, details['windows_depots'], preferred)
         )
         return True, details
 

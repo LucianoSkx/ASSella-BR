@@ -11,6 +11,7 @@ Design principles:
     per updated appid (or "*" for global Denuvo sync).
 """
 
+from utils.i18n import tr
 import atexit
 import inspect
 import json
@@ -89,7 +90,7 @@ def _invoke_subscriber(callback: RatingCallback, appid: str) -> None:
                     unsubscribe_ratings(callback)
                     return
             except Exception as e:
-                logger.debug(f"[Ratings] Could not check sip lifecycle for subscriber: {e}")
+                logger.debug(tr('[Ratings] Could not check sip lifecycle for subscriber: {0}').format(e))
         sig = inspect.signature(callback)
         params = [
             p for p in sig.parameters.values()
@@ -101,7 +102,7 @@ def _invoke_subscriber(callback: RatingCallback, appid: str) -> None:
         else:
             callback(appid)
     except Exception as e:
-        logger.debug(f"Rating subscriber error for appid {appid}: {e}")
+        logger.debug(tr('Rating subscriber error for appid {0}: {1}').format(appid, e))
 
 
 def notify_rating_updated(appid: str) -> None:
@@ -123,7 +124,7 @@ def _on_debounce_timer_fired() -> None:
     try:
         post_to_main_thread(_do_ratings_refresh)
     except Exception as e:
-        logger.debug(f"Could not post ratings refresh to main thread: {e}")
+        logger.debug(tr('Could not post ratings refresh to main thread: {0}').format(e))
 
 
 def _do_ratings_refresh() -> None:
@@ -167,7 +168,7 @@ def _load_denuvo_cache() -> dict:
                 _denuvo_mem_cache = data
                 return data
         except Exception as e:
-            logger.warning(f"Failed to load Denuvo cache: {e}")
+            logger.warning(tr('Failed to load Denuvo cache: {0}').format(e))
         _denuvo_mem_cache = {}
         return {}
 
@@ -192,15 +193,15 @@ def _save_denuvo_cache_data(games_map: Dict[str, str]) -> None:
             f.flush()
             os.fsync(f.fileno())
         tmp.replace(DENUVO_CACHE_PATH)
-        logger.debug(f"Saved Denuvo cache with {len(games_map)} entries.")
+        logger.debug(tr('Saved Denuvo cache with {0} entries.').format(len(games_map)))
     except Exception as e:
-        logger.warning(f"Failed to write Denuvo cache: {e}")
+        logger.warning(tr('Failed to write Denuvo cache: {0}').format(e))
     finally:
         if tmp is not None and tmp.exists():
             try:
                 tmp.unlink()
             except OSError as _err:
-                logger.debug(f"Could not remove temporary Denuvo cache file: {_err}")
+                logger.debug(tr('Could not remove temporary Denuvo cache file: {0}').format(_err))
 
 
 # ===========================================================================
@@ -234,7 +235,7 @@ def sync_denuvo_cache_and_config(main_window=None, force: bool = False) -> dict:
     error_msg    = None
 
     if should_fetch:
-        logger.info("Fetching Denuvo statuses from remote API...")
+        logger.info(tr("Fetching Denuvo statuses from remote API..."))
         url = "https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games"
         token = (
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
@@ -258,16 +259,16 @@ def sync_denuvo_cache_and_config(main_window=None, force: bool = False) -> dict:
                         )
                 games_map = new_map
                 _save_denuvo_cache_data(games_map)
-                logger.info(f"Fetched {len(games_map)} Denuvo entries.")
+                logger.info(tr('Fetched {0} Denuvo entries.').format(len(games_map)))
                 notify_rating_updated("*")
             else:
                 success   = False
                 error_msg = f"HTTP {resp.status_code}"
-                logger.warning(f"Denuvo API error: HTTP {resp.status_code}")
+                logger.warning(tr('Denuvo API error: HTTP {0}').format(resp.status_code))
         except Exception as e:
             success   = False
             error_msg = str(e)
-            logger.warning(f"Denuvo API request failed: {e}")
+            logger.warning(tr('Denuvo API request failed: {0}').format(e))
 
     count = sum(1 for s in games_map.values() if s in ("uncracked", "hypervisor"))
     try:
@@ -300,7 +301,7 @@ def _load_protondb_cache() -> dict:
                 _protondb_mem_cache = data
                 return data
         except Exception as e:
-            logger.warning(f"Failed to load ProtonDB cache: {e}")
+            logger.warning(tr('Failed to load ProtonDB cache: {0}').format(e))
         _protondb_mem_cache = {}
         return {}
 
@@ -324,7 +325,7 @@ def flush_protondb_cache() -> None:
             try:
                 _protondb_flush_timer.cancel()
             except Exception as _cancel_err:
-                logger.debug(f"Timer cancel error: {_cancel_err}")
+                logger.debug(tr('Timer cancel error: {0}').format(_cancel_err))
             _protondb_flush_timer = None
         if not _dirty_protondb or _protondb_mem_cache is None:
             return
@@ -344,7 +345,7 @@ def flush_protondb_cache() -> None:
                 os.fsync(f.fileno())
             tmp.replace(PROTONDB_CACHE_PATH)
         except Exception as e:
-            logger.warning(f"Failed to flush ProtonDB cache to disk: {e}")
+            logger.warning(tr('Failed to flush ProtonDB cache to disk: {0}').format(e))
             with _protondb_mem_lock:
                 _dirty_protondb = True
         finally:
@@ -352,7 +353,7 @@ def flush_protondb_cache() -> None:
                 try:
                     tmp.unlink()
                 except OSError as _err:
-                    logger.debug(f"Could not remove temporary ProtonDB cache file: {_err}")
+                    logger.debug(tr('Could not remove temporary ProtonDB cache file: {0}').format(_err))
 
 
 atexit.register(flush_protondb_cache)
@@ -366,7 +367,7 @@ def _schedule_protondb_flush(delay: float = 1.5) -> None:
             try:
                 _protondb_flush_timer.cancel()
             except Exception as _cancel_err:
-                logger.debug(f"Timer cancel error: {_cancel_err}")
+                logger.debug(tr('Timer cancel error: {0}').format(_cancel_err))
         _protondb_flush_timer = threading.Timer(delay, flush_protondb_cache)
         _protondb_flush_timer.daemon = True
         _protondb_flush_timer.start()
@@ -430,7 +431,7 @@ def _worker_loop() -> None:
             break
 
         try:
-            logger.debug(f"ProtonDB fetch: {appid}")
+            logger.debug(tr('ProtonDB fetch: {0}').format(appid))
             url  = f"https://www.protondb.com/api/v1/reports/summaries/{appid}.json"
             tier = "unknown"
             ok   = True
@@ -441,7 +442,7 @@ def _worker_loop() -> None:
                 else:
                     ok = False
             except Exception as e:
-                logger.debug(f"ProtonDB fetch failed for {appid}: {e}")
+                logger.debug(tr('ProtonDB fetch failed for {0}: {1}').format(appid, e))
                 ok = False
 
             _save_protondb_entry(appid, tier, ok)
@@ -535,4 +536,4 @@ def prefetch_protondb_for_appids(appids: list) -> None:
         _enqueue_fetch(appid_str)
         count += 1
     if count:
-        logger.debug(f"Queued {count} ProtonDB fetches (sequential worker).")
+        logger.debug(tr('Queued {0} ProtonDB fetches (sequential worker).').format(count))

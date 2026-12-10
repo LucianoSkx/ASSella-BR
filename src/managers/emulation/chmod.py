@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from ui.dialogs.themed_message_box import ThemedMessageBox
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -24,11 +25,11 @@ class ChmodMixin:
     def run_chmod_for_game(
         self, game_directory: str, game_name: str, show_dialog: bool = False
     ):
-        logger.info(f"Starting chmod for game: {game_name}")
+        logger.info(tr('Starting chmod for game: {0}').format(game_name))
 
         def chmod_worker():
             count = self._run_chmod_recursive(game_directory)
-            logger.info(f"Chmod completed: {count} files processed")
+            logger.info(tr('Chmod completed: {0} files processed').format(count))
 
             if show_dialog:
                 # Deferred import
@@ -51,8 +52,8 @@ class ChmodMixin:
 
             ThemedMessageBox.warning(
                 resolve_dialog_parent(self.main_window),
-                "Directory Not Found",
-                f"Game directory not found: {game_directory}",
+                tr("Directory Not Found"),
+                tr('Game directory not found: {0}').format(game_directory,),
             )
         return False
     @staticmethod

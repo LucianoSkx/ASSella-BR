@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import QDialog, QFrame, QLabel, QVBoxLayout, QWidget
 from ui.dialog_titlebar import DialogTitleBar
 from ui.dialogs.themed_message_box import ThemedMessageBox
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +109,7 @@ class AtomDlcSetupDialog(QDialog):
         self._atom_registered = False
         self.summary: Dict[str, Any] = {}
 
-        self.setWindowTitle(f"AT0-M DLC Setup — {self.game_name}")
+        self.setWindowTitle(tr('AT0-M DLC Setup — {0}').format(self.game_name,))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setWindowModality(Qt.WindowModality.WindowModal)
@@ -143,11 +144,10 @@ class AtomDlcSetupDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
 
-        lay.addWidget(DialogTitleBar(self, f"AT0-M DLC Setup — {self.game_name}", can_minimize=False, can_maximize=False))
+        lay.addWidget(DialogTitleBar(self, tr('AT0-M DLC Setup — {0}').format(self.game_name,), can_minimize=False, can_maximize=False))
 
         sub = QLabel(
-            f"Choose which DLCs to unlock for <b>{self.game_name}</b> ({self.appid}) in AT0-M. "
-            "Only the SLSsteam config is written; nothing is downloaded by ASSella."
+            tr('Choose which DLCs to unlock for <b>{0}</b> ({1}) in AT0-M. Only the SLSsteam config is written; nothing is downloaded by ASSella.').format(self.game_name, self.appid)
         )
         sub.setWordWrap(True)
         sub.setStyleSheet("color: rgba(255, 255, 255, 0.8); font-size: 8.5pt; padding: 10px 16px 0 16px;")
@@ -166,10 +166,8 @@ class AtomDlcSetupDialog(QDialog):
         how = "DlcData" if self.summary.get("dlc_data") else "AdditionalApps"
         ThemedMessageBox.information(
             self,
-            "DLC Registration Complete",
-            f"Registered <b>{self.summary.get('dlcs', 0)}</b> DLC(s) via {how} and "
-            f"<b>{self.summary.get('depots', 0)}</b> depot(s) for '{self.game_name}'.<br/><br/>"
-            "Restart the Steam client so it picks up the new DLCs.",
+            tr("DLC Registration Complete"),
+            tr("Registered <b>{0}</b> DLC(s) via {1} and <b>{2}</b> depot(s) for '{3}'.<br/><br/>Restart the Steam client so it picks up the new DLCs.").format(self.summary.get('dlcs', 0), how, self.summary.get('depots', 0), self.game_name),
         )
         self.accept()
 

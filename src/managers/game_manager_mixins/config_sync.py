@@ -1,5 +1,6 @@
 """SLSsteam config synchronization, AppToken extraction, and owned Steam lookup mixin."""
 
+from utils.i18n import tr
 import logging
 import re
 import zipfile
@@ -36,7 +37,7 @@ class GameManagerConfigSyncMixin:
                 return set()
             return set(re.findall(r"^[ \t]*-[ \t]*(\d+)", m.group(1), re.MULTILINE))
         except Exception as e:
-            logger.debug(f"Could not read SLSsteam AdditionalApps: {e}")
+            logger.debug(tr('Could not read SLSsteam AdditionalApps: {0}').format(e))
             return set()
 
     @staticmethod
@@ -47,7 +48,7 @@ class GameManagerConfigSyncMixin:
 
             return get_owned_steam_appids()
         except Exception as e:
-            logger.debug(f"Could not read owned Steam AppIDs: {e}")
+            logger.debug(tr('Could not read owned Steam AppIDs: {0}').format(e))
             return set()
 
     @staticmethod
@@ -70,7 +71,7 @@ class GameManagerConfigSyncMixin:
 
         config_path = get_user_config_path()
         if not config_path.exists():
-            logger.debug("SLSsteam config.yaml not found, skipping sync")
+            logger.debug(tr("SLSsteam config.yaml not found, skipping sync"))
             return
 
         from utils.dlc_helpers import sync_dlc_only_sls_config
@@ -103,9 +104,7 @@ class GameManagerConfigSyncMixin:
                 source = getattr(self, "_games_by_appid", {}).get(appid_str) or game
                 if source is not game:
                     logger.info(
-                        f"Using Steam's copy of AppID {appid_str} "
-                        f"({source.get('game_name')}) instead of "
-                        f"{game.get('install_path') or game.get('game_name')}"
+                        tr("Using Steam's copy of AppID {0} ({1}) instead of {2}").format(appid_str, source.get('game_name'), game.get('install_path') or game.get('game_name'))
                     )
                 game_name = source.get("game_name", "")
                 if sync_dlc_only_sls_config(
@@ -114,7 +113,7 @@ class GameManagerConfigSyncMixin:
                     added_count += 1
 
         if added_count > 0:
-            logger.info(f"Synced {added_count} game(s) to SLSsteam AdditionalApps")
+            logger.info(tr('Synced {0} game(s) to SLSsteam AdditionalApps').format(added_count))
 
     def _sync_app_tokens_from_manifests(self):
         """
@@ -127,16 +126,16 @@ class GameManagerConfigSyncMixin:
 
         config_path = get_user_config_path()
         if not config_path.exists():
-            logger.debug("SLSsteam config.yaml not found, skipping token sync")
+            logger.debug(tr("SLSsteam config.yaml not found, skipping token sync"))
             return
 
         manifests_dir = Path(get_base_path()) / "hubcap_manifests"
         if not manifests_dir.exists():
-            logger.debug("hubcap_manifests directory not found")
+            logger.debug(tr("hubcap_manifests directory not found"))
             return
 
         existing_tokens = get_app_tokens(config_path)
-        logger.debug(f"Found {len(existing_tokens)} existing AppTokens in config")
+        logger.debug(tr('Found {0} existing AppTokens in config').format(len(existing_tokens)))
 
         zip_pattern = re.compile(r"^accela_fetch_(\d+)\.zip$")
         tokens_added = 0
@@ -177,27 +176,27 @@ class GameManagerConfigSyncMixin:
                         if add_app_token(config_path, app_id, app_token):
                             tokens_added += 1
                             logger.info(
-                                f"Added missing AppToken for AppID {app_id} from {zip_file.name}"
+                                tr('Added missing AppToken for AppID {0} from {1}').format(app_id, zip_file.name)
                             )
                         else:
                             tokens_skipped += 1
 
                 except Exception as e:
-                    logger.warning(f"Failed to extract token from {zip_file.name}: {e}")
+                    logger.warning(tr('Failed to extract token from {0}: {1}').format(zip_file.name, e))
                     continue
 
         except Exception as e:
             logger.error(
-                f"Error scanning hubcap_manifests for tokens: {e}", exc_info=True
+                tr('Error scanning hubcap_manifests for tokens: {0}').format(e), exc_info=True
             )
             return
 
         if tokens_added > 0:
             logger.info(
-                f"Synced {tokens_added} missing AppToken(s) from hubcap_manifests"
+                tr('Synced {0} missing AppToken(s) from hubcap_manifests').format(tokens_added)
             )
         if tokens_skipped > 0:
-            logger.debug(f"Skipped {tokens_skipped} AppToken(s) that already exist")
+            logger.debug(tr('Skipped {0} AppToken(s) that already exist').format(tokens_skipped))
 
     def _scrub_dlc_only_base_appid(self, appid) -> None:
         """
@@ -219,7 +218,7 @@ class GameManagerConfigSyncMixin:
             if appid_str in get_additional_apps(config_path):
                 if remove_additional_app(config_path, appid_str):
                     logger.info(
-                        f"Removed DLC-only base AppID {appid_str} from AdditionalApps"
+                        tr('Removed DLC-only base AppID {0} from AdditionalApps').format(appid_str)
                     )
         except Exception as e:
-            logger.debug(f"DLC-only config scrub failed for {appid_str}: {e}")
+            logger.debug(tr('DLC-only config scrub failed for {0}: {1}').format(appid_str, e))

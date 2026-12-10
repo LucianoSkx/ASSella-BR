@@ -3,6 +3,7 @@ Ticket Manager module for SLSsteam ticket import, export, sanitation, and valida
 Manages AppOwnershipTicket and EncryptedAppTicket YAML files in ~/.config/SLSsteam/Tickets/
 """
 
+from utils.i18n import tr
 import os
 import re
 import shutil
@@ -19,7 +20,7 @@ def get_sls_config_dir() -> Path:
         from core.steam_helpers import get_steam_env
         return get_steam_env().sls_config_dir
     except Exception as e:
-        logger.warning(f"Error resolving SteamEnv for tickets: {e}")
+        logger.warning(tr('Error resolving SteamEnv for tickets: {0}').format(e))
         return Path.home() / ".config" / "SLSsteam"
 
 
@@ -29,7 +30,7 @@ def get_tickets_dir() -> Path:
     try:
         tdir.mkdir(parents=True, exist_ok=True)
     except Exception as e:
-        logger.error(f"Failed to create tickets directory {tdir}: {e}")
+        logger.error(tr('Failed to create tickets directory {0}: {1}').format(tdir, e))
     return tdir
 
 
@@ -89,7 +90,7 @@ def get_ticket_status(appid: str) -> Dict[str, Any]:
                 if m:
                     steam_id = m.group(1)
         except Exception as e:
-            logger.debug(f"Error reading ticket metadata from {actual_ownership_path}: {e}")
+            logger.debug(tr('Error reading ticket metadata from {0}: {1}').format(actual_ownership_path, e))
 
     return {
         "exists": has_ownership or has_encrypted,
@@ -254,7 +255,7 @@ def import_ticket(file_path_or_text: str, appid: str, steam_id: Optional[str] = 
             with open(dest_path, "w", encoding="utf-8") as f:
                 f.write(file_path_or_text)
 
-        logger.info(f"Imported ticket for AppID {appid_str} to {dest_path}")
+        logger.info(tr('Imported ticket for AppID {0} to {1}').format(appid_str, dest_path))
 
         # Automatically ensure AppID is listed in SLSsteam config.yaml
         try:
@@ -262,12 +263,12 @@ def import_ticket(file_path_or_text: str, appid: str, steam_id: Optional[str] = 
             cfg_path = get_user_config_path()
             add_additional_app(cfg_path, appid_str)
         except Exception as _e:
-            logger.warning(f"Could not auto-add AppID {appid_str} to config.yaml: {_e}")
+            logger.warning(tr('Could not auto-add AppID {0} to config.yaml: {1}').format(appid_str, _e))
 
         return True, f"Successfully imported ticket to {dest_path.name}"
 
     except Exception as e:
-        logger.error(f"Failed to write ticket file {dest_path}: {e}")
+        logger.error(tr('Failed to write ticket file {0}: {1}').format(dest_path, e))
         return False, f"Failed to save ticket file: {e}"
 
 def verify_ticket_activation(appid: str) -> Dict[str, Any]:
@@ -306,7 +307,7 @@ def verify_ticket_activation(appid: str) -> Dict[str, Any]:
             if len(raw_bytes) >= 32:
                 b64_valid = True
     except Exception as e:
-        logger.debug(f"Payload check error for {appid_str}: {e}")
+        logger.debug(tr('Payload check error for {0}: {1}').format(appid_str, e))
 
     if not b64_valid:
         return {
@@ -328,7 +329,7 @@ def verify_ticket_activation(appid: str) -> Dict[str, Any]:
             if has_depots or has_schema:
                 sls_active = True
         except Exception as e:
-            logger.debug(f"Error reading SLSsteam log: {e}")
+            logger.debug(tr('Error reading SLSsteam log: {0}').format(e))
 
     if sls_active:
         msg = f"Ticket active and verified working in SLSsteam for AppID {appid_str}!"
@@ -356,10 +357,10 @@ def export_ticket(appid: str, dest_path: str) -> Tuple[bool, str]:
             m = re.search(r"(ticket|encryptedTicket):\s*([A-Za-z0-9+/=]+)", content)
             if m and len(m.group(2).strip()) > 16:
                 shutil.copy2(status["ownership_path"], dest_path)
-                logger.info(f"Exported ticket for AppID {appid_str} to {dest_path}")
+                logger.info(tr('Exported ticket for AppID {0} to {1}').format(appid_str, dest_path))
                 return True, f"Exported ticket successfully to {Path(dest_path).name}"
         except Exception as e:
-            logger.error(f"Failed to export ticket: {e}")
+            logger.error(tr('Failed to export ticket: {0}').format(e))
             return False, f"Export failed: {e}"
 
     return False, f"No captured ticket found for AppID {appid_str}.\nRun/launch the game on Steam with SLSsteam enabled to capture its ticket."
@@ -377,7 +378,7 @@ def get_ticket_b64_payload(appid: str) -> Optional[str]:
         val = validate_ticket_content(content)
         return val.get("ticket_b64")
     except Exception as e:
-        logger.error(f"Error reading ticket payload: {e}")
+        logger.error(tr('Error reading ticket payload: {0}').format(e))
         return None
 
 
@@ -434,7 +435,7 @@ def get_available_ticket_games() -> List[Dict[str, str]]:
                         except Exception:
                             pass
         except Exception as e:
-            logger.debug(f"Error scanning steam libraries for game names: {e}")
+            logger.debug(tr('Error scanning steam libraries for game names: {0}').format(e))
 
         # 2. Check install history for cached game names
         try:
@@ -451,7 +452,7 @@ def get_available_ticket_games() -> List[Dict[str, str]]:
                             if aid and aid.isdigit() and gname and aid not in local_names:
                                 local_names[aid] = gname
         except Exception as e:
-            logger.debug(f"Error reading install history: {e}")
+            logger.debug(tr('Error reading install history: {0}').format(e))
 
         results = []
         for appid in tickets.keys():
@@ -467,7 +468,7 @@ def get_available_ticket_games() -> List[Dict[str, str]]:
         results.sort(key=lambda x: str(x.get("name", "")).lower())
         return results
     except Exception as e:
-        logger.error(f"Error in get_available_ticket_games: {e}")
+        logger.error(tr('Error in get_available_ticket_games: {0}').format(e))
         return []
 
 
@@ -490,7 +491,7 @@ def export_all_tickets(dest_dir: str) -> Tuple[bool, str, int]:
             shutil.copy2(src_file, dest_file)
             exported_count += 1
         except Exception as e:
-            logger.error(f"Failed exporting ticket for {appid}: {e}")
+            logger.error(tr('Failed exporting ticket for {0}: {1}').format(appid, e))
 
     if exported_count > 0:
         return True, f"Successfully exported {exported_count} ticket file(s) to {dest_dir}", exported_count
@@ -513,7 +514,7 @@ def remove_ticket(appid: str) -> Tuple[bool, str]:
                 p.unlink()
                 removed_files.append(p.name)
             except Exception as e:
-                logger.error(f"Failed to delete ticket file {p}: {e}")
+                logger.error(tr('Failed to delete ticket file {0}: {1}').format(p, e))
 
     if removed_files:
         return True, f"Removed ticket file(s): {', '.join(removed_files)}"

@@ -13,6 +13,7 @@ place instead of being copy-pasted per dialog.
 
 import logging
 import os
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def resolve_locked_target(parent, app_id, preferred_library_path,
                 if isinstance(igame, dict) and igame.get("library_path"):
                     return _normalize_to_library_root(igame["library_path"])
         except Exception as e:
-            logger.debug(f"[StorageLock] game_manager lookup failed: {e}")
+            logger.debug(tr('[StorageLock] game_manager lookup failed: {0}').format(e))
 
     try:
         from utils.paths import is_valid_download_directory
@@ -60,7 +61,7 @@ def resolve_locked_target(parent, app_id, preferred_library_path,
             if norm_pref and is_valid_download_directory(norm_pref):
                 return os.path.realpath(norm_pref)
     except Exception as e:
-        logger.debug(f"[StorageLock] preferred path check failed: {e}")
+        logger.debug(tr('[StorageLock] preferred path check failed: {0}').format(e))
         try:
             if preferred_library_path:
                 norm_pref = _normalize_to_library_root(preferred_library_path)
@@ -142,6 +143,6 @@ def create_locked_storage_button(target_path, label_text, free_str=None,
     btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     btn.setCursor(Qt.CursorShape.ForbiddenCursor)
     style_locked_storage_button(btn, accent_color=accent_color, radius=radius)
-    btn.setToolTip(f"Storage location: {target_path}\n(Locked to installation directory)")
+    btn.setToolTip(tr('Storage location: {0}\n(Locked to installation directory)').format(target_path,))
     return btn
 

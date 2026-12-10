@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -53,7 +54,7 @@ def _fix_app_tokens_indentation(content: str) -> Tuple[str, bool]:
 
     if fixed_section != section_content:
         fixed_content = content[:content_start] + fixed_section + content[section_end:]
-        logger.debug("Fixed indentation of AppTokens entries")
+        logger.debug(tr("Fixed indentation of AppTokens entries"))
         return fixed_content, True
 
     return content, False
@@ -125,13 +126,13 @@ def add_app_token(config_path: Path, app_id: str, token: str) -> bool:
         if not editor.committed_successfully:
             return False
         if changed:
-            logger.info(f"Updated AppToken for '{app_id_str}'")
+            logger.info(tr("Updated AppToken for '{0}'").format(app_id_str))
         elif modified:
-            logger.info(f"Cleaned up AppTokens for '{app_id_str}'")
+            logger.info(tr("Cleaned up AppTokens for '{0}'").format(app_id_str))
         return modified
 
     except OSError as e:
-        logger.error(f"Failed to add AppToken '{app_id}': {e}", exc_info=True)
+        logger.error(tr("Failed to add AppToken '{0}': {1}").format(app_id, e), exc_info=True)
         return False
 
 def get_app_tokens(config_path: Path) -> Dict[str, str]:
@@ -163,7 +164,7 @@ def get_app_tokens(config_path: Path) -> Dict[str, str]:
             tokens[app_id] = token
 
     except OSError as e:
-        logger.error(f"Failed to read AppTokens from {config_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to read AppTokens from {0}: {1}').format(config_path, e), exc_info=True)
 
     return tokens
 

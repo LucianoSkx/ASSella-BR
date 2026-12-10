@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -46,8 +47,7 @@ def verify_or_download_manifest(
         if branch_str == "public" and not cached_path.exists() and cached_lua_path.exists():
             try:
                 logger.info(
-                    f"[ManifestFetcher] Found local cached LUA for AppID {app_id_str} ({cached_lua_path.name}). "
-                    "Constructing bundle from local cache to avoid redownloading..."
+                    tr('[ManifestFetcher] Found local cached LUA for AppID {0} ({1}). Constructing bundle from local cache to avoid redownloading...').format(app_id_str, cached_lua_path.name)
                 )
                 from core.tasks.process_zip_task import ProcessZipTask
                 lua_content = cached_lua_path.read_text(encoding="utf-8", errors="ignore")
@@ -69,7 +69,7 @@ def verify_or_download_manifest(
                                 break
                 is_synthesized_from_lua = True
             except Exception as _synth_err:
-                logger.warning(f"[ManifestFetcher] Failed to construct bundle from cached lua: {_synth_err}")
+                logger.warning(tr('[ManifestFetcher] Failed to construct bundle from cached lua: {0}').format(_synth_err))
                 if cached_path.exists():
                     try:
                         cached_path.unlink(missing_ok=True)
@@ -77,17 +77,17 @@ def verify_or_download_manifest(
                         pass
 
         if cached_path.exists():
-            logger.info(f"[ManifestFetcher] Checking updates for cached manifest {app_id_str} (Branch: {branch_str})")
+            logger.info(tr('[ManifestFetcher] Checking updates for cached manifest {0} (Branch: {1})').format(app_id_str, branch_str))
 
             # Corrupt / 0-byte file check
             try:
                 if cached_path.stat().st_size == 0:
-                    logger.warning(f"[ManifestFetcher] Cached zip {cached_path} is 0 bytes. Removing and redownloading.")
+                    logger.warning(tr('[ManifestFetcher] Cached zip {0} is 0 bytes. Removing and redownloading.').format(cached_path))
                     cached_path.unlink(missing_ok=True)
                     dl_res = morrenus_api.download_manifest(app_id_str, branch=branch_str, force_update=True)
                     return dl_res, refetched_depots, missing_depots_info_patch
             except Exception as sz_err:
-                logger.debug(f"[ManifestFetcher] Size check error: {sz_err}")
+                logger.debug(tr('[ManifestFetcher] Size check error: {0}').format(sz_err))
             # 1. Parse the zip to find manifests inside it and app token
             local_manifests = {}
             app_token = None
@@ -101,7 +101,7 @@ def verify_or_download_manifest(
                             if token_value:
                                 app_token = token_value
                         except Exception as e:
-                            logger.debug(f"[ManifestFetcher] Failed to read LUA from cached zip: {e}")
+                            logger.debug(tr('[ManifestFetcher] Failed to read LUA from cached zip: {0}').format(e))
 
                     manifest_files = [
                         os.path.basename(f)
@@ -113,7 +113,7 @@ def verify_or_download_manifest(
                         if len(parts) == 2:
                             local_manifests[parts[0]] = parts[1]
             except Exception as e:
-                logger.warning(f"[ManifestFetcher] Failed to parse cached zip {cached_path}: {e}. Removing bad zip and redownloading.")
+                logger.warning(tr('[ManifestFetcher] Failed to parse cached zip {0}: {1}. Removing bad zip and redownloading.').format(cached_path, e))
                 try:
                     cached_path.unlink(missing_ok=True)
                 except Exception:
@@ -143,10 +143,10 @@ def verify_or_download_manifest(
                                 if did in known_app_depots:
                                     local_manifests[did] = mid
             except Exception as e:
-                logger.debug(f"[ManifestFetcher] Error scanning standalone manifests: {e}")
+                logger.debug(tr('[ManifestFetcher] Error scanning standalone manifests: {0}').format(e))
 
             if not local_manifests:
-                logger.warning(f"[ManifestFetcher] No manifests found in cached zip {cached_path}. Removing bad zip and redownloading.")
+                logger.warning(tr('[ManifestFetcher] No manifests found in cached zip {0}. Removing bad zip and redownloading.').format(cached_path))
                 try:
                     cached_path.unlink(missing_ok=True)
                 except Exception:
@@ -182,15 +182,14 @@ def verify_or_download_manifest(
                 if force_steam_refresh:
                     if is_stale_build:
                         logger.info(
-                            f"[ManifestFetcher] Live Steam PICS build ({live_buildid}) differs from cached build ({cached_buildid}). "
-                            f"Force-refreshing Steam depot data for AppID {app_id_str}..."
+                            tr('[ManifestFetcher] Live Steam PICS build ({0}) differs from cached build ({1}). Force-refreshing Steam depot data for AppID {2}...').format(live_buildid, cached_buildid, app_id_str)
                         )
                     else:
-                        logger.info(f"[ManifestFetcher] Cache expired ({int(time_since_cache)}s ago). Querying fresh Steam API for AppID {app_id_str}...")
+                        logger.info(tr('[ManifestFetcher] Cache expired ({0}s ago). Querying fresh Steam API for AppID {1}...').format(int(time_since_cache), app_id_str))
                     from core.steam_api import get_depot_info_from_api
                     steam_client_data = get_depot_info_from_api(app_id_str, app_token, force_refresh=True)
                 else:
-                    logger.info(f"[ManifestFetcher] Using DB cache for AppID {app_id_str} (cached {int(time_since_cache)}s ago, build={cached_buildid or 'unknown'})")
+                    logger.info(tr('[ManifestFetcher] Using DB cache for AppID {0} (cached {1}s ago, build={2})').format(app_id_str, int(time_since_cache), cached_buildid or 'unknown'))
                     steam_client_data = cached_app_data or db.get_app_info(app_id_str, bypass_expiration=True)
 
                 if steam_client_data:
@@ -201,7 +200,7 @@ def verify_or_download_manifest(
                     elif steam_client_data.get("hasdepotsindlc") and not steam_client_data.get("dlcs_expanded"):
                         needs_refresh = True
                     if needs_refresh:
-                        logger.info(f"[ManifestFetcher] Cache for AppID {app_id_str} missing depots or unexpanded DLCs. Refreshing...")
+                        logger.info(tr('[ManifestFetcher] Cache for AppID {0} missing depots or unexpanded DLCs. Refreshing...').format(app_id_str))
                         from core.steam_api import get_depot_info_from_api
                         fresh = get_depot_info_from_api(app_id_str, app_token, force_refresh=True)
                         if fresh and fresh.get("depots"):
@@ -209,11 +208,11 @@ def verify_or_download_manifest(
 
                 api_depots = steam_client_data.get("depots", {}) if steam_client_data else {}
             except Exception as e:
-                logger.error(f"[ManifestFetcher] Failed to fetch depot info for {app_id_str}: {e}")
+                logger.error(tr('[ManifestFetcher] Failed to fetch depot info for {0}: {1}').format(app_id_str, e))
                 api_depots = {}
 
             if not api_depots:
-                logger.info(f"[ManifestFetcher] Could not check Steam API for updates. Reusing cached manifest for {app_id_str}.")
+                logger.info(tr('[ManifestFetcher] Could not check Steam API for updates. Reusing cached manifest for {0}.').format(app_id_str))
                 return (str(cached_path), None), refetched_depots, missing_depots_info_patch
 
             # 3. Consolidated Depot Check via depot_utils
@@ -234,7 +233,7 @@ def verify_or_download_manifest(
             if not depot_check.get("is_up_to_date", True):
                 stale_depots = depot_check.get("stale_depots", [])
                 logger.info(
-                    f"[ManifestFetcher] Cached manifest for {app_id_str} has {len(stale_depots)} stale depot(s): {stale_depots}."
+                    tr('[ManifestFetcher] Cached manifest for {0} has {1} stale depot(s): {2}.').format(app_id_str, len(stale_depots), stale_depots)
                 )
 
                 # Targeted single-manifest update is ideal for small incremental patches (<= 3 depots).
@@ -244,13 +243,12 @@ def verify_or_download_manifest(
                 MAX_STALE_SINGLE_FETCH = 3
                 if len(stale_depots) > MAX_STALE_SINGLE_FETCH:
                     logger.info(
-                        f"[ManifestFetcher] Stale depots count ({len(stale_depots)}) exceeds threshold "
-                        f"({MAX_STALE_SINGLE_FETCH}). Downloading updated manifest bundle instead of single manifest updates..."
+                        tr('[ManifestFetcher] Stale depots count ({0}) exceeds threshold ({1}). Downloading updated manifest bundle instead of single manifest updates...').format(len(stale_depots), MAX_STALE_SINGLE_FETCH)
                     )
                     dl_res = morrenus_api.download_manifest(app_id_str, branch=branch_str, force_update=True)
                     return dl_res, refetched_depots, missing_depots_info_patch
 
-                logger.info("[ManifestFetcher] Attempting targeted single-manifest update...")
+                logger.info(tr("[ManifestFetcher] Attempting targeted single-manifest update..."))
                 # Targeted single-manifest update (saves full zip quota)
                 all_stale_ok = True
                 updated_manifests = {}
@@ -259,14 +257,13 @@ def verify_or_download_manifest(
                     s_mid = str(s_depot["current_manifest_id"])
                     s_old_mid = str(s_depot.get("cached_manifest_id") or "")
                     s_name = s_depot.get("name") or f"Depot {s_did}"
-                    logger.info(f"[ManifestFetcher] Fetching updated manifest for depot {s_did} (GID {s_mid}) via single manifest API...")
+                    logger.info(tr('[ManifestFetcher] Fetching updated manifest for depot {0} (GID {1}) via single manifest API...').format(s_did, s_mid))
                     raw_bytes, s_err = morrenus_api.generate_single_manifest(s_did, s_mid)
                     if raw_bytes and not s_err:
                         updated_manifests[s_did] = (s_mid, s_old_mid, raw_bytes)
                     else:
                         logger.warning(
-                            f"[ManifestFetcher] Targeted update failed for depot {s_did} ({s_name}): {s_err}. "
-                            "Falling back to full zip download."
+                            tr('[ManifestFetcher] Targeted update failed for depot {0} ({1}): {2}. Falling back to full zip download.').format(s_did, s_name, s_err)
                         )
                         all_stale_ok = False
                         break
@@ -299,14 +296,14 @@ def verify_or_download_manifest(
                                 for s_did, (s_mid, _, m_bytes) in updated_manifests.items():
                                     zout.writestr(f"{s_did}_{s_mid}.manifest", m_bytes)
                         temp_zip_path.replace(cached_path)
-                        logger.info(f"[ManifestFetcher] Successfully updated cached zip {cached_path.name} with {len(updated_manifests)} new manifest(s).")
+                        logger.info(tr('[ManifestFetcher] Successfully updated cached zip {0} with {1} new manifest(s).').format(cached_path.name, len(updated_manifests)))
                     except Exception as z_err:
-                        logger.warning(f"[ManifestFetcher] Could not rewrite cached zip (non-fatal, manifests saved to disk): {z_err}")
+                        logger.warning(tr('[ManifestFetcher] Could not rewrite cached zip (non-fatal, manifests saved to disk): {0}').format(z_err))
 
                     if live_buildid:
                         settings.setValue(f"fetched_buildid/{app_id_str}", live_buildid)
                 else:
-                    logger.info(f"[ManifestFetcher] Falling back to classic full zip download for {app_id_str}...")
+                    logger.info(tr('[ManifestFetcher] Falling back to classic full zip download for {0}...').format(app_id_str))
                     dl_res = morrenus_api.download_manifest(app_id_str, branch=branch_str, force_update=True)
                     return dl_res, refetched_depots, missing_depots_info_patch
 
@@ -328,11 +325,11 @@ def verify_or_download_manifest(
                         hubcap_depot_ids = contents_data.get("depot_ids", set())
                         hubcap_contents_checked = True
                 except Exception as _ce:
-                    logger.warning(f"[ManifestFetcher] /contents check failed for {app_id_str}: {_ce}")
+                    logger.warning(tr('[ManifestFetcher] /contents check failed for {0}: {1}').format(app_id_str, _ce))
 
             if tracked_missing:
                 logger.info(
-                    f"[ManifestFetcher] {len(tracked_missing)} previously-tracked missing depot(s) for App {app_id_str}."
+                    tr('[ManifestFetcher] {0} previously-tracked missing depot(s) for App {1}.').format(len(tracked_missing), app_id_str)
                 )
                 for tracked in tracked_missing:
                     t_did = tracked["depot_id"]
@@ -340,7 +337,7 @@ def verify_or_download_manifest(
                     t_name = tracked.get("depot_name") or f"Depot {t_did}"
 
                     if hubcap_contents_checked and t_did in hubcap_depot_ids:
-                        logger.info(f"[ManifestFetcher] Depot {t_did} is in Hubcap bundle! Fetching via generate...")
+                        logger.info(tr('[ManifestFetcher] Depot {0} is in Hubcap bundle! Fetching via generate...').format(t_did))
                         manifest_bytes, gen_err = morrenus_api.generate_single_manifest(t_did, t_mid)
                         if manifest_bytes:
                             for s_dir in [Path(tempfile.gettempdir()) / "mistwalker_manifests", Path(get_base_path()) / "manifests"]:
@@ -356,7 +353,7 @@ def verify_or_download_manifest(
                                 _db.clear_missing_hubcap_depot(app_id_str, t_did)
                             except Exception:
                                 pass
-                            logger.info(f"[ManifestFetcher] ✓ Recovered depot {t_did} ({t_name}) and cleared from tracking.")
+                            logger.info(tr('[ManifestFetcher] ✓ Recovered depot {0} ({1}) and cleared from tracking.').format(t_did, t_name))
                         else:
                             missing_depots_info_patch[str(t_did)] = {"hubcap_status": "failed"}
                     else:
@@ -373,7 +370,7 @@ def verify_or_download_manifest(
 
                 for missing_did, missing_mid, depot_name in missing_for_fetch:
                     if hubcap_contents_checked and str(missing_did) in hubcap_depot_ids:
-                        logger.info(f"[ManifestFetcher] Depot {missing_did} ({depot_name}) exists on Hubcap. Auto-fetching...")
+                        logger.info(tr('[ManifestFetcher] Depot {0} ({1}) exists on Hubcap. Auto-fetching...').format(missing_did, depot_name))
                         manifest_bytes, gen_err = morrenus_api.generate_single_manifest(missing_did, missing_mid)
                         if manifest_bytes:
                             for s_dir in [Path(tempfile.gettempdir()) / "mistwalker_manifests", Path(get_base_path()) / "manifests"]:
@@ -399,15 +396,15 @@ def verify_or_download_manifest(
                     from managers.db_manager import DatabaseManager
                     DatabaseManager().upsert_missing_hubcap_depots(app_id_str, newly_missing_to_persist)
                 except Exception as _dbe:
-                    logger.debug(f"[ManifestFetcher] Failed to persist missing depots to DB: {_dbe}")
+                    logger.debug(tr('[ManifestFetcher] Failed to persist missing depots to DB: {0}').format(_dbe))
 
-            logger.info(f"[ManifestFetcher] Cached manifest for {app_id_str} is up-to-date. Using cache.")
+            logger.info(tr('[ManifestFetcher] Cached manifest for {0} is up-to-date. Using cache.').format(app_id_str))
             return (str(cached_path), None), refetched_depots, missing_depots_info_patch
         else:
-            logger.info(f"[ManifestFetcher] No cached manifest found for {app_id_str}. Downloading.")
+            logger.info(tr('[ManifestFetcher] No cached manifest found for {0}. Downloading.').format(app_id_str))
 
     except Exception as e:
-        logger.error(f"[ManifestFetcher] Error checking manifest cache for {app_id_str}: {e}", exc_info=True)
+        logger.error(tr('[ManifestFetcher] Error checking manifest cache for {0}: {1}').format(app_id_str, e), exc_info=True)
 
     dl_res = morrenus_api.download_manifest(app_id_str, branch=branch_str)
     return dl_res, refetched_depots, missing_depots_info_patch

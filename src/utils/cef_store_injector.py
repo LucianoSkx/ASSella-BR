@@ -8,6 +8,7 @@ triggers ASSella's AT0-M registration when clicked.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import asyncio
 import json
 import logging
@@ -217,13 +218,13 @@ class CefStoreInjector:
             try:
                 asyncio.run_coroutine_threadsafe(self._ws.close(), self._loop)
             except Exception as e:
-                logger.debug("[CefStoreInjector] stop ws close skipped: %s", e)
+                logger.debug(tr("[CefStoreInjector] stop ws close skipped: %s"), e)
 
     def _run_thread(self) -> None:
         try:
             asyncio.run(self._main_loop())
         except Exception as e:
-            logger.debug("[CefStoreInjector] loop exited: %s", e)
+            logger.debug(tr("[CefStoreInjector] loop exited: %s"), e)
 
     def _should_run(self) -> bool:
         from utils import store_patch
@@ -243,7 +244,7 @@ class CefStoreInjector:
 
             return str(appid) in load_plugin_library()
         except Exception as e:
-            logger.debug("[CefStoreInjector] load_plugin_library failed: %s", e)
+            logger.debug(tr("[CefStoreInjector] load_plugin_library failed: %s"), e)
             return False
 
     async def _send_cdp(self, method: str, params: Optional[Dict[str, Any]] = None) -> None:
@@ -304,14 +305,14 @@ class CefStoreInjector:
 
             zip_path, err = download_manifest(appid)
             if not zip_path:
-                logger.warning("[CefStoreInjector] Manifest download failed for %s: %s", appid, err)
+                logger.warning(tr('[CefStoreInjector] Manifest download failed for %s: %s'), appid, err)
                 return False
             ok, msg = perform_steam_handoff({"appid": str(appid)}, auto_install=False)
             if not ok:
-                logger.warning("[CefStoreInjector] Steam handoff failed for %s: %s", appid, msg)
+                logger.warning(tr('[CefStoreInjector] Steam handoff failed for %s: %s'), appid, msg)
             return bool(ok)
         except Exception as e:
-            logger.error("[CefStoreInjector] Failed to add %s: %s", appid, e, exc_info=True)
+            logger.error(tr("[CefStoreInjector] Failed to add %s: %s"), appid, e, exc_info=True)
             return False
 
     async def _handle_add_click(self, appid: str) -> None:
@@ -363,7 +364,7 @@ class CefStoreInjector:
                             try:
                                 data = json.loads(msg.data)
                             except ValueError as e:
-                                logger.debug("[CefStoreInjector] Ignoring non-JSON CDP message: %s", e)
+                                logger.debug(tr("[CefStoreInjector] Ignoring non-JSON CDP message: %s"), e)
                                 continue
                             method = data.get("method")
                             if method == "Page.frameNavigated":
@@ -384,7 +385,7 @@ class CefStoreInjector:
                                         if clicked_id.isdigit():
                                             asyncio.create_task(self._handle_add_click(clicked_id))
             except Exception as e:
-                logger.debug("[CefStoreInjector] WebSocket session ended: %s", e)
+                logger.debug(tr("[CefStoreInjector] WebSocket session ended: %s"), e)
             finally:
                 self._ws = None
 

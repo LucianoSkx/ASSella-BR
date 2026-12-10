@@ -23,6 +23,8 @@ from a background thread.
 
 from __future__ import annotations
 
+from utils.i18n import tr
+
 import json
 import logging
 import os
@@ -48,8 +50,8 @@ SHARED_DEFAULTS: Dict[str, Any] = {
 }
 URAN_DEFAULTS: Dict[str, Any] = dict(SHARED_DEFAULTS, steam_store_enabled=True, notification_mode="auto")
 
-GATEWAY_OPTIONS = [("auto", "Automatic (direct, proxy if blocked)"), ("direct", "Direct only"), ("proxy", "Worker proxy only")]
-NOTIFICATION_OPTIONS = [("auto", "Automatic"), ("steam", "Steam toasts"), ("desktop", "Desktop notifications"), ("none", "Off")]
+GATEWAY_OPTIONS = [("auto", tr("Automatic (direct, proxy if blocked)")), ("direct", tr("Direct only")), ("proxy", tr("Worker proxy only"))]
+NOTIFICATION_OPTIONS = [("auto", tr("Automatic")), ("steam", tr("Steam toasts")), ("desktop", tr("Desktop notifications")), ("none", tr("Off"))]
 
 
 def _home() -> Path:
@@ -83,11 +85,11 @@ def update_json(path: Path, changes: Dict[str, Any]) -> bool:
             try:
                 os.chmod(tmp, path.stat().st_mode & 0o777)
             except OSError as _silent_err:
-                logger.debug("[companions] update_json: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[companions] update_json: ignored %s"), _silent_err, exc_info=False)
         tmp.replace(path)
         return True
     except OSError as e:
-        logger.warning(f"[Companions] Could not write {path}: {e}")
+        logger.warning(tr('[Companions] Could not write {0}: {1}').format(path, e))
         return False
 
 
@@ -157,7 +159,7 @@ def _decky_homes() -> list:
         try:
             text = unit.read_text(encoding="utf-8", errors="ignore")
         except OSError as _silent_err:
-            logger.debug("[companions] _decky_homes: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[companions] _decky_homes: ignored %s"), _silent_err, exc_info=False)
             continue
         for m in re.finditer(r"(/[^\s\"'=]*?/homebrew)(?:/|\b)", text):
             found.append(Path(m.group(1)))
@@ -198,7 +200,7 @@ def _uran_dir(home: Optional[Path]) -> Optional[Path]:
             if str(meta.get("name", "")).lower() == "uran":
                 return d
     except OSError as _silent_err:
-        logger.debug("[companions] _uran_dir: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[companions] _uran_dir: ignored %s"), _silent_err, exc_info=False)
     return None
 
 
@@ -252,7 +254,7 @@ def uran_latest_version(timeout: float = 8.0) -> str:
             if v:
                 return v
         except Exception as e:
-            logger.debug(f"[Companions] Uran version lookup via {url} failed: {e}")
+            logger.debug(tr('[Companions] Uran version lookup via {0} failed: {1}').format(url, e))
     return ""
 
 
@@ -352,7 +354,7 @@ def epsilon_root() -> Optional[Path]:
             if daemon.is_file():
                 return daemon.parent.parent
     except OSError as _silent_err:
-        logger.debug("[companions] epsilon_root: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[companions] epsilon_root: ignored %s"), _silent_err, exc_info=False)
     default = _home() / "epsilon"
     return default if (default / "epsilon" / "daemon.py").is_file() else None
 
@@ -371,7 +373,7 @@ def epsilon_version(root: Optional[Path]) -> str:
             if re.fullmatch(r"\d+(\.\d+)*", version):
                 return version
         except (OSError, IndexError, UnicodeDecodeError) as e:
-            logger.debug(f"[Companions] Could not read epsilon VERSION file: {e}")
+            logger.debug(tr('[Companions] Could not read epsilon VERSION file: {0}').format(e))
     meta = read_json(root / "plugin.json") if root else {}
     return str(meta.get("version") or "")
 
@@ -410,7 +412,7 @@ def epsilon_console_get(path: str, timeout: float = 3.0) -> Dict[str, Any]:
             data = json.loads(r.read().decode("utf-8", "replace"))
         return data if isinstance(data, dict) else {}
     except Exception as e:  # noqa: BLE001 - a missing bridge is a normal state
-        logger.debug("[companions] %s failed: %s", path, e)
+        logger.debug(tr("[companions] %s failed: %s"), path, e)
         return {}
 
 

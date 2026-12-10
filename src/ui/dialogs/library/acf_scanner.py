@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -156,7 +157,7 @@ def scan_acf_files(
 
             library_paths = get_steam_libraries() or []
         except Exception as e:
-            logger.warning(f"[ACFScanner] Could not get steam libraries: {e}")
+            logger.warning(tr('[ACFScanner] Could not get steam libraries: {0}').format(e))
             library_paths = []
 
     if owned_appids is None:
@@ -165,7 +166,7 @@ def scan_acf_files(
 
             owned_appids = {str(a).strip() for a in (get_owned_steam_appids() or ()) if str(a).strip()}
         except Exception as e:
-            logger.debug(f"[ACFScanner] Could not get owned Steam appids: {e}")
+            logger.debug(tr('[ACFScanner] Could not get owned Steam appids: {0}').format(e))
             owned_appids = set()
 
     if additional_apps is None:
@@ -180,7 +181,7 @@ def scan_acf_files(
                     str(a).strip() for a in (get_additional_apps(cfg_path) or []) if str(a).strip()
                 }
         except Exception as e:
-            logger.debug(f"[ACFScanner] Could not read AdditionalApps: {e}")
+            logger.debug(tr('[ACFScanner] Could not read AdditionalApps: {0}').format(e))
 
     # Plugin library for marking AT0-M status
     plugin_games: Dict[str, Any] = {}
@@ -189,7 +190,7 @@ def scan_acf_files(
 
         plugin_games = get_all_plugin_games()
     except Exception as e:
-        logger.debug(f"[ACFScanner] Could not read plugin library: {e}")
+        logger.debug(tr('[ACFScanner] Could not read plugin library: {0}').format(e))
 
     db_mgr = None
     db_attempted = False
@@ -251,7 +252,7 @@ def scan_acf_files(
                         import json
                         meta_data = json.loads(meta_json.read_text(encoding="utf-8"))
                     except Exception as e:
-                        logger.debug(f"[ACFScanner] Failed reading {meta_json}: {e}")
+                        logger.debug(tr('[ACFScanner] Failed reading {0}: {1}').format(meta_json, e))
 
                 if accela_marker_path and is_valid_plugin:
                     plugin_ts = 0.0
@@ -297,7 +298,7 @@ def scan_acf_files(
                             from managers.db_manager import DatabaseManager
                             db_mgr = DatabaseManager()
                         except Exception as e:
-                            logger.debug(f"[ACFScanner] DatabaseManager unavailable: {e}")
+                            logger.debug(tr('[ACFScanner] DatabaseManager unavailable: {0}').format(e))
                     game_name = resolve_best_game_name(
                         appid,
                         (plugin_name, raw_name),
@@ -344,7 +345,7 @@ def scan_acf_files(
                 }
                 results.append(game_data)
         except OSError as e:
-            logger.warning(f"[ACFScanner] Error scanning {steamapps_path}: {e}")
+            logger.warning(tr('[ACFScanner] Error scanning {0}: {1}').format(steamapps_path, e))
 
-    logger.info(f"[ACFScanner] Scanned {len(results)} owned Steam games across {len(library_paths)} libraries")
+    logger.info(tr('[ACFScanner] Scanned {0} owned Steam games across {1} libraries').format(len(results), len(library_paths)))
     return results

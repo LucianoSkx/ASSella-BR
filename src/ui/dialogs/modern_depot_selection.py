@@ -45,6 +45,7 @@ from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
 from utils.lua_parsing import find_live
 from core.steam_helpers import find_steam_install
+from utils.i18n import tr
 
 try:
     from ui.dialogs.dlc_warning_dialog import show_dlc_mode_warning
@@ -118,7 +119,7 @@ class ModernDepotSelectionDialog(QDialog):
     ):
         super().__init__(parent)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
-        self.setWindowTitle("Select Depots to Download")
+        self.setWindowTitle(tr("Select Depots to Download"))
         self.app_id = str(app_id)
         self.game_name = str(game_name or f"App {app_id}")
         self.depots = {k: v for k, v in (depots or {}).items() if str(k) != str(app_id)}
@@ -145,7 +146,7 @@ class ModernDepotSelectionDialog(QDialog):
                 self.accent_color = cached_col.name()
                 self._ambient_color = cached_col
         except Exception as _silent_err:
-            logger.debug("[modern_depot_selection] __init__: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[modern_depot_selection] __init__: ignored %s"), _silent_err, exc_info=False)
         try:
             c = QColor(self.accent_color)
             self.accent_r, self.accent_g, self.accent_b = c.red(), c.green(), c.blue()
@@ -177,7 +178,7 @@ class ModernDepotSelectionDialog(QDialog):
                     if saved_data.get("selected"):
                         self.selected_depots = saved_data["selected"]
                 except Exception as _silent_err:
-                    logger.debug("[modern_depot_selection] __init__: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[modern_depot_selection] __init__: ignored %s"), _silent_err, exc_info=False)
 
         self.resize(1050, 680)
         self.setMinimumSize(960, 580)
@@ -284,7 +285,7 @@ class ModernDepotSelectionDialog(QDialog):
         from ui.dialog_titlebar import DialogTitleBar
         self.title_bar = DialogTitleBar(
             self,
-            title="Select Depots to Download",
+            title=tr("Select Depots to Download"),
             can_minimize=True,
             can_maximize=True,
             use_power_close=True,
@@ -372,7 +373,7 @@ class ModernDepotSelectionDialog(QDialog):
         # App ID row with copy button
         appid_row = QHBoxLayout()
         appid_row.setSpacing(4)
-        lbl_k1 = QLabel("App ID")
+        lbl_k1 = QLabel(tr("App ID"))
         lbl_k1.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; border: none; background: transparent;")
         appid_row.addWidget(lbl_k1)
         appid_row.addStretch()
@@ -386,7 +387,7 @@ class ModernDepotSelectionDialog(QDialog):
         copy_btn.setIconSize(QSize(13, 13))
         copy_btn.setFixedSize(20, 20)
         copy_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        copy_btn.setToolTip("Copy App ID")
+        copy_btn.setToolTip(tr("Copy App ID"))
         copy_btn.setStyleSheet("""
             QPushButton {
                 background: transparent;
@@ -405,7 +406,7 @@ class ModernDepotSelectionDialog(QDialog):
         # Branch row
         branch_row = QHBoxLayout()
         branch_row.setSpacing(4)
-        lbl_k2 = QLabel("Branch")
+        lbl_k2 = QLabel(tr("Branch"))
         lbl_k2.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; border: none; background: transparent;")
         branch_row.addWidget(lbl_k2)
         branch_row.addStretch()
@@ -417,11 +418,11 @@ class ModernDepotSelectionDialog(QDialog):
         # Build ID row
         build_row = QHBoxLayout()
         build_row.setSpacing(4)
-        lbl_k3 = QLabel("Build ID")
+        lbl_k3 = QLabel(tr("Build ID"))
         lbl_k3.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; border: none; background: transparent;")
         build_row.addWidget(lbl_k3)
         build_row.addStretch()
-        self.build_val_lbl = QLabel(self.current_build_id or "Latest")
+        self.build_val_lbl = QLabel(self.current_build_id or tr("Latest"))
         self.build_val_lbl.setStyleSheet(f"color: {acc}; font-size: 8.5pt; font-weight: 600; border: none; background: transparent;")
         build_row.addWidget(self.build_val_lbl)
         meta_box.addLayout(build_row)
@@ -429,7 +430,7 @@ class ModernDepotSelectionDialog(QDialog):
         # Depots row
         depots_row = QHBoxLayout()
         depots_row.setSpacing(4)
-        lbl_k4 = QLabel("Depots")
+        lbl_k4 = QLabel(tr("Depots"))
         lbl_k4.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; border: none; background: transparent;")
         depots_row.addWidget(lbl_k4)
         depots_row.addStretch()
@@ -441,11 +442,11 @@ class ModernDepotSelectionDialog(QDialog):
         # Total DLC Size row
         dlc_size_row = QHBoxLayout()
         dlc_size_row.setSpacing(4)
-        lbl_k5 = QLabel("Total DLC Size")
+        lbl_k5 = QLabel(tr("Total DLC Size"))
         lbl_k5.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; border: none; background: transparent;")
         dlc_size_row.addWidget(lbl_k5)
         dlc_size_row.addStretch()
-        self.dlc_size_val_lbl = QLabel("0.00 B")
+        self.dlc_size_val_lbl = QLabel(tr("0.00 B"))
         self.dlc_size_val_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500; border: none; background: transparent;")
         dlc_size_row.addWidget(self.dlc_size_val_lbl)
         meta_box.addLayout(dlc_size_row)
@@ -462,7 +463,7 @@ class ModernDepotSelectionDialog(QDialog):
         nav_box = QVBoxLayout()
         nav_box.setSpacing(6)
 
-        self.btn_nav_depots = QPushButton("Depots")
+        self.btn_nav_depots = QPushButton(tr("Depots"))
         self.btn_nav_depots.setIcon(QIcon(str(Paths.icon("archive.svg"))))
         self.btn_nav_depots.setIconSize(QSize(16, 16))
         self.btn_nav_depots.setCheckable(True)
@@ -470,7 +471,7 @@ class ModernDepotSelectionDialog(QDialog):
         self.btn_nav_depots.setFixedHeight(34)
         self.btn_nav_depots.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.btn_nav_dlcs = QPushButton("DLCs")
+        self.btn_nav_dlcs = QPushButton(tr("DLCs"))
         self.btn_nav_dlcs.setIcon(QIcon(str(Paths.icon("label.svg"))))
         self.btn_nav_dlcs.setIconSize(QSize(16, 16))
         self.btn_nav_dlcs.setCheckable(True)
@@ -551,9 +552,9 @@ class ModernDepotSelectionDialog(QDialog):
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
-        hdr_title = QLabel("Depots")
+        hdr_title = QLabel(tr("Depots"))
         hdr_title.setStyleSheet("font-size: 14pt; font-weight: bold; color: #FFFFFF;")
-        hdr_sub = QLabel("Select which depots you want to download for this build.")
+        hdr_sub = QLabel(tr("Select which depots you want to download for this build."))
         hdr_sub.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.55);")
         title_col.addWidget(hdr_title)
         title_col.addWidget(hdr_sub)
@@ -566,7 +567,7 @@ class ModernDepotSelectionDialog(QDialog):
             branch_list.insert(0, "public")
 
         if len(branch_list) > 1:
-            lbl_b = QLabel("Branch:")
+            lbl_b = QLabel(tr("Branch:"))
             lbl_b.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.7);")
             top_row.addWidget(lbl_b)
 
@@ -580,11 +581,11 @@ class ModernDepotSelectionDialog(QDialog):
             top_row.addWidget(self.branch_combo)
 
         # Build Button
-        lbl_bd = QLabel("Build ID:")
+        lbl_bd = QLabel(tr("Build ID:"))
         lbl_bd.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.7);")
         top_row.addWidget(lbl_bd)
 
-        display_bid = self.current_build_id or "Latest"
+        display_bid = self.current_build_id or tr("Latest")
         self.builds_btn = QPushButton(f"{display_bid}")
         self.builds_btn.setFixedHeight(28)
         self.builds_btn.setMinimumWidth(110)
@@ -594,7 +595,7 @@ class ModernDepotSelectionDialog(QDialog):
         top_row.addWidget(self.builds_btn)
 
         # Show Hidden Depots Checkbox
-        self.hidden_chk = QCheckBox("Show Hidden Depots")
+        self.hidden_chk = QCheckBox(tr("Show Hidden Depots"))
         self.hidden_chk.setChecked(self._show_hidden_depots)
         self.hidden_chk.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.8);")
         self.hidden_chk.toggled.connect(self._on_hidden_depots_toggled)
@@ -610,7 +611,7 @@ class ModernDepotSelectionDialog(QDialog):
         self.pill_edition.setMinimumWidth(180)
         self.pill_edition.setMaximumWidth(340)
         self.pill_edition.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.pill_edition.setToolTip("Select game edition and platform (Complete, Deluxe, Standard)")
+        self.pill_edition.setToolTip(tr("Select game edition and platform (Complete, Deluxe, Standard)"))
         self.pill_edition.clicked.connect(self._show_edition_menu)
 
         filter_row.addWidget(self.pill_edition)
@@ -619,7 +620,7 @@ class ModernDepotSelectionDialog(QDialog):
 
         # Search Bar
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search depots...")
+        self.search_input.setPlaceholderText(tr("Search depots..."))
         self.search_input.setFixedHeight(30)
         self.search_input.setFixedWidth(200)
         self.search_input.setStyleSheet(f"""
@@ -652,7 +653,7 @@ class ModernDepotSelectionDialog(QDialog):
         # Main Depot Table
         self.table_widget = QTableWidget()
         self.table_widget.setColumnCount(5)
-        self.table_widget.setHorizontalHeaderLabels(["Select", "Configuration", "Platform", "Size", "Browse Files"])
+        self.table_widget.setHorizontalHeaderLabels([tr("Select"), tr("Configuration"), tr("Platform"), tr("Size"), tr("Browse Files")])
         self.table_widget.setIconSize(QSize(76, 16))
         self.table_widget.verticalHeader().setVisible(False)
         self.table_widget.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -760,7 +761,7 @@ class ModernDepotSelectionDialog(QDialog):
         # 1. Download Location (Drive Cards)
         drive_col = QVBoxLayout()
         drive_col.setSpacing(4)
-        lbl_drives = QLabel("Download Location")
+        lbl_drives = QLabel(tr("Download Location"))
         lbl_drives.setStyleSheet("font-size: 8pt; font-weight: bold; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; border: none; background: transparent;")
         drive_col.addWidget(lbl_drives)
 
@@ -780,7 +781,7 @@ class ModernDepotSelectionDialog(QDialog):
         act_row = QHBoxLayout()
         act_row.setSpacing(8)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setFixedHeight(34)
         self.cancel_btn.setFixedWidth(80)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -800,7 +801,7 @@ class ModernDepotSelectionDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         act_row.addWidget(self.cancel_btn)
 
-        self.ok_btn = QPushButton("OK")
+        self.ok_btn = QPushButton(tr("OK"))
         self.ok_btn.setFixedHeight(34)
         self.ok_btn.setFixedWidth(90)
         self.ok_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -842,24 +843,24 @@ class ModernDepotSelectionDialog(QDialog):
             try:
                 free_bytes = shutil.disk_usage(spath).free
                 if free_bytes >= 1024**4:
-                    free_str = f"{free_bytes / (1024**4):.1f} TB free"
+                    free_str = tr("{0:.1f} TB free").format(free_bytes / (1024**4))
                 elif free_bytes >= 1024**3:
-                    free_str = f"{free_bytes / (1024**3):.1f} GB free"
+                    free_str = tr("{0:.1f} GB free").format(free_bytes / (1024**3))
                 elif free_bytes >= 1024**2:
-                    free_str = f"{free_bytes / (1024**2):.0f} MB free"
+                    free_str = tr("{0:.0f} MB free").format(free_bytes / (1024**2))
                 else:
-                    free_str = f"{free_bytes} B free"
+                    free_str = tr("{0} B free").format(free_bytes)
             except Exception:
                 free_str = ""
 
             p_lower = spath.lower()
             steam_root = find_steam_install()
             if steam_root and os.path.realpath(spath) == os.path.realpath(steam_root):
-                label = "Primary Drive"
+                label = tr("Primary Drive")
             elif "/.local/share/steam" in p_lower or "/.steam/steam" in p_lower:
-                label = "Primary Drive"
+                label = tr("Primary Drive")
             elif "sdcard" in p_lower or "sd_card" in p_lower or "mmcblk" in p_lower or "/sd" in p_lower:
-                label = "SD Card"
+                label = tr("SD Card")
             else:
                 label = p.name
                 if label.lower() in ("steamlibrary", "steamapps", "common") and len(p.parts) > 1:
@@ -867,7 +868,7 @@ class ModernDepotSelectionDialog(QDialog):
                 if len(label) > 14:
                     label = label[:12] + "…"
 
-            tooltip = f"Path: {spath}" + (f"\nAvailable: {free_str}" if free_str else "")
+            tooltip = tr("Path: {0}").format(spath) + (tr("\nAvailable: {0}").format(free_str) if free_str else "")
             return label, free_str, tooltip
 
         # Locked storage display (verify / update / DLC flows over installed
@@ -936,14 +937,14 @@ class ModernDepotSelectionDialog(QDialog):
         def _on_storage_btn_clicked(btn_id: int):
             if 0 <= btn_id < len(storage_paths):
                 self.selected_storage_path = storage_paths[btn_id]
-                logger.info(f"[ModernDepotSelection] Selected storage library: {self.selected_storage_path}")
+                logger.info(tr('[ModernDepotSelection] Selected storage library: {0}').format(self.selected_storage_path))
 
         self._storage_btn_group.idClicked.connect(_on_storage_btn_clicked)
 
         if total_storages > max_direct_buttons:
             combo = ModernComboBox()
             combo.setFixedHeight(34)
-            combo.setPlaceholderText("More Drives")
+            combo.setPlaceholderText(tr("More Drives"))
             for i in range(max_direct_buttons, total_storages):
                 spath = storage_paths[i]
                 lbl_text, free_str, _ = _format_storage_info(spath)
@@ -1010,7 +1011,7 @@ class ModernDepotSelectionDialog(QDialog):
             try:
                 show_dlc_mode_warning(self)
             except Exception as e:
-                logger.warning(f"DLC warning error: {e}")
+                logger.warning(tr('DLC warning error: {0}').format(e))
 
         self._dlc_only_mode = new_state
         self._refresh_dlc_only_style()
@@ -1047,7 +1048,7 @@ class ModernDepotSelectionDialog(QDialog):
         cb = QApplication.clipboard()
         if cb:
             cb.setText(str(self.app_id))
-            self.appid_val_lbl.setText("Copied!")
+            self.appid_val_lbl.setText(tr("Copied!"))
             QTimer.singleShot(1500, lambda: self.appid_val_lbl.setText(str(self.app_id)))
 
     def _populate_table(self):
@@ -1179,7 +1180,7 @@ class ModernDepotSelectionDialog(QDialog):
             folder_btn.setIconSize(QSize(15, 15))
             folder_btn.setFixedSize(28, 24)
             folder_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            folder_btn.setToolTip(f"Inspect/Select files for depot {depot_id}")
+            folder_btn.setToolTip(tr('Inspect/Select files for depot {0}').format(depot_id,))
             folder_btn.setStyleSheet("""
                 QPushButton {
                     background-color: rgba(255, 255, 255, 0.05);
@@ -1206,17 +1207,17 @@ class ModernDepotSelectionDialog(QDialog):
         self.table_widget.blockSignals(False)
 
         # Update metadata counts in sidebar and filter pills
-        self.depots_count_lbl.setText(f"<b style='color: {self.accent_color};'>{total_depots_count}</b> / {len(self.depots)}")
+        self.depots_count_lbl.setText(tr("<b style='color: {0};'>{1}</b> / {2}").format(self.accent_color, total_depots_count, len(self.depots)))
         self.dlc_size_val_lbl.setText(format_size(total_dlc_bytes))
-        self.btn_nav_depots.setText(f"Depots ({total_depots_count})")
-        self.btn_nav_dlcs.setText(f"DLCs ({dlc_depots_count})")
+        self.btn_nav_depots.setText(tr('Depots ({0})').format(total_depots_count,))
+        self.btn_nav_dlcs.setText(tr('DLCs ({0})').format(dlc_depots_count,))
 
         if hasattr(self, "pill_all"):
-            self.pill_all.setText(f"All ({total_depots_count})")
+            self.pill_all.setText(tr('All ({0})').format(total_depots_count,))
         if hasattr(self, "pill_win"):
-            self.pill_win.setText(f"Windows ({win_count})")
+            self.pill_win.setText(tr('Windows ({0})').format(win_count,))
         if hasattr(self, "pill_linux"):
-            self.pill_linux.setText(f"Linux ({linux_count})")
+            self.pill_linux.setText(tr('Linux ({0})').format(linux_count,))
 
     def _apply_row_filters(self):
         """Filter table rows by search query and category (Depots vs DLCs)."""
@@ -1277,13 +1278,13 @@ class ModernDepotSelectionDialog(QDialog):
                 if size_item and hasattr(size_item, "sort_val"):
                     sel_bytes += int(size_item.sort_val or 0)
 
-        self.selection_summary_lbl.setText(f"{sel_count} depots selected • {format_size(sel_bytes)}")
+        self.selection_summary_lbl.setText(tr('{0} depots selected • {1}').format(sel_count, format_size(sel_bytes)))
 
         total_count = self.table_widget.rowCount()
         h0 = self.table_widget.horizontalHeaderItem(0)
         if h0:
-            h0.setText(f"Select ({sel_count}/{total_count})")
-            h0.setToolTip("Click to toggle Select All / Select None")
+            h0.setText(tr('Select ({0}/{1})').format(sel_count, total_count))
+            h0.setToolTip(tr("Click to toggle Select All / Select None"))
 
         if hasattr(self, "pill_edition") and hasattr(self, "_multi_platform_editions"):
             from utils.edition_helpers import match_selection_to_edition
@@ -1300,8 +1301,8 @@ class ModernDepotSelectionDialog(QDialog):
                 self.pill_edition.setText(btn_text)
                 self.pill_edition.setToolTip(matched.get("name", btn_text))
             else:
-                self.pill_edition.setText("Custom ▾")
-                self.pill_edition.setToolTip("Custom depot selection")
+                self.pill_edition.setText(tr("Custom ▾"))
+                self.pill_edition.setToolTip(tr("Custom depot selection"))
 
     def _on_header_section_clicked(self, logical_index: int):
         if logical_index == 0:
@@ -1522,7 +1523,7 @@ class ModernDepotSelectionDialog(QDialog):
     def _on_dump_finished(self, dump, ok: bool, message: str):
         if not ok or not dump:
             if message:
-                ThemedMessageBox.critical(self, "Error", message)
+                ThemedMessageBox.critical(self, tr("Error"), message)
             return
 
         from ui.dialogs.fileselection import FileSelectionDialog
@@ -1541,8 +1542,8 @@ class ModernDepotSelectionDialog(QDialog):
                 self.selected_files = sel_dlg.selected_files
                 ThemedMessageBox.information(
                     self,
-                    "Selection Confirmed",
-                    f"Selected {len(self.selected_files)} file(s) for depot {dump.depot_id}.\nPress OK at the bottom to download.",
+                    tr("Selection Confirmed"),
+                    tr('Selected {0} file(s) for depot {1}.\nPress OK at the bottom to download.').format(len(self.selected_files), dump.depot_id),
                 )
         finally:
             discard_keys_file(dump.keys_path)

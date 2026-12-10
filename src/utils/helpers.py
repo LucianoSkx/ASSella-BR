@@ -31,6 +31,7 @@ from ui.widgets.custom_widgets import (
     FontSelectionDialog,
     Material3Switch,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +103,7 @@ def is_nixos() -> bool:
                 if line.strip().lower() in ("id=nixos", 'id="nixos"'):
                     return True
     except OSError as e:
-        logger.debug(f"Failed to read /etc/os-release for NixOS check: {e}")
+        logger.debug(tr('Failed to read /etc/os-release for NixOS check: {0}').format(e))
     return False
 
 
@@ -206,12 +207,11 @@ def _clean_corrupt_hostfxr(dotnet_root: str):
                 target_lib = os.path.join(item_path, lib_name)
                 if not os.path.isfile(target_lib):
                     logger.warning(
-                        f"[.NET Auto-Repair] Found corrupt host/fxr directory missing {lib_name}: {item_path}. "
-                        "Removing it to restore .NET functionality."
+                        tr('[.NET Auto-Repair] Found corrupt host/fxr directory missing {0}: {1}. Removing it to restore .NET functionality.').format(lib_name, item_path)
                     )
                     shutil.rmtree(item_path, ignore_errors=True)
     except Exception as e:
-        logger.debug(f"Error during host/fxr cleanup: {e}")
+        logger.debug(tr('Error during host/fxr cleanup: {0}').format(e))
 
 
 def get_dotnet_path() -> str | None:
@@ -233,7 +233,7 @@ def get_dotnet_path() -> str | None:
         pass
 
     system_dotnet = shutil.which("dotnet")
-    logger.debug(f"System dotnet from PATH: {system_dotnet}")
+    logger.debug(tr('System dotnet from PATH: {0}').format(system_dotnet))
     if system_dotnet:
         candidates.append(system_dotnet)
 
@@ -279,19 +279,19 @@ def get_dotnet_path() -> str | None:
                 [dotnet_exe, "--list-runtimes"], **run_kwargs
             )
             if "Microsoft.NETCore.App 9." in result.stdout:
-                logger.info(f"Found .NET 9 using {dotnet_exe}")
+                logger.info(tr('Found .NET 9 using {0}').format(dotnet_exe))
                 return dotnet_exe
             elif result.returncode != 0:
                 logger.debug(
-                    f"Probing {dotnet_exe} failed (code {result.returncode}): {result.stderr.strip()}"
+                    tr('Probing {0} failed (code {1}): {2}').format(dotnet_exe, result.returncode, result.stderr.strip())
                 )
             else:
                 logger.debug(
-                    f"Probing {dotnet_exe} succeeded but .NET 9 not in runtimes: {result.stdout.strip()}"
+                    tr('Probing {0} succeeded but .NET 9 not in runtimes: {1}').format(dotnet_exe, result.stdout.strip())
                 )
 
         except (OSError, subprocess.SubprocessError) as e:
-            logger.debug(f"Error probing {dotnet_exe}: {e}")
+            logger.debug(tr('Error probing {0}: {1}').format(dotnet_exe, e))
 
     return None
 
@@ -304,7 +304,7 @@ def install_dotnet_9() -> bool:
         else:
             return _install_dotnet_9_linux()
     except (OSError, subprocess.SubprocessError) as e:
-        logger.error(f"Error installing .NET 9: {e}")
+        logger.error(tr('Error installing .NET 9: {0}').format(e))
         return False
 
 
@@ -312,7 +312,7 @@ def _install_dotnet_9_linux() -> bool:
     """Install .NET 9 runtime on Linux using official installer script."""
     try:
         logger.info(
-            "Installing .NET 9 runtime via official installer script..."
+            tr("Installing .NET 9 runtime via official installer script...")
         )
 
         # Set DOTNET_ROOT to ensure the install script uses and exposes
@@ -328,7 +328,7 @@ def _install_dotnet_9_linux() -> bool:
         os.makedirs(dotnet_root, exist_ok=True)
 
         # Download the script first
-        logger.info("Downloading .NET 9 installer script...")
+        logger.info(tr("Downloading .NET 9 installer script..."))
         download_cmd = None
         if shutil.which("curl"):
             download_cmd = [
@@ -349,8 +349,8 @@ def _install_dotnet_9_linux() -> bool:
 
         if not download_cmd:
             logger.error(
-                "Neither curl nor wget is available to download the "
-                ".NET installer script"
+                tr("Neither curl nor wget is available to download the "
+                ".NET installer script")
             )
             return False
 
@@ -364,14 +364,14 @@ def _install_dotnet_9_linux() -> bool:
         )
         if download_result.returncode != 0:
             logger.error(
-                f"Failed to download .NET 9 installer script: {download_result.stderr}"
+                tr('Failed to download .NET 9 installer script: {0}').format(download_result.stderr)
             )
             return False
 
         # Make it executable and run it
         os.chmod(install_script_path, 0o755)
 
-        logger.info("Running .NET 9 installer script...")
+        logger.info(tr("Running .NET 9 installer script..."))
         install_cmd = [
             str(install_script_path),
             "--channel",
@@ -399,21 +399,21 @@ def _install_dotnet_9_linux() -> bool:
             pass
 
         if install_result.returncode == 0:
-            logger.info(".NET 9 runtime installed successfully")
-            logger.debug(f"Install stdout: {install_result.stdout}")
+            logger.info(tr(".NET 9 runtime installed successfully"))
+            logger.debug(tr('Install stdout: {0}').format(install_result.stdout))
             return True
 
         logger.error(
-            f"Failed to install .NET 9 (exit code {install_result.returncode})"
+            tr('Failed to install .NET 9 (exit code {0})').format(install_result.returncode)
         )
         logger.error(f"stdout: {install_result.stdout}")
         logger.error(f"stderr: {install_result.stderr}")
         return False
     except subprocess.TimeoutExpired:
-        logger.error("Timeout while installing .NET 9")
+        logger.error(tr("Timeout while installing .NET 9"))
         return False
     except (OSError, subprocess.SubprocessError) as e:
-        logger.error(f"Exception during .NET 9 installation: {e}")
+        logger.error(tr('Exception during .NET 9 installation: {0}').format(e))
         return False
 
 
@@ -428,7 +428,7 @@ def _install_dotnet_9_windows() -> bool:
         script_path = None
         try:
             logger.info(
-                f"Installing .NET 9 runtime (attempt {attempt + 1}/{max_retries})..."
+                tr('Installing .NET 9 runtime (attempt {0}/{1})...').format(attempt + 1, max_retries)
             )
 
             env = os.environ.copy()
@@ -438,7 +438,7 @@ def _install_dotnet_9_windows() -> bool:
                 suffix=".ps1", delete=False, mode="wb"
             ) as tmp_script:
                 script_path = tmp_script.name
-                logger.info("Downloading installer script via Python...")
+                logger.info(tr("Downloading installer script via Python..."))
 
                 ctx = ssl.create_default_context()
                 ctx.check_hostname = False
@@ -449,7 +449,7 @@ def _install_dotnet_9_windows() -> bool:
                 ) as response:
                     tmp_script.write(response.read())
 
-            logger.info("Running .NET 9 installer script...")
+            logger.info(tr("Running .NET 9 installer script..."))
 
             install_cmd = [
                 "powershell",
@@ -479,29 +479,29 @@ def _install_dotnet_9_windows() -> bool:
             install_result = subprocess.run(install_cmd_str, **run_kwargs)
 
             if install_result.returncode == 0:
-                logger.info(".NET 9 runtime installed successfully.")
+                logger.info(tr(".NET 9 runtime installed successfully."))
                 dotnet_exe = os.path.join(dotnet_root, "dotnet.exe")
                 if os.path.exists(dotnet_exe):
                     logger.debug(
-                        f"Confirmed executable exists at: {dotnet_exe}"
+                        tr('Confirmed executable exists at: {0}').format(dotnet_exe)
                     )
                     return True
                 else:
                     logger.debug(
-                        "Installer finished code 0 but dotnet.exe not "
-                        "found in target dir."
+                        tr("Installer finished code 0 but dotnet.exe not "
+                        "found in target dir.")
                     )
 
         except subprocess.TimeoutExpired:
-            logger.error("Timeout while installing .NET 9")
+            logger.error(tr("Timeout while installing .NET 9"))
         except (OSError, subprocess.SubprocessError) as e:
-            logger.error(f"Error during .NET 9 installation: {e}")
+            logger.error(tr('Error during .NET 9 installation: {0}').format(e))
         finally:
             if script_path and os.path.exists(script_path):
                 os.remove(script_path)
 
         if attempt < max_retries - 1:
-            logger.info("Retrying installation...")
+            logger.info(tr("Retrying installation..."))
 
     return False
 
@@ -512,7 +512,7 @@ def ensure_dotnet_availability() -> bool:
     if get_dotnet_path():
         return True
 
-    logger.warning(".NET 9 not found, attempting automatic installation...")
+    logger.warning(tr('.NET 9 not found, attempting automatic installation...'))
     success = install_dotnet_9()
 
     if success:
@@ -527,17 +527,17 @@ def ensure_dotnet_availability() -> bool:
                         dotnet_root + os.pathsep + current_path
                     )
                 logger.debug(
-                    ".NET 9 is now available and DOTNET_ROOT/PATH set for this process"
+                    tr(".NET 9 is now available and DOTNET_ROOT/PATH set for this process")
                 )
             except RuntimeError:
                 logger.debug(
-                    "Failed to set DOTNET_ROOT/PATH in current process environment"
+                    tr("Failed to set DOTNET_ROOT/PATH in current process environment")
                 )
             return True
         logger.warning(
-            ".NET 9 installation completed but still not detected"
+            tr('.NET 9 installation completed but still not detected')
         )
-    logger.error("Failed to ensure .NET 9 availability")
+    logger.error(tr("Failed to ensure .NET 9 availability"))
     return False
 
 
@@ -590,7 +590,7 @@ def get_base_path(app_name: str = "ACCELA") -> Path:
                 try:
                     shutil.move(str(old_path), str(base_path))
                 except OSError as e:
-                    logger.warning(f"Could not move existing data: {e}")
+                    logger.warning(tr('Could not move existing data: {0}').format(e))
 
             return base_path
         else:
@@ -720,15 +720,15 @@ def migrate_databases_to_db_folder() -> None:
                     ):
                         os.remove(str(legacy_path))
                         logger.info(
-                            f"[DB Migration] Successfully migrated {filename} -> db/{filename}"
+                            tr('[DB Migration] Successfully migrated {0} -> db/{1}').format(filename, filename)
                         )
                     else:
                         logger.warning(
-                            f"[DB Migration] Size verification failed for {filename} — preserving legacy file"
+                            tr('[DB Migration] Size verification failed for {0} — preserving legacy file').format(filename)
                         )
                 except Exception as move_err:
                     logger.warning(
-                        f"[DB Migration] Could not copy {filename} to db/: {move_err}"
+                        tr('[DB Migration] Could not copy {0} to db/: {1}').format(filename, move_err)
                     )
 
             # Scenario 2: BOTH legacy file and db/ target file exist (reconciliation)
@@ -741,21 +741,21 @@ def migrate_databases_to_db_folder() -> None:
                     if target_size >= legacy_size and target_size > 0:
                         os.remove(str(legacy_path))
                         logger.info(
-                            f"[DB Migration] Cleaned up stale root file {filename} (authoritative db/{filename} kept)"
+                            tr('[DB Migration] Cleaned up stale root file {0} (authoritative db/{1} kept)').format(filename, filename)
                         )
                     elif legacy_size > target_size and legacy_size > 0:
                         shutil.copy2(str(legacy_path), str(target_path))
                         os.remove(str(legacy_path))
                         logger.info(
-                            f"[DB Migration] Updated db/{filename} with fuller legacy file and cleaned root copy"
+                            tr('[DB Migration] Updated db/{0} with fuller legacy file and cleaned root copy').format(filename)
                         )
                 except Exception as clean_err:
                     logger.warning(
-                        f"[DB Migration] Could not reconcile duplicate {filename}: {clean_err}"
+                        tr('[DB Migration] Could not reconcile duplicate {0}: {1}').format(filename, clean_err)
                     )
 
     except Exception as e:
-        logger.warning(f"[DB Migration] Database migration check failed: {e}")
+        logger.warning(tr('[DB Migration] Database migration check failed: {0}').format(e))
 
 
 def _get_slscheevo_path() -> Path:
@@ -769,16 +769,16 @@ def _get_slscheevo_path() -> Path:
     script_path = Paths.deps("SLScheevo/SLScheevo.py")
 
     if binary_path.exists():
-        logger.info(f"Using SLScheevo executable at: {binary_path}")
+        logger.info(tr('Using SLScheevo executable at: {0}').format(binary_path))
         return binary_path
 
     if script_path.exists():
-        logger.info(f"Using SLScheevo script at: {script_path}")
+        logger.info(tr('Using SLScheevo script at: {0}').format(script_path))
         return script_path
 
     logger.error(
-        "SLScheevo is not installed (tried: %s, %s). "
-        "Download it from Settings -> Tools -> Optional Components.",
+        tr("SLScheevo is not installed (tried: %s, %s). "
+        "Download it from Settings -> Tools -> Optional Components."),
         binary_path,
         script_path,
     )
@@ -819,13 +819,13 @@ def _ensure_template_file(save_dir: Path) -> None:
         try:
             shutil.copy2(template_source, template_in_save_dir)
             logger.info(
-                f"Copied {str(template_source)} to {template_in_save_dir}"
+                tr('Copied {0} to {1}').format(str(template_source), template_in_save_dir)
             )
         except OSError as e:
-            logger.warning(f"Failed to copy {str(template_source)}: {e}")
+            logger.warning(tr('Failed to copy {0}: {1}').format(str(template_source), e))
     else:
         logger.warning(
-            f"Could not find {str(template_source)} source to copy"
+            tr('Could not find {0} source to copy').format(str(template_source))
         )
 
 
@@ -833,7 +833,7 @@ def _get_slscheevo_save_path() -> Path:
     save_dir = get_base_path() / "SLScheevo"
     save_dir.mkdir(parents=True, exist_ok=True)
     _ensure_template_file(save_dir)
-    logger.info(f"SLScheevo save directory: {save_dir}")
+    logger.info(tr('SLScheevo save directory: {0}').format(save_dir))
     return save_dir
 
 
@@ -866,8 +866,8 @@ def get_venv_path() -> Path | None:
     """Get absolute path to venv Python."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         logger.debug(
-            "Running from PyInstaller - skipping venv lookup "
-            "(will use bundled .exe if available)"
+            tr("Running from PyInstaller - skipping venv lookup "
+            "(will use bundled .exe if available)")
         )
         return None
 
@@ -880,7 +880,7 @@ def get_venv_path() -> Path | None:
         if venv_dir:
             return venv_dir
         logger.debug(
-            f"AppImage APPDIR set to '{app_dir}' but no .venv found at {Path(app_dir) / 'bin' / '.venv'}"
+            tr("AppImage APPDIR set to '{0}' but no .venv found at {1}").format(app_dir, Path(app_dir) / 'bin' / '.venv')
         )
 
     # 1b. Glob-based fallback for AppImages whose mount point has a random suffix
@@ -890,7 +890,7 @@ def get_venv_path() -> Path | None:
         for candidate in glob.glob("/tmp/.mount_*/bin/.venv"):
             venv_dir = check_venv(Path(candidate))
             if venv_dir:
-                logger.debug(f"Found AppImage .venv via glob: {venv_dir}")
+                logger.debug(tr('Found AppImage .venv via glob: {0}').format(venv_dir))
                 return venv_dir
 
     # 2. Check relative to this script file (Absolute traversal)
@@ -908,9 +908,9 @@ def get_venv_path() -> Path | None:
         venv_dir = check_venv(Path.cwd() / ".venv")
 
     if venv_dir:
-        logger.info(f"Found absolute venv path at: {venv_dir}")
+        logger.info(tr('Found absolute venv path at: {0}').format(venv_dir))
     else:
-        logger.debug("Could not locate .venv directory")
+        logger.debug(tr("Could not locate .venv directory"))
 
     return venv_dir
 
@@ -1009,7 +1009,7 @@ def create_slider_setting(
     value_label = QLabel(f"{default_value}%")
     value_label.setFixedWidth(30)
 
-    reset_button = QPushButton("Reset")
+    reset_button = QPushButton(tr("Reset"))
     reset_button.setFixedHeight(25)
     reset_button.clicked.connect(lambda: slider.setValue(default_value))
 
@@ -1112,7 +1112,7 @@ def create_color_setting(
     else:
         color_button.setStyleSheet(f"background-color: {default_color};")
 
-    reset_button = QPushButton("Reset")
+    reset_button = QPushButton(tr("Reset"))
 
     layout.addWidget(label)
     layout.addWidget(color_button)
@@ -1131,9 +1131,9 @@ def create_font_setting(
 
     layout = QHBoxLayout()
 
-    label = QLabel("Font:")
+    label = QLabel(tr("Font:"))
 
-    font_button = QPushButton("Choose Font")
+    font_button = QPushButton(tr("Choose Font"))
 
     if parent_widget and hasattr(parent_widget, "settings"):
         current_font = QFont()
@@ -1176,7 +1176,7 @@ def create_font_setting(
         update_font_text()
         parent_widget.update_font_button_text = update_font_text
 
-    reset_button = QPushButton("Reset")
+    reset_button = QPushButton(tr("Reset"))
 
     layout.addWidget(label)
     layout.addWidget(font_button)

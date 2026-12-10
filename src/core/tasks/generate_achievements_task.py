@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -77,13 +78,12 @@ def _schema_grabber_supports_env() -> bool:
                 )
                 result = usage_rejected
     except Exception as e:
-        logger.debug(f"schema-grabber env probe inconclusive: {e}")
+        logger.debug(tr('schema-grabber env probe inconclusive: {0}').format(e))
         result = False
 
     _ENV_PROBE_CACHE = result
     logger.info(
-        "schema-grabber env-var credential support: "
-        f"{result} (False means argv fallback is used, which is known to work)"
+        tr('schema-grabber env-var credential support: {0} (False means argv fallback is used, which is known to work)').format(result)
     )
     return result
 
@@ -95,7 +95,7 @@ try:
     import psutil
 except ImportError:
     psutil = None
-    logger.debug("psutil not found, process termination will be less robust.")
+    logger.debug(tr("psutil not found, process termination will be less robust."))
 
 
 class GenerateAchievementsTask(QObject):
@@ -114,7 +114,7 @@ class GenerateAchievementsTask(QObject):
 
     def run(self, app_ids=None):
         """Run schema-grabber to generate achievement stats"""
-        logger.info("Starting achievement generation task using schema-grabber")
+        logger.info(tr("Starting achievement generation task using schema-grabber"))
         self.progress.emit("Checking Steam credentials...")
 
         try:
@@ -164,7 +164,7 @@ class GenerateAchievementsTask(QObject):
                 return result
 
             self.progress.emit("schema-grabber binary found")
-            logger.info(f"schema-grabber binary found at: {schema_grabber}")
+            logger.info(tr('schema-grabber binary found at: {0}').format(schema_grabber))
 
             # Resolve target app IDs
             target_appids = []
@@ -206,14 +206,11 @@ class GenerateAchievementsTask(QObject):
                     command = [str(schema_grabber), username, "", app_id]
                 else:
                     logger.warning(
-                        "[SchemaGrabber] Using argv credential fallback; the Steam "
-                        "password will be briefly visible to other local users in "
-                        "the process list. schema-grabber is deprecated - consider "
-                        "using a build that reads credentials from the environment."
+                        tr('[SchemaGrabber] Using argv credential fallback; the Steam password will be briefly visible to other local users in the process list. schema-grabber is deprecated - consider using a build that reads credentials from the environment.')
                     )
                     command = [str(schema_grabber), username, password, app_id]
                     env_extra = {}
-                logger.info(f"Executing schema-grabber for AppID {app_id}")
+                logger.info(tr('Executing schema-grabber for AppID {0}').format(app_id))
 
                 # Resolve dotnet environment settings (cleaning overrides and setting DOTNET_ROOT)
                 env = get_dotnet_env()
@@ -243,7 +240,7 @@ class GenerateAchievementsTask(QObject):
                             return
                         time.sleep(0.5)
                     if self.process is not None and self.process.poll() is None:
-                        logger.warning(f"schema-grabber exceeded 25 seconds timeout for AppID {app_id}. Terminating...")
+                        logger.warning(tr('schema-grabber exceeded 25 seconds timeout for AppID {0}. Terminating...').format(app_id))
                         self.stop()
 
                 threading.Thread(target=watchdog, daemon=True).start()
@@ -312,11 +309,11 @@ class GenerateAchievementsTask(QObject):
                                             archive_stats = cwd / stats_name
                                             if not archive_stats.exists():
                                                 shutil.copy2(template_path, archive_stats)
-                                                logger.info(f"Generated user stats from template: {stats_name}")
+                                                logger.info(tr('Generated user stats from template: {0}').format(stats_name))
                                         except Exception as e:
-                                            logger.warning(f"Failed to generate template stats: {e}")
+                                            logger.warning(tr('Failed to generate template stats: {0}').format(e))
                 except Exception as e:
-                    logger.warning(f"Template stats generator failed: {e}")
+                    logger.warning(tr('Template stats generator failed: {0}').format(e))
 
                 # Copy all generated bin files to Steam stats
                 try:
@@ -330,9 +327,9 @@ class GenerateAchievementsTask(QObject):
                             dest_path = steam_stats_dir / bin_file.name
                             if bin_file.name.startswith("UserGameStatsSchema_") or not dest_path.exists():
                                 shutil.copy2(bin_file, dest_path)
-                                logger.info(f"Copied {bin_file.name} to {dest_path}")
+                                logger.info(tr('Copied {0} to {1}').format(bin_file.name, dest_path))
                 except Exception as e:
-                    logger.warning(f"Failed to copy bins to Steam stats: {e}")
+                    logger.warning(tr('Failed to copy bins to Steam stats: {0}').format(e))
 
             if failed_count == 0:
                 msg = "Achievement generation completed successfully"
@@ -363,7 +360,7 @@ class GenerateAchievementsTask(QObject):
 
     def stop(self):
         """Stop the task and terminate the process"""
-        logger.debug("Stop signal received by achievement generation task")
+        logger.debug(tr("Stop signal received by achievement generation task"))
         self._is_running = False
 
         if not self.process_pid:
@@ -387,7 +384,7 @@ class GenerateAchievementsTask(QObject):
             except psutil.NoSuchProcess:
                 pass
             except Exception as e:
-                logger.error(f"Error stopping process with psutil: {e}")
+                logger.error(tr('Error stopping process with psutil: {0}').format(e))
         else:
             if self.process:
                 try:

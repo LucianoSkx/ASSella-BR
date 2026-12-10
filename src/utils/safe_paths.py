@@ -16,6 +16,7 @@ Two rules are enforced here:
   anything that resolves outside of it, which also catches symlink escapes.
 """
 
+from utils.i18n import tr
 import hashlib
 import logging
 from pathlib import Path
@@ -78,7 +79,7 @@ def is_within(base: Path, candidate: Path) -> bool:
         base_res = Path(base).resolve()
         cand_res = Path(candidate).resolve()
     except OSError as e:
-        logger.debug(f"[safe_paths] Could not resolve {candidate}: {e}")
+        logger.debug(tr('[safe_paths] Could not resolve {0}: {1}').format(candidate, e))
         return False
     return cand_res == base_res or base_res in cand_res.parents
 
@@ -98,5 +99,5 @@ def contained_path(base: Path, *parts: str) -> Optional[Path]:
     candidate = Path(base).joinpath(*parts)
     if is_within(base, candidate):
         return candidate
-    logger.warning(f"[safe_paths] Refusing path outside {base}: {candidate}")
+    logger.warning(tr('[safe_paths] Refusing path outside {0}: {1}').format(base, candidate))
     return None

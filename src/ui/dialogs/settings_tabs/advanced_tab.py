@@ -18,6 +18,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from utils.color_utils import get_raised_surface_tokens
 from utils.helpers import create_checkbox_setting
 from utils.yaml_config_manager import is_slssteam_mode_enabled
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -38,14 +39,14 @@ def create_advanced_tab(dialog) -> QWidget:
         dialog.settings.setValue("auto_skip_single_choice", True)
 
     # Workshop Downloader Settings Card
-    ws_card, ws_layout = dialog._create_card_frame("Workshop settings (deprecated)")
+    ws_card, ws_layout = dialog._create_card_frame(tr('Workshop settings (deprecated)'))
 
     dialog.enable_workshop_downloader_checkbox = create_checkbox_setting(
-        "Enable workshop downloader",
+        tr('Enable workshop downloader'),
         "enable_workshop_downloader",
         False,
         dialog,
-        "Enable legacy Steam Workshop downloader. Deprecated feature.",
+        tr('Enable legacy Steam Workshop downloader. Deprecated feature.'),
         show_description=False,
     )
     ws_layout.addWidget(dialog.enable_workshop_downloader_checkbox)
@@ -53,21 +54,21 @@ def create_advanced_tab(dialog) -> QWidget:
     from utils.auto_tune import get_learned_display
     ws_learned_text = get_learned_display(dialog.settings, "workshop_auto_tune_best")
     dialog.workshop_auto_tune_checkbox = create_checkbox_setting(
-        f"Auto adapting limiter ({ws_learned_text})",
+        tr("Auto adapting limiter ({0})").format(ws_learned_text),
         "workshop_auto_max_downloads",
         True,
         dialog,
-        "Automatically adjusts concurrency within the slider limit. Off = use the slider value exactly.",
+        tr('Automatically adjusts concurrency within the slider limit. Off = use the slider value exactly.'),
         show_description=False,
     )
     ws_layout.addWidget(dialog.workshop_auto_tune_checkbox)
 
     dialog.workshop_steam_checkbox = create_checkbox_setting(
-        "Enable Steam Integration for Workshop Downloads",
+        tr('Enable Steam Integration for Workshop Downloads'),
         "workshop_steam_enabled",
         True,
         dialog,
-        "Directs workshop downloads to your detected Steam library directories.",
+        tr('Directs workshop downloads to your detected Steam library directories.'),
         show_description=False,
     )
     ws_layout.addWidget(dialog.workshop_steam_checkbox)
@@ -78,7 +79,7 @@ def create_advanced_tab(dialog) -> QWidget:
     ws_grid.setColumnStretch(0, 0)
     ws_grid.setColumnStretch(1, 1)
 
-    ws_max_dl_label = QLabel("Max Concurrent Workshop Downloads:")
+    ws_max_dl_label = QLabel(tr("Max Concurrent Workshop Downloads:"))
     ws_max_dl_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
 
     dialog.workshop_max_dl_slider = QSlider(Qt.Orientation.Horizontal)
@@ -132,13 +133,13 @@ def create_advanced_tab(dialog) -> QWidget:
         except (AttributeError, RuntimeError):
             auto_on = True
         if auto_on:
-            ws_max_dl_label.setText("Max Concurrent Workshop Downloads (Auto cap):")
+            ws_max_dl_label.setText(tr("Max Concurrent Workshop Downloads (Auto cap):"))
             ws_max_dl_label.setToolTip(
-                "Auto-tune is ON: concurrency adapts between items based on measured speed. The slider sets the maximum."
+                tr("Auto-tune is ON: concurrency adapts between items based on measured speed. The slider sets the maximum.")
             )
         else:
-            ws_max_dl_label.setText("Max Concurrent Workshop Downloads:")
-            ws_max_dl_label.setToolTip("Set maximum concurrent workshop downloads (1-30).")
+            ws_max_dl_label.setText(tr("Max Concurrent Workshop Downloads:"))
+            ws_max_dl_label.setToolTip(tr("Set maximum concurrent workshop downloads (1-30)."))
 
     try:
         dialog.workshop_auto_tune_checkbox.toggled.connect(lambda _c: _refresh_ws_labels())
@@ -146,10 +147,10 @@ def create_advanced_tab(dialog) -> QWidget:
         pass
     _refresh_ws_labels()
 
-    ws_cell_id_label = QLabel("Cell ID:")
+    ws_cell_id_label = QLabel(tr("Cell ID:"))
     ws_cell_id_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
     dialog.workshop_cell_id_input = QLineEdit()
-    dialog.workshop_cell_id_input.setPlaceholderText("Optional")
+    dialog.workshop_cell_id_input.setPlaceholderText(tr("Optional"))
     dialog.workshop_cell_id_input.setText(dialog.settings.value("workshop_cell_id", "", type=str))
     dialog.workshop_cell_id_input.setFixedWidth(160)
 
@@ -181,11 +182,11 @@ def create_advanced_tab(dialog) -> QWidget:
         if checked:
             reply = ThemedMessageBox.question(
                 dialog,
-                "Workshop downloader is retired",
-                "The Workshop downloader no longer works reliably.\n\n"
+                tr("Workshop downloader is retired"),
+                tr("The Workshop downloader no longer works reliably.\n\n"
                 "AT0-M gives you Workshop mods now: subscribe to a mod in Steam and "
                 "Steam downloads and updates it for you.\n\n"
-                "Turn the old downloader on anyway?",
+                "Turn the old downloader on anyway?"),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
             )
@@ -208,33 +209,33 @@ def create_advanced_tab(dialog) -> QWidget:
     layout.addWidget(ws_card)
 
     # Post-Processing Card
-    pp_card, pp_layout = dialog._create_card_frame("Advanced Post-Processing")
+    pp_card, pp_layout = dialog._create_card_frame(tr('Advanced Post-Processing'))
     dialog.achievements_checkbox = create_checkbox_setting(
-        "Generate Achievements (Recommended Off)",
+        tr('Generate Achievements (Recommended Off)'),
         "generate_achievements",
         False,
         dialog,
-        "Automatically generate achievement configuration files during post-processing.",
+        tr('Automatically generate achievement configuration files during post-processing.'),
         show_description=False,
     )
     pp_layout.addWidget(dialog.achievements_checkbox)
 
     dialog.auto_apply_goldberg_checkbox = create_checkbox_setting(
-        "Auto-apply Goldberg on Install (Experimental)",
+        tr('Auto-apply Goldberg on Install (Experimental)'),
         "auto_apply_goldberg",
         False,
         dialog,
-        "Automatically apply Goldberg Steam Emulator after game download finishes.",
+        tr('Automatically apply Goldberg Steam Emulator after game download finishes.'),
         show_description=False,
     )
     pp_layout.addWidget(dialog.auto_apply_goldberg_checkbox)
 
     dialog.auto_run_steamless_checkbox = create_checkbox_setting(
-        "Auto-run Steamless on Install/Update",
+        tr('Auto-run Steamless on Install/Update'),
         "auto_run_steamless_post_install",
         True,
         dialog,
-        "Automatically unpack SteamStub DRM with Steamless after game installation or update finishes.",
+        tr('Automatically unpack SteamStub DRM with Steamless after game installation or update finishes.'),
         show_description=False,
     )
     pp_layout.addWidget(dialog.auto_run_steamless_checkbox)
@@ -244,11 +245,11 @@ def create_advanced_tab(dialog) -> QWidget:
     )
 
     dialog.rescan_library_checkbox = create_checkbox_setting(
-        "Auto-rescan library after downloads finish",
+        tr('Auto-rescan library after downloads finish'),
         "rescan_library_after_download",
         True,
         dialog,
-        "Automatically scans all Steam libraries and recalculates game sizes after a download completes. Uncheck to save disk I/O.",
+        tr('Automatically scans all Steam libraries and recalculates game sizes after a download completes. Uncheck to save disk I/O.'),
         show_description=False,
     )
     pp_layout.addWidget(dialog.rescan_library_checkbox)
@@ -256,7 +257,7 @@ def create_advanced_tab(dialog) -> QWidget:
     layout.addWidget(pp_card)
     layout.addStretch()
 
-    dialog.tab_widget.addTab(tab, "Advanced")
+    dialog.tab_widget.addTab(tab, tr("Advanced"))
     return tab
 
 
@@ -281,8 +282,8 @@ def steamless_unchecked_warning(dialog) -> None:
     # Stage 1: Are you sure?
     r1 = ThemedMessageBox.warning(
         dialog,
-        "Disable Steamless",
-        "Are you sure? This is an advanced feature and not recommended to turn off.",
+        tr("Disable Steamless"),
+        tr("Are you sure? This is an advanced feature and not recommended to turn off."),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -293,8 +294,8 @@ def steamless_unchecked_warning(dialog) -> None:
     # Stage 2: Are you really really sure?
     r2 = ThemedMessageBox.warning(
         dialog,
-        "Disable Steamless",
-        "Are you really really sure?",
+        tr("Disable Steamless"),
+        tr("Are you really really sure?"),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -305,8 +306,8 @@ def steamless_unchecked_warning(dialog) -> None:
     # Stage 3: Are you sure?
     r3 = ThemedMessageBox.warning(
         dialog,
-        "Disable Steamless",
-        "Are you sure?",
+        tr("Disable Steamless"),
+        tr("Are you sure?"),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -317,8 +318,8 @@ def steamless_unchecked_warning(dialog) -> None:
     # Stage 4: For the last time, are you really sure?
     r4 = ThemedMessageBox.warning(
         dialog,
-        "Disable Steamless",
-        "For the last time, are you really sure?",
+        tr("Disable Steamless"),
+        tr("For the last time, are you really sure?"),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -345,7 +346,7 @@ def goldberg_checked_warning(dialog) -> None:
     if not integration_enabled:
         return
 
-    warning = "You are about to enable Goldberg integration which is meant to be able to play your downloaded games WITHOUT Steam. If you are going to use Steam to play your games keep this disabled, otherwise things will break. You have been warned. Continue?"
+    warning = tr("You are about to enable Goldberg integration which is meant to be able to play your downloaded games WITHOUT Steam. If you are going to use Steam to play your games keep this disabled, otherwise things will break. You have been warned. Continue?")
     if goldberg_warning_box(dialog, checkbox, warning):
         return
 
@@ -362,7 +363,7 @@ def goldberg_checked_warning_from_mode(dialog, type) -> None:
         if not dialog.settings.value("auto_apply_goldberg", False):
             return
 
-    warning = f"You are about to enable {type} integration which is meant to be able to play your downloaded games WITH Steam. But you have Goldberg enabled, which is meant to be able to play your games WITHOUT Steam, if you are going to use Steam to play your games disable Goldberg in settings."
+    warning = tr('You are about to enable {0} integration which is meant to be able to play your downloaded games WITH Steam. But you have Goldberg enabled, which is meant to be able to play your games WITHOUT Steam, if you are going to use Steam to play your games disable Goldberg in settings.').format(type)
     if goldberg_warning_box(dialog, checkbox, warning):
         return
 
@@ -370,7 +371,7 @@ def goldberg_checked_warning_from_mode(dialog, type) -> None:
 def goldberg_warning_box(dialog, checkbox, warning) -> bool:
     reply = ThemedMessageBox.warning(
         dialog,
-        "Warning",
+        tr("Warning"),
         warning,
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
@@ -383,7 +384,7 @@ def goldberg_warning_box(dialog, checkbox, warning) -> bool:
 
     second_reply = ThemedMessageBox.warning(
         dialog,
-        "Warning",
+        tr("Warning"),
         warning + " \n\nAre you sure?",
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
@@ -404,7 +405,7 @@ def on_experimental_acf_toggled(dialog, state):
     dialog.settings.setValue("prompt_steam_restart", False)
     if hasattr(dialog, "prompt_steam_restart_checkbox") and dialog.prompt_steam_restart_checkbox is not None:
         dialog.prompt_steam_restart_checkbox.setChecked(False)
-        dialog.prompt_steam_restart_checkbox.setLocked(True, "Disabled while 'SLSsteam API' is active.")
+        dialog.prompt_steam_restart_checkbox.setLocked(True, tr("Disabled while 'SLSsteam API' is active."))
 
     # 2. sls_config_management is linked in lockstep with SLSsteam API
     dialog.settings.setValue("sls_config_management", is_checked)
@@ -417,7 +418,7 @@ def on_experimental_acf_toggled(dialog, state):
             if not hasattr(dialog, "_saved_library_mode_pref"):
                 dialog._saved_library_mode_pref = dialog.library_mode_checkbox.isChecked()
             dialog.library_mode_checkbox.setChecked(True)
-            dialog.library_mode_checkbox.setLocked(True, "Must be enabled when 'SLSsteam API' is active.")
+            dialog.library_mode_checkbox.setLocked(True, tr("Must be enabled when 'SLSsteam API' is active."))
         else:
             dialog.library_mode_checkbox.setLocked(False)
             if hasattr(dialog, "_saved_library_mode_pref"):
@@ -432,4 +433,4 @@ def on_experimental_acf_toggled(dialog, state):
             if config_path.exists():
                 ensure_slssteam_prerequisites(config_path)
         except Exception as e:
-            logger.warning(f"Failed to ensure SLS prerequisites in config.yaml: {e}")
+            logger.warning(tr('Failed to ensure SLS prerequisites in config.yaml: {0}').format(e))

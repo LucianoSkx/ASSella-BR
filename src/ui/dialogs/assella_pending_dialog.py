@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ class AssellaPendingDialog(QDialog):
         self.removed = False
         self.download_requested = False
         self.accent_color = accent_color
-        self.setWindowTitle(f"{game.get('game_name', 'Game')} — ASSella")
+        self.setWindowTitle(tr('{0} — ASSella').format(game.get('game_name', 'Game'),))
         self.setMinimumWidth(460)
 
         body = install_themed_frame(self, margins=(18, 14, 18, 16), spacing=12)
@@ -49,13 +50,13 @@ class AssellaPendingDialog(QDialog):
         title_col.addWidget(title)
 
         appid_str = str(game.get("appid", ""))
-        sub = QLabel(f"AppID: {appid_str} • Mode: ASSella")
+        sub = QLabel(tr('AppID: {0} • Mode: ASSella').format(appid_str,))
         sub.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; background: transparent;")
         title_col.addWidget(sub)
         header_row.addLayout(title_col, 1)
 
         # Status badge pill
-        state_badge = QLabel("  Not downloaded  ")
+        state_badge = QLabel(tr("  Not downloaded  "))
         state_badge.setStyleSheet(f"""
             QLabel {{
                 color: {accent_color};
@@ -85,14 +86,14 @@ class AssellaPendingDialog(QDialog):
         info_lay.setSpacing(6)
 
         status_lbl = QLabel(
-            "• <b>Status:</b> Registered with SLSsteam in <code>AdditionalApps</code>, but no game files exist on disk."
+            tr("• <b>Status:</b> Registered with SLSsteam in <code>AdditionalApps</code>, but no game files exist on disk.")
         )
         status_lbl.setWordWrap(True)
         status_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 9pt; background: transparent;")
         info_lay.addWidget(status_lbl)
 
         desc_lbl = QLabel(
-            "• <b>Action:</b> You can start a fresh installation to download game files, or cleanly remove it from AdditionalApps."
+            tr("• <b>Action:</b> You can start a fresh installation to download game files, or cleanly remove it from AdditionalApps.")
         )
         desc_lbl.setWordWrap(True)
         desc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 9pt; background: transparent;")
@@ -105,12 +106,12 @@ class AssellaPendingDialog(QDialog):
         btns.setContentsMargins(0, 4, 0, 0)
         btns.setSpacing(8)
 
-        remove_btn = QPushButton("Remove from AdditionalApps")
+        remove_btn = QPushButton(tr("Remove from AdditionalApps"))
         remove_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         remove_btn.setFixedHeight(32)
         remove_btn.setToolTip(
-            "Purges the game from SLSsteam config.yaml and sends uninstall command.\n"
-            "Nothing is downloaded yet, so no files will be lost."
+            tr("Purges the game from SLSsteam config.yaml and sends uninstall command.\n"
+            "Nothing is downloaded yet, so no files will be lost.")
         )
         remove_btn.setStyleSheet("""
             QPushButton {
@@ -132,7 +133,7 @@ class AssellaPendingDialog(QDialog):
 
         btns.addStretch(1)
 
-        close_btn = QPushButton("Close")
+        close_btn = QPushButton(tr("Close"))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         close_btn.setFixedHeight(32)
         close_btn.setStyleSheet("""
@@ -152,7 +153,7 @@ class AssellaPendingDialog(QDialog):
         close_btn.clicked.connect(self.reject)
         btns.addWidget(close_btn)
 
-        download_btn = QPushButton("Download Game")
+        download_btn = QPushButton(tr("Download Game"))
         download_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         download_btn.setFixedHeight(32)
         download_btn.setStyleSheet(f"""
@@ -186,7 +187,7 @@ class AssellaPendingDialog(QDialog):
         ok, msg = remove_pending_assella_game(self.game)
         if not ok:
             from ui.dialogs.themed_message_box import ThemedMessageBox
-            ThemedMessageBox.warning(self, "Remove from AdditionalApps", msg)
+            ThemedMessageBox.warning(self, tr("Remove from AdditionalApps"), msg)
             return
         self.removed = True
         self.accept()

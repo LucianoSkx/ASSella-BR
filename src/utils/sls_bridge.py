@@ -5,6 +5,7 @@ Provides bidirectional communication between ASSella and SLSsteam
 via the assella_bridge.lua plugin.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -47,9 +48,9 @@ class SLSBridge:
 
             cls._server_thread = threading.Thread(target=cls._listen_loop, daemon=True, name="SLSBridgeIPC")
             cls._server_thread.start()
-            logger.info(f"[SLSBridge] IPC server listening at {ASSELLA_IPC_SOCKET}")
+            logger.info(tr('[SLSBridge] IPC server listening at {0}').format(ASSELLA_IPC_SOCKET))
         except Exception as e:
-            logger.warning(f"[SLSBridge] Failed to start IPC server: {e}")
+            logger.warning(tr('[SLSBridge] Failed to start IPC server: {0}').format(e))
 
     @classmethod
     def stop(cls) -> None:
@@ -86,7 +87,7 @@ class SLSBridge:
                 continue
             except Exception as e:
                 if cls._running:
-                    logger.debug(f"[SLSBridge] Accept error: {e}")
+                    logger.debug(tr('[SLSBridge] Accept error: {0}').format(e))
 
     @classmethod
     def _handle_incoming_message(cls, text: str, conn: socket.socket) -> None:
@@ -94,13 +95,13 @@ class SLSBridge:
             payload = json.loads(text)
             cls._latest_status = payload
             cls._last_seen = time.time()
-            logger.debug(f"[SLSBridge] Received from Steam plugin: {payload}")
+            logger.debug(tr('[SLSBridge] Received from Steam plugin: {0}').format(payload))
 
             # Send back acknowledgment
             resp = json.dumps({"status": "ok", "ack": payload.get("event", "event")}) + "\n"
             conn.sendall(resp.encode("utf-8"))
         except Exception as e:
-            logger.debug(f"[SLSBridge] Failed to parse bridge message: {e}")
+            logger.debug(tr('[SLSBridge] Failed to parse bridge message: {0}').format(e))
 
     @classmethod
     def is_bridge_active(cls, timeout: float = 30.0) -> bool:
@@ -118,7 +119,7 @@ class SLSBridge:
         SLSsteam's built-in CFileWatcher automatically detects modifications to
         config.yaml and hot-reloads settings without needing forced API signals.
         """
-        logger.debug("[SLSBridge] SLSsteam inotify watcher handles config reload automatically")
+        logger.debug(tr("[SLSBridge] SLSsteam inotify watcher handles config reload automatically"))
         return True
 
     @classmethod
@@ -133,5 +134,5 @@ class SLSBridge:
                 json.dump(payload, f)
             return cls.notify_reload()
         except Exception as e:
-            logger.error(f"[SLSBridge] Failed to send command {cmd}: {e}")
+            logger.error(tr('[SLSBridge] Failed to send command {0}: {1}').format(cmd, e))
             return False

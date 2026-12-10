@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -26,10 +27,10 @@ logger = logging.getLogger(__name__)
 def ensure_slssteam_api_enabled(config_path: Path) -> bool:
     """Ensure SLSsteam API is enabled in config.yaml."""
     if not is_slssteam_mode_enabled():
-        logger.debug("Steam integration is disabled, skipping API enable check")
+        logger.debug(tr("Steam integration is disabled, skipping API enable check"))
         return False
     if not is_slssteam_config_management_enabled():
-        logger.debug("SLSsteam config management disabled, skipping API enable check")
+        logger.debug(tr("SLSsteam config management disabled, skipping API enable check"))
         return False
     return update_yaml_boolean_value(config_path, "API", True)
 
@@ -43,15 +44,15 @@ def ensure_slssteam_logging_enabled(config_path: Path) -> bool:
     Preserves indentation, surrounding lines, comments, and file inode.
     """
     if not is_slssteam_mode_enabled():
-        logger.debug("Steam integration is disabled, skipping logging enable check")
+        logger.debug(tr("Steam integration is disabled, skipping logging enable check"))
         return False
     if not is_slssteam_config_management_enabled():
-        logger.debug("SLSsteam config management disabled, skipping logging enable check")
+        logger.debug(tr("SLSsteam config management disabled, skipping logging enable check"))
         return False
 
     try:
         if not config_path.exists():
-            logger.warning(f"Config file not found at {config_path}")
+            logger.warning(tr('Config file not found at {0}').format(config_path))
             return False
 
         with open(config_path, "r", encoding="utf-8", errors="replace") as f:
@@ -78,7 +79,7 @@ def ensure_slssteam_logging_enabled(config_path: Path) -> bool:
 
             # Check if Once bit (0x2) is already enabled
             if (current_val & 0x2) != 0:
-                logger.debug(f"LogLevels in {config_path} already has Once flag enabled (0x{current_val:X})")
+                logger.debug(tr('LogLevels in {0} already has Once flag enabled (0x{1:X})').format(config_path, current_val))
                 return False
 
             new_val = current_val | 0x2
@@ -90,7 +91,7 @@ def ensure_slssteam_logging_enabled(config_path: Path) -> bool:
             if not _atomic_write(config_path, new_content):
                 return False
 
-            logger.info(f"Updated SLSsteam LogLevels from 0x{current_val:X} to {hex_str} in {config_path}")
+            logger.info(tr('Updated SLSsteam LogLevels from 0x{0:X} to {1} in {2}').format(current_val, hex_str, config_path))
             return True
 
         # 2. Check for old enum format: "LogLevel: <value>"
@@ -121,22 +122,22 @@ def ensure_slssteam_logging_enabled(config_path: Path) -> bool:
                 if not _atomic_write(config_path, new_content):
                     return False
 
-                logger.info(f"Updated old SLSsteam LogLevel from {current_val} to 0 in {config_path}")
+                logger.info(tr('Updated old SLSsteam LogLevel from {0} to 0 in {1}').format(current_val, config_path))
                 return True
             else:
-                logger.debug(f"Old LogLevel in {config_path} is already 0 (Once)")
+                logger.debug(tr('Old LogLevel in {0} is already 0 (Once)').format(config_path))
                 return False
 
-        logger.debug(f"No LogLevels/LogLevel key found in {config_path} (default enables all)")
+        logger.debug(tr('No LogLevels/LogLevel key found in {0} (default enables all)').format(config_path))
         return False
 
     except OSError as e:
-        logger.error(f"Failed to ensure SLSsteam logging in {config_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to ensure SLSsteam logging in {0}: {1}').format(config_path, e), exc_info=True)
         return False
 
 def ensure_smart_tickets_enabled(config_path: Optional[Path] = None, enable: bool = True) -> bool:
     """Deprecated: Upstream SLSsteam removed SmartTickets; ASSella no longer manages this flag."""
-    logger.debug("ensure_smart_tickets_enabled: SmartTickets is deprecated and no longer managed in SLSsteam config.")
+    logger.debug(tr("ensure_smart_tickets_enabled: SmartTickets is deprecated and no longer managed in SLSsteam config."))
     return True
 
 def is_smart_tickets_enabled(config_path: Optional[Path] = None) -> bool:
@@ -203,7 +204,7 @@ def _enable_once_flag(content: str) -> Optional[str]:
         replacement = f"{indent}LogLevel: 0{comment_str}"
         return _LOG_LEVEL_PATTERN.sub(replacement, content, count=1)
 
-    logger.debug("No LogLevels/LogLevel key found (default enables all)")
+    logger.debug(tr("No LogLevels/LogLevel key found (default enables all)"))
     return None
 
 
@@ -224,11 +225,11 @@ def ensure_slssteam_prerequisites(config_path: Optional[Path] = None) -> bool:
         config_path = get_user_config_path()
 
     if not config_path.exists():
-        logger.debug(f"ensure_slssteam_prerequisites: Config not found at {config_path}")
+        logger.debug(tr('ensure_slssteam_prerequisites: Config not found at {0}').format(config_path))
         return False
 
     if not is_slssteam_config_management_enabled():
-        logger.debug("ensure_slssteam_prerequisites: SLS config management disabled in settings")
+        logger.debug(tr("ensure_slssteam_prerequisites: SLS config management disabled in settings"))
         return False
 
     try:
@@ -258,11 +259,11 @@ def ensure_slssteam_prerequisites(config_path: Optional[Path] = None) -> bool:
                 editor.content = content
                 editor.has_changes = True
         if not editor.committed_successfully:
-            logger.error(f"ensure_slssteam_prerequisites: Could not write {config_path}")
+            logger.error(tr('ensure_slssteam_prerequisites: Could not write {0}').format(config_path))
             return False
         if changed:
-            logger.info(f"Silently ensured SLSsteam prerequisites in config.yaml ({', '.join(changed)})")
+            logger.info(tr('Silently ensured SLSsteam prerequisites in config.yaml ({0})').format(', '.join(changed)))
         return bool(changed)
     except Exception as e:
-        logger.warning(f"Error ensuring SLSsteam prerequisites: {e}")
+        logger.warning(tr('Error ensuring SLSsteam prerequisites: {0}').format(e))
         return False

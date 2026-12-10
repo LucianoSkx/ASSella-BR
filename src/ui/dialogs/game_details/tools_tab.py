@@ -39,6 +39,7 @@ from utils.yaml_config_manager import (
     add_dlc_data_batch,
     remove_dlc_data,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,7 @@ def _dismiss_steamless_loading(dialog) -> None:
             overlay.close()
             overlay.deleteLater()
         except (RuntimeError, AttributeError) as exc:
-            logger.debug("Could not dismiss Steamless loading overlay: %s", exc)
+            logger.debug(tr("Could not dismiss Steamless loading overlay: %s"), exc)
     dialog._steamless_loading_overlay = None
 
 
@@ -194,7 +195,7 @@ def _disconnect_steamless_signal(dialog) -> None:
             try:
                 sig.disconnect(slot)
             except (RuntimeError, TypeError) as exc:
-                logger.debug("Steamless signal disconnect ignored: %s", exc)
+                logger.debug(tr("Steamless signal disconnect ignored: %s"), exc)
     dialog._steamless_done_slot = None
     dialog._steamless_tm_ref = None
 
@@ -233,13 +234,13 @@ def _show_steamless_overlay_if_running(dialog, accent_color: str) -> None:
 
         overlay = PixelLoadingOverlay(
             parent=dialog,
-            label="Scanning for SteamStub DRM...",
+            label=tr("Scanning for SteamStub DRM..."),
             accent_color=accent_color,
         )
         dialog._steamless_loading_overlay = overlay
         overlay.show_centered()
     except Exception as exc:
-        logger.debug("Could not show Steamless loading overlay: %s", exc)
+        logger.debug(tr("Could not show Steamless loading overlay: %s"), exc)
 
 
 def _launch_steamless_with_feedback(
@@ -263,8 +264,8 @@ def _launch_steamless_with_feedback(
     if tm is None:
         ThemedMessageBox.warning(
             dialog,
-            "Task Manager Unavailable",
-            "Cannot run Steamless because TaskManager is not available.",
+            tr("Task Manager Unavailable"),
+            tr("Cannot run Steamless because TaskManager is not available."),
         )
         return
 
@@ -280,7 +281,7 @@ def _launch_steamless_with_feedback(
         if hasattr(dialog, "b_steamless_cli") and dialog.b_steamless_cli:
             dialog.b_steamless_cli.setEnabled(False)
         if clicked_btn and not sip.isdeleted(clicked_btn):
-            clicked_btn.setText("Scanning...")
+            clicked_btn.setText(tr('Scanning...'))
 
         def _on_done():
             _finish_steamless_ui(dialog)
@@ -302,7 +303,7 @@ def _launch_steamless_with_feedback(
             try:
                 timer.timeout.disconnect()
             except (RuntimeError, TypeError) as exc:
-                logger.debug("Steamless timer disconnect ignored: %s", exc)
+                logger.debug(tr("Steamless timer disconnect ignored: %s"), exc)
         timer.timeout.connect(
             lambda ac_val=accent_color: _show_steamless_overlay_if_running(dialog, ac_val)
         )
@@ -346,12 +347,12 @@ def init_tools_tab(dialog) -> None:
     # ──────────────────────────────────────────
     # Section 1: DRM & Emulation
     # ──────────────────────────────────────────
-    grid.addWidget(section_title("DRM & Emulation", ac))
+    grid.addWidget(section_title(tr('DRM & Emulation'), ac))
 
     # Row 1: Steamless (Python) | Steamless (.NET CLI)
     dialog.b_steamless_aio = _btn(
         _STEAMLESS_AIO_LABEL,
-        tip="Remove Steam DRM using Python Steamless (AIO)",
+        tip=tr('Remove Steam DRM using Python Steamless (AIO)'),
         height=34,
     )
     dialog.b_steamless_aio.clicked.connect(
@@ -362,7 +363,7 @@ def init_tools_tab(dialog) -> None:
 
     dialog.b_steamless_cli = _btn(
         _STEAMLESS_CLI_LABEL,
-        tip="Remove Steam DRM using .NET 9 Steamless CLI",
+        tip=tr('Remove Steam DRM using .NET 9 Steamless CLI'),
         height=34,
     )
     dialog.b_steamless_cli.clicked.connect(
@@ -382,15 +383,15 @@ def init_tools_tab(dialog) -> None:
 
     # Row 2: Apply Goldberg | Remove Goldberg
     dialog.gb_apply_btn = _btn(
-        "Apply Goldberg",
-        tip="Apply Goldberg Steam emulator to this game",
+        tr('Apply Goldberg'),
+        tip=tr('Apply Goldberg Steam emulator to this game'),
         height=34,
     )
 
     dialog.gb_remove_btn = _btn(
-        "Remove Goldberg",
+        tr('Remove Goldberg'),
         variant="danger",
-        tip="Remove Goldberg Steam emulator from this game",
+        tip=tr('Remove Goldberg Steam emulator from this game'),
         height=34,
     )
     dialog.gb_remove_btn.setEnabled(False)
@@ -432,8 +433,8 @@ def init_tools_tab(dialog) -> None:
         if tm is None:
             ThemedMessageBox.warning(
                 dialog,
-                "Task Manager Unavailable",
-                "Cannot apply Goldberg because TaskManager is not available.",
+                tr("Task Manager Unavailable"),
+                tr("Cannot apply Goldberg because TaskManager is not available."),
             )
             return
         tm.apply_goldberg_to_game(path, dialog.appid, name, show_dialog=True)
@@ -454,8 +455,8 @@ def init_tools_tab(dialog) -> None:
         if tm is None:
             ThemedMessageBox.warning(
                 dialog,
-                "Task Manager Unavailable",
-                "Cannot remove Goldberg because TaskManager is not available.",
+                tr("Task Manager Unavailable"),
+                tr("Cannot remove Goldberg because TaskManager is not available."),
             )
             return
         tm.remove_goldberg_from_game(path, dialog.appid, name, show_dialog=True)
@@ -468,7 +469,7 @@ def init_tools_tab(dialog) -> None:
     dialog.gb_remove_btn.clicked.connect(_remove_gb)
 
     if not is_component_available("goldberg"):
-        dialog.gb_remove_btn.setToolTip("Goldberg is not downloaded on this machine.")
+        dialog.gb_remove_btn.setToolTip(tr("Goldberg is not downloaded on this machine."))
         dialog.gb_remove_btn.setEnabled(False)
 
     gb_row_widget = QWidget()
@@ -486,7 +487,7 @@ def init_tools_tab(dialog) -> None:
     # ──────────────────────────────────────────
     # Section 2: Depots & Installation
     # ──────────────────────────────────────────
-    grid.addWidget(section_title("Depots & Installation", ac))
+    grid.addWidget(section_title(tr('Depots & Installation'), ac))
 
     depots_row_widget = QWidget()
     depots_row = QHBoxLayout(depots_row_widget)
@@ -507,15 +508,15 @@ def init_tools_tab(dialog) -> None:
     cr_layout.setContentsMargins(0, 0, 0, 0)
     cr_layout.setSpacing(0)
 
-    dialog.choose_depots_btn = _btn("Choose...", variant="pill-accent", height=34)
+    dialog.choose_depots_btn = _btn(tr('Choose...'), variant="pill-accent", height=34)
     dialog.choose_depots_btn.clicked.connect(dialog._configure_depots_wrapper)
 
     cr_divider = QFrame()
     cr_divider.setFixedWidth(1)
     cr_divider.setStyleSheet("background: rgba(255, 255, 255, 0.12);")
 
-    reset_btn = _btn("Reset", variant="pill-danger", height=34)
-    reset_btn.setFixedWidth(60)
+    reset_btn = _btn(tr('Reset'), variant="pill-danger", height=34)
+    reset_btn.setFixedWidth(96)
     reset_btn.clicked.connect(dialog._reset_depots_wrapper)
 
     cr_layout.addWidget(dialog.choose_depots_btn, 1)
@@ -526,7 +527,7 @@ def init_tools_tab(dialog) -> None:
     if is_atom:
         dialog.choose_depots_btn.setEnabled(False)
         reset_btn.setEnabled(False)
-        tooltip_msg = "Depot selection is managed automatically by Steam for AT0-M games."
+        tooltip_msg = tr("Depot selection is managed automatically by Steam for AT0-M games.")
         dialog.choose_depots_btn.setToolTip(tooltip_msg)
         reset_btn.setToolTip(tooltip_msg)
         choose_reset_group.setStyleSheet("""
@@ -540,8 +541,8 @@ def init_tools_tab(dialog) -> None:
     depots_row.addWidget(choose_reset_group, 1)
 
     dialog.fix_btn = _btn(
-        "Fix Installation",
-        tip="Repairs game installation and forces Steam verification.",
+        tr('Fix Installation'),
+        tip=tr('Repairs game installation and forces Steam verification.'),
         height=34,
     )
 
@@ -553,8 +554,8 @@ def init_tools_tab(dialog) -> None:
         else:
             ThemedMessageBox.warning(
                 dialog,
-                "Action Unavailable",
-                "Fix Installation is not available in this context.",
+                tr("Action Unavailable"),
+                tr("Fix Installation is not available in this context."),
             )
 
     dialog.fix_btn.clicked.connect(_on_fix_clicked)
@@ -565,7 +566,7 @@ def init_tools_tab(dialog) -> None:
     from utils import desktop_shortcuts
 
     if desktop_shortcuts.supported() and not is_atom:
-        dialog.desktop_btn = _btn("Desktop", tip="Checking for a shortcut...", height=34)
+        dialog.desktop_btn = _btn(tr('Desktop'), tip=tr('Checking for a shortcut...'), height=34)
         dialog.desktop_btn.setEnabled(False)
         depots_row.addWidget(dialog.desktop_btn, 1)
         _wire_desktop_button(dialog)
@@ -579,7 +580,7 @@ def init_tools_tab(dialog) -> None:
     # ──────────────────────────────────────────
     # Section 3: Utility & Store Links
     # ──────────────────────────────────────────
-    grid.addWidget(section_title("Utility & Store Links", ac))
+    grid.addWidget(section_title(tr('Utility & Store Links'), ac))
 
     links_row_widget = QWidget()
     links_row = QHBoxLayout(links_row_widget)
@@ -588,16 +589,16 @@ def init_tools_tab(dialog) -> None:
 
     is_real_app = dialog.appid not in ("0", "N/A", "unknown")
 
-    steam_btn = _btn("Open Store", height=34)
+    steam_btn = _btn(tr('Open Store'), height=34)
     steam_btn.setEnabled(is_real_app)
     if not is_real_app:
-        steam_btn.setToolTip("No valid Steam App ID for this game")
+        steam_btn.setToolTip(tr("No valid Steam App ID for this game"))
     steam_btn.clicked.connect(
         lambda: QDesktopServices.openUrl(QUrl(f"https://store.steampowered.com/app/{dialog.appid}/"))
     )
     links_row.addWidget(steam_btn, 1)
 
-    prefix_btn = _btn("Open Prefix", height=34)
+    prefix_btn = _btn(tr('Open Prefix'), height=34)
 
     compat_path = None
     if platform.system() == "Linux" and is_real_app:
@@ -610,9 +611,9 @@ def init_tools_tab(dialog) -> None:
     has_prefix = bool(compat_path and os.path.exists(compat_path))
     prefix_btn.setEnabled(has_prefix)
     if has_prefix:
-        prefix_btn.setToolTip(f"Open Proton prefix: {compat_path}")
+        prefix_btn.setToolTip(tr('Open Proton prefix: {0}').format(compat_path,))
     else:
-        prefix_btn.setToolTip("No Proton prefix found on disk")
+        prefix_btn.setToolTip(tr("No Proton prefix found on disk"))
 
     if has_prefix and compat_path:
         def _open_prefix():
@@ -624,14 +625,14 @@ def init_tools_tab(dialog) -> None:
         prefix_btn.clicked.connect(_open_prefix)
     links_row.addWidget(prefix_btn, 1)
 
-    copy_appid = _btn("Copy App ID", tip="Copy Steam App ID to clipboard", height=34)
+    copy_appid = _btn(tr('Copy App ID'), tip=tr('Copy Steam App ID to clipboard'), height=34)
     copy_appid.setEnabled(is_real_app)
     if not is_real_app:
-        copy_appid.setToolTip("No valid Steam App ID for this game")
+        copy_appid.setToolTip(tr("No valid Steam App ID for this game"))
     copy_appid.clicked.connect(lambda: QApplication.clipboard().setText(dialog.appid))
     links_row.addWidget(copy_appid, 1)
 
-    copy_path = _btn("Copy Path", tip="Copy game installation path to clipboard", height=34)
+    copy_path = _btn(tr('Copy Path'), tip=tr('Copy game installation path to clipboard'), height=34)
     copy_path.clicked.connect(
         lambda: QApplication.clipboard().setText(str(dialog.game_data.get("install_path", "")))
     )
@@ -644,9 +645,9 @@ def init_tools_tab(dialog) -> None:
     # ──────────────────────────────────────────
     # Section 4: Experimental DLC Tools
     # ──────────────────────────────────────────
-    grid.addWidget(section_title("Experimental DLC Tools", ac))
+    grid.addWidget(section_title(tr('Experimental DLC Tools'), ac))
 
-    dialog.dlcdata_exp_btn = _btn("Move DLC to DlcData (Advanced)", variant="warn", height=34)
+    dialog.dlcdata_exp_btn = _btn(tr('Move DLC to DlcData (Advanced)'), variant="warn", height=34)
     refresh_dlcdata_btn_text(dialog)
     dialog.dlcdata_exp_btn.clicked.connect(lambda: handle_move_dlc_to_dlcdata(dialog))
     grid.addWidget(dialog.dlcdata_exp_btn)
@@ -673,19 +674,19 @@ def refresh_drm_emulation_state(dialog, is_applied=None) -> None:
             dialog.sl_row_widget.setVisible(False)
         if hasattr(dialog, "b_steamless_aio") and dialog.b_steamless_aio:
             dialog.b_steamless_aio.setEnabled(False)
-            dialog.b_steamless_aio.setToolTip("Not available in DLC-Only mode")
+            dialog.b_steamless_aio.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "b_steamless_cli") and dialog.b_steamless_cli:
             dialog.b_steamless_cli.setEnabled(False)
-            dialog.b_steamless_cli.setToolTip("Not available in DLC-Only mode")
+            dialog.b_steamless_cli.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "gb_apply_btn") and dialog.gb_apply_btn:
             dialog.gb_apply_btn.setEnabled(False)
-            dialog.gb_apply_btn.setToolTip("Not available in DLC-Only mode")
+            dialog.gb_apply_btn.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "gb_remove_btn") and dialog.gb_remove_btn:
             dialog.gb_remove_btn.setEnabled(False)
-            dialog.gb_remove_btn.setToolTip("Not available in DLC-Only mode")
+            dialog.gb_remove_btn.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "fix_btn") and dialog.fix_btn:
             dialog.fix_btn.setEnabled(False)
-            dialog.fix_btn.setToolTip("Not needed for DLC-only games")
+            dialog.fix_btn.setToolTip(tr("Not needed for DLC-only games"))
         return
 
     # Regular game mode - enable / configure buttons
@@ -694,43 +695,43 @@ def refresh_drm_emulation_state(dialog, is_applied=None) -> None:
         dialog.sl_row_widget.setVisible(True)
     if hasattr(dialog, "b_steamless_aio") and dialog.b_steamless_aio:
         dialog.b_steamless_aio.setEnabled(not steamless_busy)
-        dialog.b_steamless_aio.setToolTip("Remove Steam DRM using Python Steamless (AIO)")
+        dialog.b_steamless_aio.setToolTip(tr("Remove Steam DRM using Python Steamless (AIO)"))
     if hasattr(dialog, "b_steamless_cli") and dialog.b_steamless_cli:
         dialog.b_steamless_cli.setEnabled(not steamless_busy)
-        dialog.b_steamless_cli.setToolTip("Remove Steam DRM using .NET 9 Steamless CLI")
+        dialog.b_steamless_cli.setToolTip(tr("Remove Steam DRM using .NET 9 Steamless CLI"))
     if hasattr(dialog, "fix_btn") and dialog.fix_btn:
         if is_standalone:
             dialog.fix_btn.setEnabled(False)
-            dialog.fix_btn.setToolTip("Fix Installation is unavailable for Standalone / Custom Folder games.")
+            dialog.fix_btn.setToolTip(tr("Fix Installation is unavailable for Standalone / Custom Folder games."))
         else:
             dialog.fix_btn.setEnabled(True)
-            dialog.fix_btn.setToolTip("Repairs game installation and forces Steam verification.")
+            dialog.fix_btn.setToolTip(tr("Repairs game installation and forces Steam verification."))
     if hasattr(dialog, "desktop_btn") and dialog.desktop_btn and is_standalone:
         dialog.desktop_btn.setEnabled(False)
-        dialog.desktop_btn.setToolTip("Steam desktop shortcuts require games installed in Steam libraries.")
+        dialog.desktop_btn.setToolTip(tr("Steam desktop shortcuts require games installed in Steam libraries."))
 
     if hasattr(dialog, "gb_apply_btn") and hasattr(dialog, "gb_remove_btn"):
         if applied:
             dialog.gb_apply_btn.setEnabled(False)
-            dialog.gb_apply_btn.setToolTip("Goldberg is currently applied")
+            dialog.gb_apply_btn.setToolTip(tr("Goldberg is currently applied"))
             dialog.gb_remove_btn.setEnabled(True)
-            dialog.gb_remove_btn.setToolTip("Remove Goldberg Steam emulator from this game")
+            dialog.gb_remove_btn.setToolTip(tr("Remove Goldberg Steam emulator from this game"))
         else:
             dialog.gb_apply_btn.setEnabled(True)
-            dialog.gb_apply_btn.setToolTip("Apply Goldberg Steam emulator to this game")
+            dialog.gb_apply_btn.setToolTip(tr("Apply Goldberg Steam emulator to this game"))
             dialog.gb_remove_btn.setEnabled(False)
-            dialog.gb_remove_btn.setToolTip("Goldberg is not applied")
+            dialog.gb_remove_btn.setToolTip(tr("Goldberg is not applied"))
 
 
 def update_depot_label(dialog) -> None:
     """Updates choose depots button label based on stored selection."""
     if _is_atom(dialog):
         if hasattr(dialog, "choose_depots_btn") and dialog.choose_depots_btn:
-            dialog.choose_depots_btn.setText("Depots: AT0-M")
+            dialog.choose_depots_btn.setText(tr("Depots: AT0-M"))
             dialog.choose_depots_btn.setEnabled(False)
         return
 
-    btn_text = "Depots: Select"
+    btn_text = tr('Depots: Select')
     if dialog.settings:
         val = dialog.settings.value(f"depot_selection/{dialog.appid}", "", type=str)
         if val:
@@ -745,9 +746,9 @@ def update_depot_label(dialog) -> None:
                 elif sel:
                     btn_text = f"Depots: {len(sel)} Selected"
                 else:
-                    btn_text = "Depots: Select"
+                    btn_text = tr('Depots: Select')
             except Exception as exc:
-                logger.debug("Failed to parse depot_selection for AppID %s: %s", getattr(dialog, "appid", "?"), exc)
+                logger.debug(tr("Failed to parse depot_selection for AppID %s: %s"), getattr(dialog, "appid", "?"), exc)
     if hasattr(dialog, "choose_depots_btn") and dialog.choose_depots_btn:
         dialog.choose_depots_btn.setText(btn_text)
 
@@ -759,25 +760,25 @@ def refresh_dlcdata_btn_text(dialog) -> None:
     from utils.game_modes import is_standalone_game
     if is_standalone_game(dialog.game_data):
         dialog.dlcdata_exp_btn.setEnabled(False)
-        dialog.dlcdata_exp_btn.setText("Move DLC to DlcData (Advanced)")
-        dialog.dlcdata_exp_btn.setToolTip("Unavailable for Standalone / Custom Folder games.")
+        dialog.dlcdata_exp_btn.setText(tr("Move DLC to DlcData (Advanced)"))
+        dialog.dlcdata_exp_btn.setToolTip(tr("Unavailable for Standalone / Custom Folder games."))
         return
     try:
         cp = get_user_config_path()
         if cp.exists() and bool(get_dlc_data(cp, dialog.appid)):
-            dialog.dlcdata_exp_btn.setText("Revert DLC from DlcData (Advanced)")
+            dialog.dlcdata_exp_btn.setText(tr("Revert DLC from DlcData (Advanced)"))
         else:
-            dialog.dlcdata_exp_btn.setText("Move DLC to DlcData (Advanced)")
+            dialog.dlcdata_exp_btn.setText(tr("Move DLC to DlcData (Advanced)"))
     except Exception as exc:
-        logger.debug("Could not refresh DlcData button text: %s", exc)
-        dialog.dlcdata_exp_btn.setText("Move DLC to DlcData (Advanced)")
+        logger.debug(tr("Could not refresh DlcData button text: %s"), exc)
+        dialog.dlcdata_exp_btn.setText(tr("Move DLC to DlcData (Advanced)"))
 
 
 def handle_move_dlc_to_dlcdata(dialog) -> None:
     """Moves all DLC entries into DlcData or reverts them."""
     cp = get_user_config_path()
     if not cp.exists():
-        ThemedMessageBox.warning(dialog, "Config Not Found", "SLSsteam config.yaml could not be found.")
+        ThemedMessageBox.warning(dialog, tr("Config Not Found"), tr("SLSsteam config.yaml could not be found."))
         return
 
     current_dlcs = get_dlc_data(cp, dialog.appid)
@@ -786,36 +787,29 @@ def handle_move_dlc_to_dlcdata(dialog) -> None:
     if current_dlcs:
         ans = ThemedMessageBox.question(
             dialog,
-            "Revert DLC from DlcData",
-            f"This game currently has {len(current_dlcs)} DLC(s) configured under DlcData in SLSsteam config.yaml.\n\n"
-            f"Are you sure you want to revert and remove these DLC entries from DlcData for '{game_name}'?",
+            tr("Revert DLC from DlcData"),
+            tr("This game currently has {0} DLC(s) configured under DlcData in SLSsteam config.yaml.\n\nAre you sure you want to revert and remove these DLC entries from DlcData for '{1}'?").format(len(current_dlcs), game_name),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         )
         if ans == ThemedMessageBox.StandardButton.Yes:
             if remove_dlc_data(cp, dialog.appid):
                 ThemedMessageBox.information(
                     dialog,
-                    "DlcData Reverted",
-                    f"✓ Successfully removed DlcData entries for '{game_name}'.",
+                    tr("DlcData Reverted"),
+                    tr("✓ Successfully removed DlcData entries for '{0}'.").format(game_name,),
                 )
             else:
-                ThemedMessageBox.warning(dialog, "Action Failed", "Could not remove entries from DlcData.")
+                ThemedMessageBox.warning(dialog, tr("Action Failed"), tr("Could not remove entries from DlcData."))
             refresh_dlcdata_btn_text(dialog)
         return
 
     # Move to DlcData Option
     warn_msg = (
-        f"⚠️ EXPERIMENTAL / ADVANCED OPTION\n\n"
-        f"This will scan all DLCs for '{game_name}' (AppID {dialog.appid}) "
-        f"and write them to the DlcData section in SLSsteam config.yaml.\n\n"
-        f"Notice: This is NOT needed in normal cases! It is only required for rare games "
-        f"or games hitting Steam's 64 DLC limit where in-game DLCs do not appear unlocked.\n\n"
-        f"You can revert this action at any time using this same button.\n\n"
-        f"Do you want to proceed?"
+        tr("⚠️ EXPERIMENTAL / ADVANCED OPTION\n\nThis will scan all DLCs for '{0}' (AppID {1}) and write them to the DlcData section in SLSsteam config.yaml.\n\nNotice: This is NOT needed in normal cases! It is only required for rare games or games hitting Steam's 64 DLC limit where in-game DLCs do not appear unlocked.\n\nYou can revert this action at any time using this same button.\n\nDo you want to proceed?").format(game_name, dialog.appid)
     )
     ans = ThemedMessageBox.question(
         dialog,
-        "Move DLC to DlcData (Advanced)",
+        tr("Move DLC to DlcData (Advanced)"),
         warn_msg,
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
     )
@@ -823,7 +817,7 @@ def handle_move_dlc_to_dlcdata(dialog) -> None:
         return
 
     dialog.dlcdata_exp_btn.setEnabled(False)
-    dialog.dlcdata_exp_btn.setText("Fetching DLCs...")
+    dialog.dlcdata_exp_btn.setText(tr("Fetching DLCs..."))
 
     def _bg_fetch_and_add():
         try:
@@ -834,8 +828,8 @@ def handle_move_dlc_to_dlcdata(dialog) -> None:
                         return
                     ThemedMessageBox.information(
                         dialog,
-                        "No DLCs Found",
-                        f"No downloadable or store DLCs could be found for '{game_name}'.",
+                        tr("No DLCs Found"),
+                        tr("No downloadable or store DLCs could be found for '{0}'.").format(game_name,),
                     )
                     dialog.dlcdata_exp_btn.setEnabled(True)
                     refresh_dlcdata_btn_text(dialog)
@@ -852,15 +846,14 @@ def handle_move_dlc_to_dlcdata(dialog) -> None:
                 if write_ok:
                     ThemedMessageBox.information(
                         dialog,
-                        "DLCs Moved to DlcData",
-                        f"✓ Successfully wrote {count} DLC(s) for '{game_name}' to DlcData in config.yaml.\n\n"
-                        f"SLSsteam will now explicitly report all these DLCs to the game.",
+                        tr("DLCs Moved to DlcData"),
+                        tr("✓ Successfully wrote {0} DLC(s) for '{1}' to DlcData in config.yaml.\n\nSLSsteam will now explicitly report all these DLCs to the game.").format(count, game_name),
                     )
                 else:
                     ThemedMessageBox.critical(
                         dialog,
-                        "Write Failed",
-                        "Failed to write entries to DlcData in config.yaml.",
+                        tr("Write Failed"),
+                        tr("Failed to write entries to DlcData in config.yaml."),
                     )
                 dialog.dlcdata_exp_btn.setEnabled(True)
                 refresh_dlcdata_btn_text(dialog)
@@ -872,7 +865,7 @@ def handle_move_dlc_to_dlcdata(dialog) -> None:
             def _on_error(err: str):
                 if sip.isdeleted(dialog):
                     return
-                ThemedMessageBox.critical(dialog, "Error", f"Failed to move DLCs: {err}")
+                ThemedMessageBox.critical(dialog, tr("Error"), tr('Failed to move DLCs: {0}').format(err,))
                 dialog.dlcdata_exp_btn.setEnabled(True)
                 refresh_dlcdata_btn_text(dialog)
 
@@ -889,8 +882,8 @@ def _wire_desktop_button(dialog) -> None:
     btn = dialog.desktop_btn
     if is_standalone_game(dialog.game_data):
         btn.setEnabled(False)
-        btn.setText("Desktop")
-        btn.setToolTip("Steam desktop shortcuts require games installed in Steam libraries.")
+        btn.setText(tr("Desktop"))
+        btn.setToolTip(tr("Steam desktop shortcuts require games installed in Steam libraries."))
         return
 
     appid = str(dialog.appid)
@@ -902,11 +895,11 @@ def _wire_desktop_button(dialog) -> None:
             return
         state["has"] = has
         btn.setEnabled(True)
-        btn.setText("Desktop: Remove" if has else "Desktop")
+        btn.setText(tr("Desktop: Remove") if has else tr("Desktop"))
         btn.setToolTip(
-            "Remove this game's shortcut from your app menu."
+            tr("Remove this game's shortcut from your app menu.")
             if has else
-            "Add this game to your app menu, with its SteamGridDB icon. The shortcut starts it through Steam."
+            tr("Add this game to your app menu, with its SteamGridDB icon. The shortcut starts it through Steam.")
         )
 
     def _run(work, busy_text: str) -> None:
@@ -925,9 +918,9 @@ def _wire_desktop_button(dialog) -> None:
                     return
                 _show(has)
                 if ok:
-                    ThemedMessageBox.information(dialog, "Desktop shortcut", msg)
+                    ThemedMessageBox.information(dialog, tr("Desktop shortcut"), msg)
                 else:
-                    ThemedMessageBox.warning(dialog, "Desktop shortcut", msg)
+                    ThemedMessageBox.warning(dialog, tr("Desktop shortcut"), msg)
 
             post_to_main_thread(_done)
 

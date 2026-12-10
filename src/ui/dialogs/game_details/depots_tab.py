@@ -42,6 +42,7 @@ from ui.dialogs.game_details.depots_tab_mixins import (
 )
 from ui.dialogs.game_details.hero_header import section_title
 from ui.dialogs.themed_message_box import confirm_steam_owned_override
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +225,7 @@ class DepotsTabController(
             if isinstance(dlg, QObject) and sip.isdeleted(dlg):
                 return True
         except Exception as e:
-            logger.debug(f"[DepotsTab] Destruction guard check fallback: {e}")
+            logger.debug(tr('[DepotsTab] Destruction guard check fallback: {0}').format(e))
         return False
 
     def _build_ui(self) -> None:
@@ -244,8 +245,8 @@ class DepotsTabController(
         layout.setSpacing(14)
 
         # Section 1: AdditionalApps (AppIDs & DLCs)
-        layout.addWidget(section_title("AppIDs & Licenses (AdditionalApps)", self.ac))
-        self.apps_table = _make_table(["AppID", "Name", "Config"], self.ac)
+        layout.addWidget(section_title(tr('AppIDs & Licenses (AdditionalApps)'), self.ac))
+        self.apps_table = _make_table([tr("AppID"), tr("Name"), tr("Config")], self.ac)
         self.apps_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Fixed
         )
@@ -260,13 +261,13 @@ class DepotsTabController(
         layout.addWidget(self.apps_table)
 
         self.apps_bulk_bar, self.apps_bulk_toggle = _make_bulk_toggle_bar(
-            "AppIDs", self._on_bulk_toggle_apps
+            tr("AppIDs"), self._on_bulk_toggle_apps
         )
         layout.addWidget(self.apps_bulk_bar)
 
         # Section 2: AdditionalDepots (Depots)
-        layout.addWidget(section_title("Depots Registered (AdditionalDepots)", self.ac))
-        self.depots_table = _make_table(["Depot ID", "Depot names", "Config"], self.ac)
+        layout.addWidget(section_title(tr('Depots Registered (AdditionalDepots)'), self.ac))
+        self.depots_table = _make_table([tr("Depot ID"), tr("Depot names"), tr("Config")], self.ac)
         self.depots_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Fixed
         )
@@ -281,14 +282,14 @@ class DepotsTabController(
         layout.addWidget(self.depots_table)
 
         self.depots_bulk_bar, self.depots_bulk_toggle = _make_bulk_toggle_bar(
-            "Depots", self._on_bulk_toggle_depots
+            tr("Depots"), self._on_bulk_toggle_depots
         )
         layout.addWidget(self.depots_bulk_bar)
 
         # Section 3: DecryptionKeys (Keys)
-        layout.addWidget(section_title("AES Decryption Keys (DecryptionKeys)", self.ac))
+        layout.addWidget(section_title(tr('AES Decryption Keys (DecryptionKeys)'), self.ac))
         self.keys_table = _make_table(
-            ["Target ID", "AES keys", "Config", "Local"], self.ac
+            [tr("Target ID"), tr("AES keys"), tr("Config"), tr("Local")], self.ac
         )
         self.keys_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Fixed
@@ -308,7 +309,7 @@ class DepotsTabController(
         layout.addWidget(self.keys_table)
 
         self.keys_bulk_bar, self.keys_bulk_toggle = _make_bulk_toggle_bar(
-            "Keys", self._on_bulk_toggle_keys
+            tr("Keys"), self._on_bulk_toggle_keys
         )
         layout.addWidget(self.keys_bulk_bar)
 
@@ -331,16 +332,16 @@ class DepotsTabController(
         bar_lay.setContentsMargins(0, 0, 0, 0)
         bar_lay.setSpacing(8)
 
-        self.refetch_btn = QPushButton("Refetch keys")
+        self.refetch_btn = QPushButton(tr("Refetch keys"))
         self.refetch_btn.setFixedHeight(30)
         self.refetch_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.refetch_btn.setStyleSheet(self._BTN_BASE_STYLE)
         self.refetch_btn.setToolTip(
-            "Download the latest keys and manifests for this game from Hubcap."
+            tr("Download the latest keys and manifests for this game from Hubcap.")
         )
 
         # View / Edit switch (replaces the old Unlock button; same confirmation).
-        self.unlock_btn = QPushButton("Unlock")
+        self.unlock_btn = QPushButton(tr("Unlock"))
         self.unlock_btn.setVisible(False)
 
         self.mode_seg = QFrame()
@@ -351,8 +352,8 @@ class DepotsTabController(
         seg_lay = QHBoxLayout(self.mode_seg)
         seg_lay.setContentsMargins(2, 2, 2, 2)
         seg_lay.setSpacing(2)
-        self.view_btn = QPushButton("View")
-        self.edit_btn = QPushButton("Edit")
+        self.view_btn = QPushButton(tr("View"))
+        self.edit_btn = QPushButton(tr("Edit"))
         for b in (self.view_btn, self.edit_btn):
             b.setCheckable(True)
             b.setFixedHeight(24)
@@ -367,16 +368,16 @@ class DepotsTabController(
         self.view_btn.setChecked(not self.is_unlocked)
         self.edit_btn.setChecked(self.is_unlocked)
         self.view_btn.setToolTip(
-            "Read-only: the switches show what SLSsteam has configured."
+            tr("Read-only: the switches show what SLSsteam has configured.")
         )
         self.edit_btn.setToolTip(
-            "Change which apps, depots and keys are in SLSsteam's config."
+            tr("Change which apps, depots and keys are in SLSsteam's config.")
         )
 
         self.view_btn.clicked.connect(self._on_view_btn_clicked)
         self.edit_btn.clicked.connect(self._on_edit_btn_clicked)
 
-        self.sync_btn = QPushButton("Save")
+        self.sync_btn = QPushButton(tr("Save"))
         self.sync_btn.setFixedHeight(30)
         self.sync_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.sync_btn.setStyleSheet(f"""
@@ -427,7 +428,7 @@ class DepotsTabController(
             self.mode_seg.setVisible(False)
             self.refetch_btn.setVisible(False)
             self.status_lbl.setText(
-                "Pick the DLCs to add. Steam-owned items require confirmation; unreleased items are greyed out and left untouched."
+                tr("Pick the DLCs to add. Steam-owned items require confirmation; unreleased items are greyed out and left untouched.")
             )
             self.status_lbl.setStyleSheet(
                 "color: rgba(255, 255, 255, 0.65); font-size: 8.5pt;"

@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -45,7 +46,7 @@ def _make_rel_path(file_path: str, base_dir: Optional[str]) -> str:
         if not rel.startswith(".."):
             return rel
     except ValueError as e:
-        logger.debug("Relative path computation fallback for %s: %s", file_path, e)
+        logger.debug(tr("Relative path computation fallback for %s: %s"), file_path, e)
     return os.path.basename(file_path)
 
 
@@ -167,21 +168,21 @@ class SteamlessIntegration(QObject):
         """
         try:
             if not os.path.exists(game_directory):
-                logger.error(f"Game directory not found: {game_directory}")
+                logger.error(tr('Game directory not found: {0}').format(game_directory))
                 return []
 
             exe_files = []
             game_name = os.path.basename(game_directory.rstrip("/"))
 
             # Walk through all subdirectories
-            logger.debug(f"Searching for executables in: {game_directory}")
+            logger.debug(tr('Searching for executables in: {0}').format(game_directory))
             all_files_found = []
 
             try:
                 for root, dirs, files in os.walk(game_directory):
                     try:
                         logger.debug(
-                            f"Scanning directory: {root} - Found {len(files)} files"
+                            tr('Scanning directory: {0} - Found {1} files').format(root, len(files))
                         )
                         all_files_found.extend(files)
 
@@ -189,12 +190,12 @@ class SteamlessIntegration(QObject):
                             try:
                                 if file.lower().endswith(".exe"):
                                     file_path = os.path.join(root, file)
-                                    logger.debug(f"Found executable: {file_path}")
+                                    logger.debug(tr('Found executable: {0}').format(file_path))
 
                                     # Skip system/uninstaller files
                                     if self._should_skip_exe(file, file_path):
                                         logger.info(
-                                            f"Skipping executable (system/utility): {file}"
+                                            tr('Skipping executable (system/utility): {0}').format(file)
                                         )
                                         continue
 
@@ -204,12 +205,12 @@ class SteamlessIntegration(QObject):
                                         # Additional check: ensure the file is not a broken symlink
                                         if file_size == 0 and os.path.islink(file_path):
                                             logger.warning(
-                                                f"Skipping broken symlink: {file_path}"
+                                                tr('Skipping broken symlink: {0}').format(file_path)
                                             )
                                             continue
                                     except (OSError, FileNotFoundError) as e:
                                         logger.warning(
-                                            f"Cannot access file {file_path}: {e}"
+                                            tr('Cannot access file {0}: {1}').format(file_path, e)
                                         )
                                         # Skip files we can't read (permissions, broken symlinks, etc.)
                                         continue
@@ -217,7 +218,7 @@ class SteamlessIntegration(QObject):
                                     # Skip very small files (likely utilities) - threshold lowered to 30KB
                                     if file_size < 30 * 1024:  # < 30KB
                                         logger.info(
-                                            f"Skipping executable (too small, < 30KB): {file} ({file_size} bytes)"
+                                            tr('Skipping executable (too small, < 30KB): {0} ({1} bytes)').format(file, file_size)
                                         )
                                         continue
 
@@ -234,40 +235,40 @@ class SteamlessIntegration(QObject):
                                 else:
                                     # Log non-exe files for debugging
                                     if file.lower().endswith((".dll", ".so", ".bin")):
-                                        logger.debug(f"Found binary file: {file}")
+                                        logger.debug(tr('Found binary file: {0}').format(file))
                             except Exception as e:
                                 logger.warning(
-                                    f"Error processing file {file} in {root}: {e}"
+                                    tr('Error processing file {0} in {1}: {2}').format(file, root, e)
                                 )
                                 continue
                     except Exception as e:
-                        logger.warning(f"Error scanning directory {root}: {e}")
+                        logger.warning(tr('Error scanning directory {0}: {1}').format(root, e))
                         continue
             except Exception as e:
                 logger.error(
-                    f"Critical error during directory walk: {e}", exc_info=True
+                    tr('Critical error during directory walk: {0}').format(e), exc_info=True
                 )
                 return []
 
             # Log summary of what was found
             exe_count = len([f for f in all_files_found if f.lower().endswith(".exe")])
             logger.debug(
-                f"Directory scan complete. Total files: {len(all_files_found)}, EXE files: {exe_count}, After filtering: {len(exe_files)}"
+                tr('Directory scan complete. Total files: {0}, EXE files: {1}, After filtering: {2}').format(len(all_files_found), exe_count, len(exe_files))
             )
 
             if exe_count == 0:
-                logger.warning(f"No .exe files found in {game_directory}")
-                logger.debug(f"First 10 files found: {all_files_found[:10]}")
+                logger.warning(tr('No .exe files found in {0}').format(game_directory))
+                logger.debug(tr('First 10 files found: {0}').format(all_files_found[:10]))
             elif len(exe_files) == 0:
                 logger.warning(
-                    f"Found {exe_count} .exe files but all were filtered out"
+                    tr('Found {0} .exe files but all were filtered out').format(exe_count)
                 )
                 try:
                     for root, dirs, files in os.walk(game_directory):
                         for file in files:
                             if file.lower().endswith(".exe"):
                                 logger.debug(
-                                    f"Filtered EXE: {os.path.join(root, file)}"
+                                    tr('Filtered EXE: {0}').format(os.path.join(root, file))
                                 )
                 except OSError:
                     pass  # Don't crash on logging errors
@@ -276,20 +277,20 @@ class SteamlessIntegration(QObject):
             exe_files.sort(key=lambda x: x["priority"], reverse=True)
 
             if len(exe_files) == 0:
-                logger.warning(f"No executables found in {game_directory}")
+                logger.warning(tr('No executables found in {0}').format(game_directory))
             else:
                 logger.debug(
-                    f"Found {len(exe_files)} executable(s) in {game_directory}"
+                    tr('Found {0} executable(s) in {1}').format(len(exe_files), game_directory)
                 )
                 for exe in exe_files[:3]:  # Log top 3 candidates only in debug
                     logger.debug(
-                        f"  - {exe['name']} ({exe['size']} bytes, priority: {exe['priority']})"
+                        tr('  - {0} ({1} bytes, priority: {2})').format(exe['name'], exe['size'], exe['priority'])
                     )
 
             return exe_files  # Return full dictionaries with path, name, size, priority
 
         except Exception as e:
-            logger.error(f"Critical error in find_game_executables: {e}", exc_info=True)
+            logger.error(tr('Critical error in find_game_executables: {0}').format(e), exc_info=True)
             return []
 
     def _ensure_aio_deps(self, python_exe: str) -> None:
@@ -319,10 +320,10 @@ class SteamlessIntegration(QObject):
                         self.progress.emit(f"Installed {pip_name} OK")
                     else:
                         logger.warning(
-                            f"pip install {pip_name} failed: {install.stderr.strip()}"
+                            tr('pip install {0} failed: {1}').format(pip_name, install.stderr.strip())
                         )
             except Exception as e:
-                logger.warning(f"Failed to ensure AIO dep {pip_name}: {e}")
+                logger.warning(tr('Failed to ensure AIO dep {0}: {1}').format(pip_name, e))
 
     @staticmethod
     def _should_skip_exe(filename: str, file_path: Optional[str] = None) -> bool:
@@ -347,12 +348,12 @@ class SteamlessIntegration(QObject):
             except OSError:
                 if file_path is None:
                     return True
-                logger.debug(f"Cannot read file size for {filename}, but not skipping")
+                logger.debug(tr('Cannot read file size for {0}, but not skipping').format(filename))
                 return False
 
             return False
         except Exception as e:
-            logger.warning(f"Error in _should_skip_exe for {filename}: {e}")
+            logger.warning(tr('Error in _should_skip_exe for {0}: {1}').format(filename, e))
             return False  # Don't skip on error - let it be processed
 
     @staticmethod
@@ -413,7 +414,7 @@ class SteamlessIntegration(QObject):
 
             return max(0, priority)
         except Exception as e:
-            logger.warning(f"Error calculating priority for {filename}: {e}")
+            logger.warning(tr('Error calculating priority for {0}: {1}').format(filename, e))
             return 0  # Return lowest priority on error
 
     def _reset_exe_state(self) -> None:
@@ -479,7 +480,7 @@ class SteamlessIntegration(QObject):
             # Ensure game_directory is an absolute path
             if not os.path.isabs(game_directory):
                 game_directory = os.path.abspath(game_directory)
-                logger.debug(f"Converted to absolute path: {game_directory}")
+                logger.debug(tr('Converted to absolute path: {0}').format(game_directory))
 
             # Check if directory is readable
             if not os.access(game_directory, os.R_OK):
@@ -570,7 +571,7 @@ class SteamlessIntegration(QObject):
 
         except Exception as e:
             logger.error(
-                f"Critical error in process_game_with_steamless: {e}", exc_info=True
+                tr('Critical error in process_game_with_steamless: {0}').format(e), exc_info=True
             )
             self._emit_error_summary(
                 game_directory,
@@ -694,16 +695,16 @@ class SteamlessIntegration(QObject):
             output_lines = []
 
             logger.debug(
-                f"Starting to read output from Steamless process (PID: {process.pid})"
+                tr('Starting to read output from Steamless process (PID: {0})').format(process.pid)
             )
-            logger.debug(f"Process stdout exists: {process.stdout is not None}")
+            logger.debug(tr('Process stdout exists: {0}').format(process.stdout is not None))
 
             if process.stdout:
                 try:
                     for line in iter(process.stdout.readline, ""):
                         if self._current_process != process:
                             logger.debug(
-                                "Process was terminated, stopping output monitoring"
+                                tr("Process was terminated, stopping output monitoring")
                             )
                             break
 
@@ -719,9 +720,9 @@ class SteamlessIntegration(QObject):
                                 self._last_exe_variant = variant
 
                 except ValueError as e:
-                    logger.debug(f"stdout closed during read: {e}")
+                    logger.debug(tr('stdout closed during read: {0}').format(e))
                 except Exception as e:
-                    logger.debug(f"Error reading process output: {e}")
+                    logger.debug(tr('Error reading process output: {0}').format(e))
 
             process.wait()
             self._last_exe_returncode = process.returncode
@@ -729,11 +730,11 @@ class SteamlessIntegration(QObject):
             # Log output summary
             if output_lines:
                 logger.debug(
-                    f"Steamless output ({len(output_lines)} lines): {output_lines[:3]}..."
+                    tr('Steamless output ({0} lines): {1}...').format(len(output_lines), output_lines[:3])
                 )
             else:
                 logger.warning(
-                    f"No output captured from Steamless (return code: {process.returncode})"
+                    tr('No output captured from Steamless (return code: {0})').format(process.returncode)
                 )
                 self.progress.emit("Warning: No output captured from Steamless")
 
@@ -804,7 +805,7 @@ class SteamlessIntegration(QObject):
             return True
 
         except Exception as e:
-            logger.error(f"Error running Steamless: {e}", exc_info=True)
+            logger.error(tr('Error running Steamless: {0}').format(e), exc_info=True)
             err_msg = f"Error running Steamless: {str(e)}"
             self._last_exe_error = err_msg
             self.error.emit(err_msg)
@@ -826,7 +827,7 @@ class SteamlessIntegration(QObject):
         try:
             process = self._current_process
             if process and process.poll() is None:
-                logger.info("Terminating running Steamless process...")
+                logger.info(tr("Terminating running Steamless process..."))
                 try:
                     # CRITICAL: Close stdout first to unblock any readline() calls
                     if process.stdout:
@@ -847,11 +848,11 @@ class SteamlessIntegration(QObject):
                             process.wait(timeout=1)
                         except subprocess.TimeoutExpired:
                             logger.error(
-                                "Failed to kill Steamless process even with SIGKILL"
+                                tr("Failed to kill Steamless process even with SIGKILL")
                             )
-                    logger.info("Steamless process terminated")
+                    logger.info(tr("Steamless process terminated"))
                 except Exception as e:
-                    logger.error(f"Error terminating Steamless process: {e}")
+                    logger.error(tr('Error terminating Steamless process: {0}').format(e))
                 finally:
                     self._current_process = None
             else:
@@ -918,7 +919,7 @@ class SteamlessTask(QThread):
 
         # Check if Steamless directory exists (legacy fallback)
         if not self.steamless_path.exists():
-            logger.info("Legacy Steamless directory not found — falling back to Steamless AIO")
+            logger.info(tr("Legacy Steamless directory not found — falling back to Steamless AIO"))
             self.use_aio = True
             self.fallback_used = True
             self.progress.emit("Using Steamless AIO...")
@@ -930,7 +931,7 @@ class SteamlessTask(QThread):
         if not steamless_dll.exists():
             steamless_dll = self.steamless_path / "Steamless.CLI"
         if not steamless_dll.exists():
-            logger.info("Steamless.CLI.dll not found — falling back to Steamless AIO")
+            logger.info(tr("Steamless.CLI.dll not found — falling back to Steamless AIO"))
             self.use_aio = True
             self.fallback_used = True
             self.progress.emit("Using Steamless AIO...")
@@ -942,7 +943,7 @@ class SteamlessTask(QThread):
         self.dotnet_available = ensure_dotnet_availability()
 
         if not self.dotnet_available:
-            logger.info(".NET 9 runtime not found — falling back to Steamless AIO")
+            logger.info(tr(".NET 9 runtime not found — falling back to Steamless AIO"))
             self.use_aio = True
             self.fallback_used = True
             self.progress.emit("Using Steamless AIO...")
@@ -951,7 +952,7 @@ class SteamlessTask(QThread):
 
         self.progress.emit(".NET 9 runtime is available")
         self.progress.emit("Steamless integration initialized successfully")
-        logger.info(f"Steamless initialized at: {self.steamless_path}")
+        logger.info(tr('Steamless initialized at: {0}').format(self.steamless_path))
         return True
 
     def set_game_directory(self, game_directory: str):
@@ -989,7 +990,7 @@ class SteamlessTask(QThread):
                 return
 
             logger.info(
-                f"Starting Steamless task for directory: {self._game_directory}"
+                tr('Starting Steamless task for directory: {0}').format(self._game_directory)
             )
 
             try:
@@ -1054,13 +1055,13 @@ class SteamlessTask(QThread):
 
                 # Process the game with Steamless
                 logger.info(
-                    f"Processing game directory with Steamless: {self._game_directory}"
+                    tr('Processing game directory with Steamless: {0}').format(self._game_directory)
                 )
 
                 if self._target_exe:
                     # Process only the specific exe
                     exe_name = os.path.basename(self._target_exe)
-                    logger.info(f"Processing specific executable: {self._target_exe}")
+                    logger.info(tr('Processing specific executable: {0}').format(self._target_exe))
                     self.progress.emit("Found 1 executable(s) to evaluate")
                     self.progress.emit(f"Processing: {exe_name}")
                     unpacked = self.steamless_integration.run_steamless_on_exe(
@@ -1155,7 +1156,7 @@ class SteamlessTask(QThread):
         """Handle error messages from SteamlessIntegration"""
         if not self._is_running:
             return
-        logger.error(f"Steamless error: {message}")
+        logger.error(tr('Steamless error: {0}').format(message))
         self.progress.emit(f"Error: {message}")
 
     def _handle_integration_summary(self, summary):
@@ -1175,7 +1176,7 @@ class SteamlessTask(QThread):
 
     def stop(self):
         """Stop the Steamless task (thread-safe)"""
-        logger.debug("Stop signal received by Steamless task")
+        logger.debug(tr("Stop signal received by Steamless task"))
 
         if not self._is_running:
             return
@@ -1188,7 +1189,7 @@ class SteamlessTask(QThread):
                 try:
                     self.steamless_integration.terminate_process()
                 except Exception as e:
-                    logger.error(f"Error during process termination: {e}")
+                    logger.error(tr('Error during process termination: {0}').format(e))
         finally:
             self._integration_mutex.unlock()
 
@@ -1208,22 +1209,22 @@ class SteamlessTask(QThread):
                     self.steamless_integration.summary_ready.disconnect(
                         self._handle_integration_summary
                     )
-                    logger.debug("SteamlessIntegration signals disconnected")
+                    logger.debug(tr("SteamlessIntegration signals disconnected"))
                 except (TypeError, RuntimeError) as e:
-                    logger.debug(f"Signal disconnect during stop (expected): {e}")
+                    logger.debug(tr('Signal disconnect during stop (expected): {0}').format(e))
         except Exception as e:
-            logger.error(f"Error during signal cleanup: {e}")
+            logger.error(tr('Error during signal cleanup: {0}').format(e))
         finally:
             self._integration_mutex.unlock()
 
         if self.isRunning():
-            logger.debug("Waiting for SteamlessTask thread to finish...")
+            logger.debug(tr("Waiting for SteamlessTask thread to finish..."))
             self.quit()
             if not self.wait(600000):
-                logger.warning("SteamlessTask thread did not finish within timeout")
+                logger.warning(tr('SteamlessTask thread did not finish within timeout'))
                 self.terminate()
                 self.wait(5000)
-        logger.debug("SteamlessTask thread has finished")
+        logger.debug(tr("SteamlessTask thread has finished"))
 
         self._integration_mutex.lock()
         try:

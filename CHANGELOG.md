@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Internationalization (i18n):** the interface, CLI/TUI, web UI and log messages are now localizable via JSON catalogs in `src/res/i18n/` (keyed by the English source string, with automatic English fallback). Language is auto-detected from settings, the `ASSELLA_LANG` environment variable, or the system locale, and can be changed in Settings → ASSella → Language (takes effect on restart). A full Brazilian Portuguese (`pt_BR`) translation is included, plus a pt-BR variant of the bundled SLSsteam config template. See `src/res/i18n/README.md` to add a new language.
+
 ## [3.2.1] - 2026-12-07
 
 ### Fixed

@@ -37,6 +37,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialog_titlebar import DialogTitleBar
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -186,15 +187,15 @@ class ThemedFileDialog(QDialog):
             self.browser.setFileMode(QFileDialog.FileMode.Directory)
             self.browser.setOption(QFileDialog.Option.ShowDirsOnly, True)
             self.browser.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
-            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, "Select Folder")
+            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, tr("Select Folder"))
         elif mode == self.SAVE:
             self.browser.setFileMode(QFileDialog.FileMode.AnyFile)
             self.browser.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
-            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, "Save")
+            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, tr("Save"))
         else:
             self.browser.setFileMode(QFileDialog.FileMode.ExistingFile)
             self.browser.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
-            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, "Open")
+            self.browser.setLabelText(QFileDialog.DialogLabel.Accept, tr("Open"))
 
         self.browser.setDirectory(start_directory(directory))
         if name_filter:
@@ -227,7 +228,7 @@ class ThemedFileDialog(QDialog):
         accepted = dialog.exec() == QDialog.DialogCode.Accepted
         path = dialog.result_path if accepted else ""
         if path:
-            logger.debug("[ThemedFileDialog] %s -> %s", mode, path)
+            logger.debug(tr("[ThemedFileDialog] %s -> %s"), mode, path)
         return path, (dialog.browser.selectedNameFilter() if hasattr(dialog, "browser") else "")
 
     # ─────────────────────────────────────────────────────────────────────────

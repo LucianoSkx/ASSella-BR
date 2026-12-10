@@ -11,6 +11,7 @@ Design goals:
  • Thread-safe: Atomic write using temp file rename + threading.Lock.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -62,7 +63,7 @@ class GamesCache:
                 from utils.library_rules import repair_cached_game_names
                 repaired = repair_cached_game_names(raw_games)
             except Exception as _silent_err:
-                logger.debug("[GamesCache] repair_cached_game_names skipped: %s", _silent_err)
+                logger.debug(tr("[GamesCache] repair_cached_game_names skipped: %s"), _silent_err)
 
             with self._lock:
                 self._games = raw_games
@@ -78,9 +79,9 @@ class GamesCache:
                         if appid and appid not in ("0", "N/A", "unknown"):
                             self._size_by_appid[appid] = size
 
-            logger.info(f"Loaded games cache: {len(self._games)} games ({len(self._size_by_path)} cached sizes)")
+            logger.info(tr('Loaded games cache: {0} games ({1} cached sizes)').format(len(self._games), len(self._size_by_path)))
         except Exception as e:
-            logger.warning(f"Failed to load games cache from {cache_path}: {e}")
+            logger.warning(tr('Failed to load games cache from {0}: {1}').format(cache_path, e))
 
     def get_games(self) -> List[dict]:
         """Return a copy of the cached games list."""
@@ -142,9 +143,9 @@ class GamesCache:
                 json.dump(payload, tf, indent=2)
                 temp_name = tf.name
             os.replace(temp_name, cache_path)
-            logger.debug(f"Saved {len(games_to_save)} games to {cache_path}")
+            logger.debug(tr('Saved {0} games to {1}').format(len(games_to_save), cache_path))
         except Exception as e:
-            logger.warning(f"Failed to save games cache: {e}")
+            logger.warning(tr('Failed to save games cache: {0}').format(e))
 
 
 _instance: Optional[GamesCache] = None

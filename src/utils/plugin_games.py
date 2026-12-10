@@ -7,6 +7,7 @@ tracking which AppIDs, DepotIDs, and AES DecryptionKeys belong to which game so 
 can be injected smartly without queuing unintended games.
 """
 
+from utils.i18n import tr
 import copy
 import json
 import logging
@@ -74,7 +75,7 @@ def load_plugin_library(strict: bool = False) -> Dict[str, Any]:
     except OSError as e:
         if strict:
             raise PluginLibraryCorruptError(f"Cannot stat {lib_path}: {e}") from e
-        logger.error(f"[PluginGames] Failed to stat {lib_path}: {e}")
+        logger.error(tr('[PluginGames] Failed to stat {0}: {1}').format(lib_path, e))
         return {}
 
     with _PLUGIN_LIB_LOCK:
@@ -89,7 +90,7 @@ def load_plugin_library(strict: bool = False) -> Dict[str, Any]:
         with _PLUGIN_LIB_LOCK:
             _PLUGIN_LIB_CACHE = None
             _PLUGIN_LIB_CACHE_KEY = None
-        logger.error(f"[PluginGames] Failed to read {lib_path}: {e}")
+        logger.error(tr('[PluginGames] Failed to read {0}: {1}').format(lib_path, e))
         return {}
     if not isinstance(data, dict):
         if strict:
@@ -97,7 +98,7 @@ def load_plugin_library(strict: bool = False) -> Dict[str, Any]:
         with _PLUGIN_LIB_LOCK:
             _PLUGIN_LIB_CACHE = None
             _PLUGIN_LIB_CACHE_KEY = None
-        logger.error(f"[PluginGames] Ignoring non-object plugin library at {lib_path}")
+        logger.error(tr('[PluginGames] Ignoring non-object plugin library at {0}').format(lib_path))
         return {}
 
     with _PLUGIN_LIB_LOCK:
@@ -121,8 +122,7 @@ def save_plugin_library(data: Dict[str, Any]) -> bool:
                         raise ValueError("root is not a JSON object")
                 except Exception as e:
                     logger.error(
-                        f"[PluginGames] Refusing to overwrite unreadable "
-                        f"{lib_path}: {e}. Fix or remove it first."
+                        tr('[PluginGames] Refusing to overwrite unreadable {0}: {1}. Fix or remove it first.').format(lib_path, e)
                     )
                     return False
             lib_path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +137,7 @@ def save_plugin_library(data: Dict[str, Any]) -> bool:
             _PLUGIN_LIB_CACHE_KEY = (str(lib_path), stat.st_mtime_ns, stat.st_size)
         return True
     except Exception as e:
-        logger.error(f"[PluginGames] Failed to save {lib_path}: {e}")
+        logger.error(tr('[PluginGames] Failed to save {0}: {1}').format(lib_path, e))
         return False
 
 
@@ -259,7 +259,7 @@ def register_plugin_game(
     """
     appid_str = str(appid).strip()
     if not appid_str or appid_str in ("0", "N/A", "unknown"):
-        logger.warning(f"[PluginGames] Invalid AppID '{appid}' for registration")
+        logger.warning(tr("[PluginGames] Invalid AppID '{0}' for registration").format(appid))
         return False
 
     # Entitlements and mode are separate: full games can have DLC AppIDs too.
@@ -291,7 +291,7 @@ def register_plugin_game(
     excluded_unkeyed = [d for d in clean_depots if d not in valid_depot_keys]
     if excluded_unkeyed:
         logger.warning(
-            f"[PluginGames] Excluded {len(excluded_unkeyed)} unkeyed depot(s) from AdditionalDepots for {appid_str}: {excluded_unkeyed}"
+            tr('[PluginGames] Excluded {0} unkeyed depot(s) from AdditionalDepots for {1}: {2}').format(len(excluded_unkeyed), appid_str, excluded_unkeyed)
         )
         clean_depots = [d for d in clean_depots if d in valid_depot_keys]
 
@@ -328,7 +328,7 @@ def register_plugin_game(
             if dkm_tok:
                 tokens_to_inject[appid_str] = str(dkm_tok).strip()
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not query DepotKeyManager for token: {e}")
+            logger.debug(tr('[PluginGames] Could not query DepotKeyManager for token: {0}').format(e))
 
     # Query DLC tokens in DepotKeyManager if DLC AppIDs are present
     for dlc_id in clean_dlc_appids:
@@ -339,7 +339,7 @@ def register_plugin_game(
                 if dlc_tok:
                     tokens_to_inject[dlc_id] = str(dlc_tok).strip()
             except Exception as e:
-                logger.debug(f"[PluginGames] Could not query DepotKeyManager for DLC token {dlc_id}: {e}")
+                logger.debug(tr('[PluginGames] Could not query DepotKeyManager for DLC token {0}: {1}').format(dlc_id, e))
 
     # Query depot tokens in DepotKeyManager for selected depots
     for did in clean_depots:
@@ -350,7 +350,7 @@ def register_plugin_game(
                 if depot_tok:
                     tokens_to_inject[did] = str(depot_tok).strip()
             except Exception as e:
-                logger.debug(f"[PluginGames] Could not query DepotKeyManager for depot token {did}: {e}")
+                logger.debug(tr('[PluginGames] Could not query DepotKeyManager for depot token {0}: {1}').format(did, e))
 
     if is_dlc_only:
         allowed_token_ids = set(clean_dlc_appids) | set(clean_depots)
@@ -361,8 +361,7 @@ def register_plugin_game(
         lib = load_plugin_library(strict=True)
     except PluginLibraryCorruptError as e:
         logger.error(
-            f"[PluginGames] Refusing to register '{name}' ({appid_str}): {e}. "
-            "Fix or remove plugin_library.json first."
+            tr("[PluginGames] Refusing to register '{0}' ({1}): {2}. Fix or remove plugin_library.json first.").format(name, appid_str, e)
         )
         return False
     game_record = {
@@ -404,8 +403,7 @@ def register_plugin_game(
     cfg_path = get_user_config_path()
     if not cfg_path.exists():
         logger.error(
-            f"[PluginGames] SLSsteam config not found at {cfg_path} - '{name}' "
-            f"({appid_str}) was NOT registered in SLSsteam."
+            tr("[PluginGames] SLSsteam config not found at {0} - '{1}' ({2}) was NOT registered in SLSsteam.").format(cfg_path, name, appid_str)
         )
         _rollback_plugin_library_record(appid_str, previous_record)
         return False
@@ -478,8 +476,7 @@ def register_plugin_game(
                 mounted_depots.add(did)
             else:
                 logger.warning(
-                    f"[PluginGames] Depot {did} was not mounted for '{name}' ({appid_str}); "
-                    "its decryption key is not published."
+                    tr("[PluginGames] Depot {0} was not mounted for '{1}' ({2}); its decryption key is not published.").format(did, name, appid_str)
                 )
 
         # Add decryption keys with game comment
@@ -502,7 +499,7 @@ def register_plugin_game(
 
     if not editor.committed_successfully:
         logger.error(
-            f"[PluginGames] Failed to commit SLSsteam config changes for '{name}' ({appid_str})"
+            tr("[PluginGames] Failed to commit SLSsteam config changes for '{0}' ({1})").format(name, appid_str)
         )
         _rollback_plugin_library_record(appid_str, previous_record)
         return False
@@ -529,8 +526,7 @@ def register_plugin_game(
                 # record still over-claims. Say so instead of failing the whole
                 # registration, which would leave the markers in place.
                 logger.warning(
-                    f"[PluginGames] Could not record the mounted depot set for '{name}' "
-                    f"({appid_str}); the library record may list refused depots."
+                    tr("[PluginGames] Could not record the mounted depot set for '{0}' ({1}); the library record may list refused depots.").format(name, appid_str)
                 )
 
     # Notify bridge / SLSsteam of update
@@ -538,8 +534,7 @@ def register_plugin_game(
 
     mode_str = "DLC-only" if is_dlc_only else "normal"
     logger.info(
-        f"[PluginGames] Successfully registered '{name}' ({appid_str}) "
-        f"in {mode_str} mode with {len(clean_depots)} depot(s)"
+        tr("[PluginGames] Successfully registered '{0}' ({1}) in {2} mode with {3} depot(s)").format(name, appid_str, mode_str, len(clean_depots))
     )
     return True
 
@@ -553,7 +548,7 @@ def _rollback_plugin_library_record(appid_str: str, previous_record: Optional[Di
     try:
         lib = load_plugin_library(strict=True)
     except PluginLibraryCorruptError as e:
-        logger.error(f"[PluginGames] Cannot roll back {appid_str}: {e}")
+        logger.error(tr('[PluginGames] Cannot roll back {0}: {1}').format(appid_str, e))
         return
     if previous_record is None:
         lib.pop(appid_str, None)
@@ -567,7 +562,7 @@ def _rollback_plugin_library_records(previous_records: Dict[str, Optional[Dict[s
     try:
         lib = load_plugin_library(strict=True)
     except PluginLibraryCorruptError as e:
-        logger.error(f"[PluginGames] Cannot roll back batch: {e}")
+        logger.error(tr('[PluginGames] Cannot roll back batch: {0}').format(e))
         return
     for appid_str, previous_record in previous_records.items():
         if previous_record is None:
@@ -591,8 +586,7 @@ def unregister_plugin_game(appid: Union[str, int], keep_in_additional_apps: bool
         lib = load_plugin_library(strict=True)
     except PluginLibraryCorruptError as e:
         logger.error(
-            f"[PluginGames] Refusing to unregister {appid_str}: {e}. "
-            "Fix or remove plugin_library.json first."
+            tr('[PluginGames] Refusing to unregister {0}: {1}. Fix or remove plugin_library.json first.').format(appid_str, e)
         )
         return False
     target_game = lib.pop(appid_str, None)
@@ -652,7 +646,7 @@ def unregister_plugin_game(appid: Union[str, int], keep_in_additional_apps: bool
                             else:
                                 target_keys.add(item_id)
         except Exception as e:
-            logger.debug(f"[PluginGames] Error scanning config comments: {e}")
+            logger.debug(tr('[PluginGames] Error scanning config comments: {0}').format(e))
 
         with batch_config_edit(cfg_path) as editor:
             if keep_in_additional_apps:
@@ -726,13 +720,13 @@ def unregister_plugin_game(appid: Union[str, int], keep_in_additional_apps: bool
             from core.native_steam.steam_manifest_pinning import remove_manifest_ids
             remove_manifest_ids(cfg_path, list(target_depots))
         except Exception as e:
-            logger.debug(f"[PluginGames] Error removing pinned manifests for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Error removing pinned manifests for {0}: {1}').format(appid_str, e))
 
         # 5. Notify bridge / SLSsteam of update
         SLSBridge.notify_reload()
 
     game_label = target_game.get("name") or appid_str
-    logger.info(f"[PluginGames] Successfully unregistered '{game_label}' ({appid_str}) [keep_apps={keep_in_additional_apps}]")
+    logger.info(tr("[PluginGames] Successfully unregistered '{0}' ({1}) [keep_apps={2}]").format(game_label, appid_str, keep_in_additional_apps))
     return True
 
 
@@ -803,7 +797,7 @@ def sync_all_plugin_games_to_config(only: Optional[Dict[str, Any]] = None) -> No
 
         if editor.has_changes:
             SLSBridge.notify_reload()
-            logger.info("[PluginGames] Synced all registered plugin games to config.yaml in a single batch")
+            logger.info(tr("[PluginGames] Synced all registered plugin games to config.yaml in a single batch"))
 
 
 def get_atom_game_install_info(appid: Union[str, int]) -> Optional[Dict[str, Any]]:
@@ -880,7 +874,7 @@ def get_atom_game_install_info(appid: Union[str, int]) -> Optional[Dict[str, Any
                 if m_b_td:
                     bytes_to_download = int(m_b_td.group(1))
             except Exception as e:
-                logger.debug(f"[PluginGames] Error reading {acf_path}: {e}")
+                logger.debug(tr('[PluginGames] Error reading {0}: {1}').format(acf_path, e))
 
         # If installdir wasn't in ACF, check plugin_library record
         if not installdir:
@@ -965,7 +959,7 @@ def collect_game_depots_and_keys(
                 for aid, tok in tokens.items():
                     dkm.save_app_token(aid, tok)
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not save app token for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not save app token for {0}: {1}').format(appid_str, e))
 
     # 1. Primary Source: Check Hubcap (cached Lua, local manifest bundle zip, or fetch from Hubcap)
     lua_file = get_base_path() / "cached_luas" / f"{appid_str}.lua"
@@ -974,7 +968,7 @@ def collect_game_depots_and_keys(
             with open(lua_file, "r", encoding="utf-8", errors="ignore") as lf:
                 _extract_keys_and_tokens_from_lua(lf.read())
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not read cached Lua for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not read cached Lua for {0}: {1}').format(appid_str, e))
 
     zip_files = [
         get_base_path() / "hubcap_manifests" / f"accela_fetch_{appid_str}.zip",
@@ -991,7 +985,7 @@ def collect_game_depots_and_keys(
                             tolerant_read_zip_member(zf, name, zip_path=zip_file).decode("utf-8", errors="ignore")
                         )
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not read manifest zip for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not read manifest zip for {0}: {1}').format(appid_str, e))
 
     # If Hubcap has not yet provided depots/keys and remote fetch is allowed, query Hubcap
     if not depot_ids and allow_hubcap_fetch:
@@ -1011,9 +1005,9 @@ def collect_game_depots_and_keys(
                 if fresh_keys:
                     from managers.depot_key_manager import DepotKeyManager
                     DepotKeyManager.get_instance().save_depot_keys(appid_str, fresh_keys)
-                    logger.info(f"[PluginGames] Recovered {len(fresh_keys)} fresh key(s) from Hubcap for {appid_str}.")
+                    logger.info(tr('[PluginGames] Recovered {0} fresh key(s) from Hubcap for {1}.').format(len(fresh_keys), appid_str))
         except Exception as e:
-            logger.debug(f"[PluginGames] Hubcap manifest download failed for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Hubcap manifest download failed for {0}: {1}').format(appid_str, e))
 
     # 2. Merge locally stored keys from DepotKeyManager
     try:
@@ -1028,7 +1022,7 @@ def collect_game_depots_and_keys(
                     # Only add to depot_ids from stored_keys if Hubcap had no depots
                     depot_ids.append(did_str)
     except Exception as e:
-        logger.debug(f"[PluginGames] DepotKeyManager lookup error for {appid_str}: {e}")
+        logger.debug(tr('[PluginGames] DepotKeyManager lookup error for {0}: {1}').format(appid_str, e))
 
     # Auto-bridge known workshop keys from db/workshop_keys.txt
     try:
@@ -1044,7 +1038,7 @@ def collect_game_depots_and_keys(
                     if raw_ws and str(raw_ws).strip().isdigit():
                         ws_depot_id = str(raw_ws).strip()
             except Exception as e:
-                logger.debug(f"[PluginGames] workshopdepot lookup: {e}")
+                logger.debug(tr('[PluginGames] workshopdepot lookup: {0}').format(e))
 
             with open(ws_keys_file, "r", encoding="utf-8") as f:
                 for line in f:
@@ -1061,7 +1055,7 @@ def collect_game_depots_and_keys(
                             if k_id != appid_str and k_id not in depot_ids and not depot_ids:
                                 depot_ids.append(k_id)
     except Exception as e:
-        logger.debug(f"[PluginGames] Error reading workshop keys for {appid_str}: {e}")
+        logger.debug(tr('[PluginGames] Error reading workshop keys for {0}: {1}').format(appid_str, e))
 
     # 3. Fallback: If Hubcap had no depots, query DatabaseManager and local .depot files
     if not depot_ids:
@@ -1096,7 +1090,7 @@ def collect_game_depots_and_keys(
                     if isinstance(dinfo, dict) and dinfo.get("name"):
                         depot_names[did_str] = str(dinfo["name"])
         except Exception as e:
-            logger.debug(f"[PluginGames] DB fallback lookup error for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] DB fallback lookup error for {0}: {1}').format(appid_str, e))
 
         # Local .depot files fallback
         depot_file = get_base_path() / "depots" / f"{appid_str}.depot"
@@ -1112,7 +1106,7 @@ def collect_game_depots_and_keys(
                             if len(parts) > 1 and parts[1].strip() and not parts[1].strip().isdigit():
                                 depot_names[did] = parts[1].strip()
             except Exception as e:
-                logger.debug(f"[PluginGames] Could not read .depot file for {appid_str}: {e}")
+                logger.debug(tr('[PluginGames] Could not read .depot file for {0}: {1}').format(appid_str, e))
 
     # 4. Enrich depot names from local .depot file or DatabaseManager
     depot_file = get_base_path() / "depots" / f"{appid_str}.depot"
@@ -1126,7 +1120,7 @@ def collect_game_depots_and_keys(
                         if did not in depot_names and len(parts) > 1 and parts[1].strip() and not parts[1].strip().isdigit():
                             depot_names[did] = parts[1].strip()
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not parse depot names from .depot file for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not parse depot names from .depot file for {0}: {1}').format(appid_str, e))
 
     try:
         from managers.db_manager import DatabaseManager
@@ -1138,7 +1132,7 @@ def collect_game_depots_and_keys(
                 if did_str not in depot_names and isinstance(dinfo, dict) and dinfo.get("name"):
                     depot_names[did_str] = str(dinfo["name"])
     except Exception as e:
-        logger.debug(f"[PluginGames] Could not fetch depot names from DatabaseManager for {appid_str}: {e}")
+        logger.debug(tr('[PluginGames] Could not fetch depot names from DatabaseManager for {0}: {1}').format(appid_str, e))
 
     # 5. Filter out appid itself from depot_ids
     depot_ids = [d for d in depot_ids if str(d) != appid_str]
@@ -1170,7 +1164,7 @@ def _resolve_install_path(game_data: Dict[str, Any]) -> Optional[str]:
             if info and info.get("install_path"):
                 return str(info["install_path"])
         except Exception as e:
-            logger.debug(f"[PluginGames] Install path lookup for {appid_str} failed: {e}")
+            logger.debug(tr('[PluginGames] Install path lookup for {0} failed: {1}').format(appid_str, e))
     return None
 
 
@@ -1195,10 +1189,10 @@ def _remove_accela_markers(install_path: Optional[str]) -> List[str]:
             else:
                 os.remove(m_path)
         except Exception as e:
-            logger.warning(f"[PluginGames] Marker cleanup failed for {m_path}: {e}")
+            logger.warning(tr('[PluginGames] Marker cleanup failed for {0}: {1}').format(m_path, e))
             continue
         if os.path.exists(m_path):
-            logger.warning(f"[PluginGames] Marker still present after cleanup: {m_path}")
+            logger.warning(tr('[PluginGames] Marker still present after cleanup: {0}').format(m_path))
             continue
         removed.append(m_path)
     return removed
@@ -1229,11 +1223,11 @@ def revert_goldberg_if_applied(install_path: Optional[str]) -> bool:
                         try:
                             os.replace(bak_path, orig_path)
                             restored_roots.add(root)
-                            logger.info(f"[GoldbergRevert] Restored Goldberg backup {orig_name} in {root}")
+                            logger.info(tr('[GoldbergRevert] Restored Goldberg backup {0} in {1}').format(orig_name, root))
                         except Exception as r_err:
                             restore_failures.append(bak_path)
                             failed_roots.add(root)
-                            logger.warning(f"[GoldbergRevert] Failed to restore {bak_path}: {r_err}")
+                            logger.warning(tr('[GoldbergRevert] Failed to restore {0}: {1}').format(bak_path, r_err))
 
         # Only remove Goldberg settings after every binary backup was restored.
         # If a restore fails, retaining these files makes a retry diagnosable.
@@ -1245,19 +1239,19 @@ def revert_goldberg_if_applied(install_path: Optional[str]) -> bool:
                     shutil.rmtree(st_dir)
                 except Exception as e:
                     cleanup_failures.append(st_dir)
-                    logger.warning(f"[GoldbergRevert] Could not remove {st_dir}: {e}")
+                    logger.warning(tr('[GoldbergRevert] Could not remove {0}: {1}').format(st_dir, e))
             aid_txt = os.path.join(root, "steam_appid.txt")
             if os.path.exists(aid_txt):
                 try:
                     os.remove(aid_txt)
                 except Exception as e:
                     cleanup_failures.append(aid_txt)
-                    logger.warning(f"[GoldbergRevert] Could not remove {aid_txt}: {e}")
+                    logger.warning(tr('[GoldbergRevert] Could not remove {0}: {1}').format(aid_txt, e))
         if restore_failures:
-            logger.warning(f"[GoldbergRevert] {len(restore_failures)} backup(s) could not be restored.")
+            logger.warning(tr('[GoldbergRevert] {0} backup(s) could not be restored.').format(len(restore_failures)))
         return not restore_failures and not cleanup_failures
     except Exception as e:
-        logger.warning(f"[GoldbergRevert] Error restoring Goldberg backups: {e}")
+        logger.warning(tr('[GoldbergRevert] Error restoring Goldberg backups: {0}').format(e))
         return False
 
 
@@ -1272,10 +1266,10 @@ def revert_eos_proxy_if_applied(install_path: Optional[str]) -> bool:
         if status in ("active", "stale"):
             removed = EOSDetector.remove_proxy(install_path)
             if removed:
-                logger.info(f"[EOSRevert] Removed EOS proxy and restored original DLL in {install_path}")
+                logger.info(tr('[EOSRevert] Removed EOS proxy and restored original DLL in {0}').format(install_path))
             return removed
     except Exception as e:
-        logger.warning(f"[EOSRevert] Error removing EOS proxy: {e}")
+        logger.warning(tr('[EOSRevert] Error removing EOS proxy: {0}').format(e))
     return False
 
 
@@ -1358,7 +1352,7 @@ def detect_migration_complications(
             status = EOSDetector.get_proxy_status(install_path)
             eos_active = status in ("active", "stale")
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not check EOS proxy status for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not check EOS proxy status for {0}: {1}').format(appid_str, e))
 
     # 4. Goldberg check
     goldberg_active = False
@@ -1368,7 +1362,7 @@ def detect_migration_complications(
 
             goldberg_active = LibraryActionsMixin._is_goldberg_applied(install_path)
         except Exception as e:
-            logger.debug(f"[PluginGames] Could not check Goldberg status for {appid_str}: {e}")
+            logger.debug(tr('[PluginGames] Could not check Goldberg status for {0}: {1}').format(appid_str, e))
 
     # 5. Unkeyed content depots check
     unkeyed_info = None
@@ -1397,7 +1391,7 @@ def detect_migration_complications(
                     "has_keys": bool(all_keys),
                 }
     except Exception as e:
-        logger.debug(f"[PluginGames] Error checking unkeyed depots for {appid_str}: {e}")
+        logger.debug(tr('[PluginGames] Error checking unkeyed depots for {0}: {1}').format(appid_str, e))
 
     # 6. Unkeyed workshop check
     unkeyed_workshop = None
@@ -1409,7 +1403,7 @@ def detect_migration_complications(
                 "has_workshop": True,
             }
     except Exception as e:
-        logger.debug(f"[PluginGames] Error checking workshop key for {appid_str}: {e}")
+        logger.debug(tr('[PluginGames] Error checking workshop key for {0}: {1}').format(appid_str, e))
 
     has_complications = bool(
         pinned_info
@@ -1495,11 +1489,11 @@ def refetch_missing_keys(appid: str, depot_ids: List[str]) -> Dict[str, str]:
         if index.loaded:
             available = [d for d in wanted if index.state(d) == STATE_AVAILABLE]
             if not available:
-                logger.info(f"[PluginGames] Hubcap has no keys for {wanted}; skipping refetch for {appid}")
+                logger.info(tr('[PluginGames] Hubcap has no keys for {0}; skipping refetch for {1}').format(wanted, appid))
                 return {}
             wanted = available
     except Exception as e:
-        logger.debug(f"[PluginGames] Hubcap key index unavailable, refetching anyway: {e}")
+        logger.debug(tr('[PluginGames] Hubcap key index unavailable, refetching anyway: {0}').format(e))
 
     found: Dict[str, str] = {}
     try:
@@ -1521,7 +1515,7 @@ def refetch_missing_keys(appid: str, depot_ids: List[str]) -> Dict[str, str]:
                 DepotKeyManager.get_instance().save_depot_keys(appid, fresh_keys)
                 found = {d: k for d, k in fresh_keys.items() if d in wanted}
     except Exception as e:
-        logger.warning(f"[PluginGames] Key refetch for {appid} failed: {e}")
+        logger.warning(tr('[PluginGames] Key refetch for {0} failed: {1}').format(appid, e))
     return found
 
 
@@ -1603,14 +1597,13 @@ def migrate_game_to_atom(
     excluded_unkeyed = [d for d in depot_ids if d not in valid_keys_and_redists]
     if excluded_unkeyed:
         logger.warning(
-            f"[PluginGames] Excluded {len(excluded_unkeyed)} unkeyed depot(s) for '{game_name}' ({appid_str}) "
-            f"from AdditionalDepots to prevent Steam DepotWithoutKey errors: {excluded_unkeyed}"
+            tr("[PluginGames] Excluded {0} unkeyed depot(s) for '{1}' ({2}) from AdditionalDepots to prevent Steam DepotWithoutKey errors: {3}").format(len(excluded_unkeyed), game_name, appid_str, excluded_unkeyed)
         )
         depot_ids = [d for d in depot_ids if d in valid_keys_and_redists]
 
     if not depot_ids and not dlc_appids:
         logger.warning(
-            f"[PluginGames] Skipping '{game_name}' ({appid_str}): 0 valid decryption keys or depots available."
+            tr("[PluginGames] Skipping '{0}' ({1}): 0 valid decryption keys or depots available.").format(game_name, appid_str)
         )
         return {"success": False, "error": "No valid decryption keys found", "appid": appid_str, "name": game_name}
 
@@ -1618,7 +1611,7 @@ def migrate_game_to_atom(
     cfg_path = get_user_config_path()
     if not cfg_path.exists():
         logger.error(
-            f"[PluginGames] SLSsteam config not found at {cfg_path}; aborting AT0-M migration."
+            tr('[PluginGames] SLSsteam config not found at {0}; aborting AT0-M migration.').format(cfg_path)
         )
         return {
             "success": False,
@@ -1669,7 +1662,7 @@ def migrate_game_to_atom(
             try:
                 set_manifest_ids(cfg_path, pinned_manifests, comment=f"{game_name} Pinned Build")
             except Exception as e:
-                logger.warning(f"[PluginGames] Failed to write pinned manifest IDs for {appid_str}: {e}")
+                logger.warning(tr('[PluginGames] Failed to write pinned manifest IDs for {0}: {1}').format(appid_str, e))
 
     # 5. Update QSettings
     settings_obj.setValue(f"exclude_from_update_all/{appid_str}", True)
@@ -1706,8 +1699,7 @@ def migrate_game_to_atom(
             }
     except Exception as e:
         logger.exception(
-            f"[PluginGames] Could not verify mounted depots/keys for {appid_str}: {e}; "
-            "falling back to known depots for ACF adoption."
+            tr('[PluginGames] Could not verify mounted depots/keys for {0}: {1}; falling back to known depots for ACF adoption.').format(appid_str, e)
         )
         # Even if config verification failed, try with known depots — the ACF
         # repair logic will discover missing depots from disk anyway.
@@ -1719,8 +1711,7 @@ def migrate_game_to_atom(
     # known depots so the ACF can still be repaired.
     if not adopted_depots and candidate_depots:
         logger.warning(
-            f"[PluginGames] No depots passed config verification for {appid_str}; "
-            f"using {len(candidate_depots)} known depot(s) as fallback for ACF repair."
+            tr('[PluginGames] No depots passed config verification for {0}; using {1} known depot(s) as fallback for ACF repair.').format(appid_str, len(candidate_depots))
         )
         adopted_depots = [str(d) for d in candidate_depots if str(d) != appid_str]
         adopted_keys = dict(candidate_keys)
@@ -1736,16 +1727,15 @@ def migrate_game_to_atom(
             if set_acf_state_flags(acf_path, 6):
                 acf_updated = True
                 logger.info(
-                    f"[PluginGames] Set StateFlags=6 on ACF {acf_path} for {appid_str}; "
-                    "Steam will see update available and verify/adopt files."
+                    tr('[PluginGames] Set StateFlags=6 on ACF {0} for {1}; Steam will see update available and verify/adopt files.').format(acf_path, appid_str)
                 )
             else:
                 logger.warning(
-                    f"[PluginGames] Could not update StateFlags on ACF {acf_path}"
+                    tr('[PluginGames] Could not update StateFlags on ACF {0}').format(acf_path)
                 )
         except Exception as e:
             logger.warning(
-                f"[PluginGames] Error updating StateFlags on ACF {acf_path}: {e}"
+                tr('[PluginGames] Error updating StateFlags on ACF {0}: {1}').format(acf_path, e)
             )
 
     # 6. Sync manifests to central depotcache
@@ -1755,7 +1745,7 @@ def migrate_game_to_atom(
         dest_lib = game_data.get("library_path") or install_path or ""
         sync_manifests_to_depotcache(appid_str, dest_lib)
     except Exception as e:
-        logger.warning(f"[PluginGames] Depotcache sync failed for {appid_str}: {e}")
+        logger.warning(tr('[PluginGames] Depotcache sync failed for {0}: {1}').format(appid_str, e))
 
     # 7. Retire ASSella markers
     marker_retained = False
@@ -1801,7 +1791,7 @@ def batch_convert_games_to_atom(
 
     for idx, game_data in enumerate(games):
         if cancel_check and cancel_check():
-            logger.info("[PluginGames] Batch AT0-M conversion canceled by user.")
+            logger.info(tr("[PluginGames] Batch AT0-M conversion canceled by user."))
             break
 
         step_num = idx + 1

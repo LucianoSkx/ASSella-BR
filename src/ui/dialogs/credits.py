@@ -24,6 +24,7 @@ from utils.version import (
     check_for_updates,
 )
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 class CreditsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Credits & Updates")
+        self.setWindowTitle(tr("Credits & Updates"))
         self.setMinimumWidth(480)
         self.setMinimumHeight(420)
         self.resize(480, 460)
@@ -41,7 +42,7 @@ class CreditsDialog(QDialog):
         self.main_window = parent
         self.accent_color = self.settings.value("accent_color", "#a1c9fd")
 
-        logger.debug("Opening CreditsDialog.")
+        logger.debug(tr("Opening CreditsDialog."))
 
         self.setStyleSheet(
             f"""
@@ -130,7 +131,7 @@ class CreditsDialog(QDialog):
         main_layout.addSpacing(10)
 
         # ── Close button ─────────────────────────────────────────────────────
-        close_btn = QPushButton("Close")
+        close_btn = QPushButton(tr("Close"))
         close_btn.setFixedHeight(34)
         close_btn.clicked.connect(self.reject)
         main_layout.addWidget(close_btn)
@@ -148,7 +149,7 @@ class CreditsDialog(QDialog):
         left = QVBoxLayout()
         left.setSpacing(3)
 
-        name = QLabel("ASSELA")
+        name = QLabel(tr("ASSELA"))
         name.setStyleSheet(
             f"font-size: 22px; font-weight: 900; color: {self.accent_color}; letter-spacing: 3px;"
         )
@@ -159,7 +160,7 @@ class CreditsDialog(QDialog):
         ver_row.setSpacing(8)
 
         build_date = get_build_date_display()
-        ver_lbl = QLabel(f"v{app_version}  ·  {build_date}")
+        ver_lbl = QLabel(tr('v{0}  ·  {1}').format(app_version, build_date))
         ver_lbl.setStyleSheet("font-size: 11px; color: #666666;")
 
         branch = get_branch_from_version(app_version)
@@ -203,15 +204,15 @@ class CreditsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        layout.addWidget(self._section_label("Developer"))
+        layout.addWidget(self._section_label(tr("Developer")))
 
-        name_lbl = QLabel("bakabakabaka")
+        name_lbl = QLabel(tr("bakabakabaka"))
         name_lbl.setStyleSheet(
             "font-size: 15px; font-weight: bold; color: #f0f0f0;"
         )
         layout.addWidget(name_lbl)
 
-        orig_lbl = QLabel("Original code from ACCELA dev")
+        orig_lbl = QLabel(tr("Original code from ACCELA dev"))
         orig_lbl.setStyleSheet(
             "font-size: 11px; color: #777777; font-style: italic;"
         )
@@ -224,13 +225,13 @@ class CreditsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        layout.addWidget(self._section_label("Contributors"))
+        layout.addWidget(self._section_label(tr("Contributors")))
 
         contributors = [
-            ("Morrenus",  "Steamless AIO / API", None, None),
-            ("gogovang",  "Workshop / General", None, None),
-            ("AceSLS",    "SLSsteam", "https://github.com/AceSLS/SLSsteam", "https://github.com/AceSLS/SLSsteam"),
-            ("YesYes",    "EOS Proxy", "https://github.com/yesyes0649/eos-proxy", "https://github.com/yesyes0649/eos-proxy"),
+            ("Morrenus",  tr("Steamless AIO / API"), None, None),
+            ("gogovang",  tr("Workshop / General"), None, None),
+            ("AceSLS",    tr("SLSsteam"), "https://github.com/AceSLS/SLSsteam", "https://github.com/AceSLS/SLSsteam"),
+            ("YesYes",    tr("EOS Proxy"), "https://github.com/yesyes0649/eos-proxy", "https://github.com/yesyes0649/eos-proxy"),
         ]
 
         for cname, crole, name_url, role_url in contributors:
@@ -240,7 +241,7 @@ class CreditsDialog(QDialog):
 
             name_lbl = QLabel()
             if name_url:
-                name_lbl.setText(f'<a href="{name_url}" style="color: #cccccc; text-decoration: none;">{cname}</a>')
+                name_lbl.setText(tr('<a href="{0}" style="color: #cccccc; text-decoration: none;">{1}</a>').format(name_url, cname))
                 name_lbl.setOpenExternalLinks(True)
                 name_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
             else:
@@ -250,7 +251,7 @@ class CreditsDialog(QDialog):
 
             role_lbl = QLabel()
             if role_url:
-                role_lbl.setText(f'<a href="{role_url}" style="color: #666666; text-decoration: underline;">{crole}</a>')
+                role_lbl.setText(tr('<a href="{0}" style="color: #666666; text-decoration: underline;">{1}</a>').format(role_url, crole))
                 role_lbl.setOpenExternalLinks(True)
                 role_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
             else:
@@ -270,24 +271,24 @@ class CreditsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        layout.addWidget(self._section_label("Third-Party Tools"))
+        layout.addWidget(self._section_label(tr("Third-Party Tools")))
 
         tools = [
             (
                 "h3adcrab",
-                "drazy",
+                tr("drazy"),
                 "https://github.com/Deadboy666/h3adcr-b",
                 '<a href="https://github.com/Deadboy666/h3adcr-b" style="color: #555555; text-decoration: underline;">drazy</a>',
             ),
             (
                 "Goldberg",
-                "07/26 - Detanup01",
+                tr("07/26 - Detanup01"),
                 "https://github.com/Detanup01/gbe_fork",
                 '<a href="https://github.com/Detanup01/gbe_fork" style="color: #555555; text-decoration: underline;">07/26 - Detanup01</a>',
             ),
             (
                 "Steamless",
-                "morrenus / atom0s",
+                tr("morrenus / atom0s"),
                 None,
                 'morrenus / <a href="https://github.com/atom0s/Steamless" style="color: #555555; text-decoration: underline;">atom0s</a>',
             ),
@@ -300,7 +301,7 @@ class CreditsDialog(QDialog):
 
             name_lbl = QLabel()
             if name_url:
-                name_lbl.setText(f'<a href="{name_url}" style="color: #999999; text-decoration: none; font-weight: bold;">{tname}</a>')
+                name_lbl.setText(tr('<a href="{0}" style="color: #999999; text-decoration: none; font-weight: bold;">{1}</a>').format(name_url, tname))
                 name_lbl.setOpenExternalLinks(True)
                 name_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
             else:
@@ -329,11 +330,11 @@ class CreditsDialog(QDialog):
         layout.setContentsMargins(12, 8, 10, 8)
         layout.setSpacing(10)
 
-        self.status_label = QLabel("Check for a newer version.")
+        self.status_label = QLabel(tr("Check for a newer version."))
         self.status_label.setStyleSheet("font-size: 12px; color: #888888; background: transparent;")
         layout.addWidget(self.status_label, 1)
 
-        self.check_btn = QPushButton("Check for Updates")
+        self.check_btn = QPushButton(tr("Check for Updates"))
         self.check_btn.setFixedHeight(30)
         self.check_btn.clicked.connect(self.check_updates)
         layout.addWidget(self.check_btn)
@@ -345,7 +346,7 @@ class CreditsDialog(QDialog):
 
     def check_updates(self):
         self.check_btn.setEnabled(False)
-        self.status_label.setText("Checking for updates...")
+        self.status_label.setText(tr("Checking for updates..."))
         self.status_label.setStyleSheet("color: #aaaaaa; font-size: 12px; background: transparent;")
 
         def _check_sync():
@@ -373,10 +374,10 @@ class CreditsDialog(QDialog):
                     QMetaObject.invokeMethod(
                         self, "_on_check_failed",
                         Qt.ConnectionType.QueuedConnection,
-                        Q_ARG(str, res.get("error") or "Could not determine latest version."),
+                        Q_ARG(str, res.get("error") or tr("Could not determine latest version.")),
                     )
             except Exception as e:
-                logger.warning(f"Credits check updates failed: {e}")
+                logger.warning(tr('Credits check updates failed: {0}').format(e))
                 QMetaObject.invokeMethod(
                     self, "_on_check_failed",
                     Qt.ConnectionType.QueuedConnection,
@@ -392,11 +393,11 @@ class CreditsDialog(QDialog):
             self.main_window._latest_remote_version = remote_version
             self.main_window._latest_update_source = remote_source
             self.main_window._tool_update_available_flag = True
-        self.status_label.setText(f"Update available: v{remote_version}")
+        self.status_label.setText(tr('Update available: v{0}').format(remote_version,))
         self.status_label.setStyleSheet(
             "color: #E07B00; font-weight: bold; font-size: 12px; background: transparent;"
         )
-        self.check_btn.setText("Install Update")
+        self.check_btn.setText(tr("Install Update"))
         self.check_btn.setEnabled(True)
         try:
             self.check_btn.clicked.disconnect()
@@ -406,20 +407,20 @@ class CreditsDialog(QDialog):
 
     @pyqtSlot()
     def _on_check_up_to_date(self) -> None:
-        self.status_label.setText("ASSella is up to date.")
+        self.status_label.setText(tr("ASSella is up to date."))
         self.status_label.setStyleSheet(
             "color: #2ECC71; font-weight: bold; font-size: 12px; background: transparent;"
         )
-        self.check_btn.setText("Check for Updates")
+        self.check_btn.setText(tr("Check for Updates"))
         self.check_btn.setEnabled(True)
 
     @pyqtSlot(str)
     def _on_check_failed(self, error: str) -> None:
-        self.status_label.setText("Could not reach update server.")
+        self.status_label.setText(tr("Could not reach update server."))
         self.status_label.setStyleSheet(
             "color: #E74C3C; font-size: 12px; background: transparent;"
         )
-        self.check_btn.setText("Retry")
+        self.check_btn.setText(tr("Retry"))
         self.check_btn.setEnabled(True)
 
     def trigger_self_update(self) -> None:

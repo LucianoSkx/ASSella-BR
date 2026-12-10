@@ -18,6 +18,7 @@ Pinned builds never reach this module: they verify strictly against the
 pinned build zip with no network manifest resolution at all.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import tempfile
@@ -55,7 +56,7 @@ def read_bundle_gids(zip_path: Any) -> Dict[str, str]:
                 if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
                     local[parts[0]] = parts[1]
     except Exception as e:
-        logger.warning(f"[VerifyFlow] Failed to parse cached bundle {zp}: {e}")
+        logger.warning(tr('[VerifyFlow] Failed to parse cached bundle {0}: {1}').format(zp, e))
         return {}
 
     try:
@@ -82,7 +83,7 @@ def read_bundle_gids(zip_path: Any) -> Dict[str, str]:
                     if parts[0] in known:
                         local[parts[0]] = parts[1]
     except Exception as e:
-        logger.debug(f"[VerifyFlow] Standalone manifest scan failed: {e}")
+        logger.debug(tr('[VerifyFlow] Standalone manifest scan failed: {0}').format(e))
     return local
 
 
@@ -109,7 +110,7 @@ def extract_bundle_token(zip_path: Any) -> Optional[str]:
                 content = zr.read(luas[0]).decode("utf-8", errors="ignore")
                 return extract_token(content)
     except Exception as e:
-        logger.debug(f"[VerifyFlow] Token extract failed: {e}")
+        logger.debug(tr('[VerifyFlow] Token extract failed: {0}').format(e))
     return None
 
 
@@ -123,9 +124,9 @@ def get_live_depots(app_id: str, app_token: Optional[str] = None) -> Tuple[Dict[
         data = get_depot_info_from_api(str(app_id), app_token, force_refresh=True)
         if isinstance(data, dict) and isinstance(data.get("depots"), dict) and data["depots"]:
             return data["depots"], data
-        logger.warning(f"[VerifyFlow] Live PICS+steamcmd returned no depots for AppID {app_id}")
+        logger.warning(tr('[VerifyFlow] Live PICS+steamcmd returned no depots for AppID {0}').format(app_id))
     except Exception as e:
-        logger.warning(f"[VerifyFlow] Live depot lookup failed for AppID {app_id}: {e}")
+        logger.warning(tr('[VerifyFlow] Live depot lookup failed for AppID {0}: {1}').format(app_id, e))
     return {}, {}
 
 
@@ -156,7 +157,7 @@ def decide_verify_source(
             base_languages=live_data.get("baselanguages"),
         )
     except Exception as e:
-        logger.error(f"[VerifyFlow] Depot comparison failed for AppID {app_id}: {e}")
+        logger.error(tr('[VerifyFlow] Depot comparison failed for AppID {0}: {1}').format(app_id, e))
         return OFFLINE, [], []
 
     keys = {str(k): v for k, v in (cached_keys or {}).items()}
@@ -247,10 +248,10 @@ def refresh_via_provider(
         if raw_bytes:
             new_files[did] = (mid, old_mid, raw_bytes)
             updated.append(did)
-            logger.info(f"[VerifyFlow] Refreshed manifest for depot {did} (GID {mid}) via provider")
+            logger.info(tr('[VerifyFlow] Refreshed manifest for depot {0} (GID {1}) via provider').format(did, mid))
         else:
             failed.append((did, gen_err or "unknown error"))
-            logger.warning(f"[VerifyFlow] Provider refresh failed for depot {did}: {gen_err}")
+            logger.warning(tr('[VerifyFlow] Provider refresh failed for depot {0}: {1}').format(did, gen_err))
 
     for did, (mid, _, m_bytes) in new_files.items():
         for m_dir in manifest_dirs:
@@ -258,7 +259,7 @@ def refresh_via_provider(
                 Path(m_dir).mkdir(parents=True, exist_ok=True)
                 (Path(m_dir) / f"{did}_{mid}.manifest").write_bytes(m_bytes)
             except Exception as e:
-                logger.debug(f"[VerifyFlow] Standalone write failed for {did}: {e}")
+                logger.debug(tr('[VerifyFlow] Standalone write failed for {0}: {1}').format(did, e))
 
     if new_files:
         try:
@@ -281,9 +282,9 @@ def refresh_via_provider(
                     for did, (mid, _, m_bytes) in new_files.items():
                         zout.writestr(f"{did}_{mid}.manifest", m_bytes)
             tmp_zip.replace(zp)
-            logger.info(f"[VerifyFlow] Rewrote cached bundle {zp.name} with {len(new_files)} refreshed manifest(s)")
+            logger.info(tr('[VerifyFlow] Rewrote cached bundle {0} with {1} refreshed manifest(s)').format(zp.name, len(new_files)))
         except Exception as e:
-            logger.warning(f"[VerifyFlow] Bundle rewrite failed (standalone copies saved): {e}")
+            logger.warning(tr('[VerifyFlow] Bundle rewrite failed (standalone copies saved): {0}').format(e))
 
     # Remove replaced standalone copies so a stale {did}_{old}.manifest can
     # never shadow the refreshed one in a future merge (glob order is
@@ -297,7 +298,7 @@ def refresh_via_provider(
                 if stale_copy.exists():
                     stale_copy.unlink()
             except Exception as e:
-                logger.debug(f"[VerifyFlow] Stale standalone cleanup failed for {did}: {e}")
+                logger.debug(tr('[VerifyFlow] Stale standalone cleanup failed for {0}: {1}').format(did, e))
 
     return updated, failed
 

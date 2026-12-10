@@ -24,6 +24,7 @@ down); `decide_next` also treats near-zero samples as "no data" and holds.
 
 import logging
 import os
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -139,7 +140,7 @@ def _network_fingerprint() -> str:
             import os as _os
             kind = "wl" if _os.path.isdir(f"/sys/class/net/{iface}/wireless") else "eth"
         except Exception as _silent_err:
-            logger.debug("[auto_tune] _network_fingerprint: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[auto_tune] _network_fingerprint: ignored %s"), _silent_err, exc_info=False)
         mac_tail = "nogw"
         try:
             gw_ip = ".".join(str(int(gw_hex[i:i + 2], 16)) for i in (6, 4, 2, 0))
@@ -150,7 +151,7 @@ def _network_fingerprint() -> str:
                         mac_tail = cells[3].replace(":", "")[-6:].lower()
                         break
         except Exception as _silent_err:
-            logger.debug("[auto_tune] _network_fingerprint: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[auto_tune] _network_fingerprint: ignored %s"), _silent_err, exc_info=False)
         return f"{kind}-{mac_tail}"
     except Exception:
         return "nonet"
@@ -165,7 +166,7 @@ def get_storage_tag(dest_path: str = "") -> str:
         if norm.startswith(("/run/media/", "/media/", "/mnt/")):
             return "sdcard"
     except Exception as _silent_err:
-        logger.debug("[auto_tune] get_storage_tag: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[auto_tune] get_storage_tag: ignored %s"), _silent_err, exc_info=False)
     return "internal"
 
 
@@ -219,9 +220,9 @@ def _purge_legacy_keys(settings) -> None:
             try:
                 settings.remove(key)
             except Exception as _silent_err:
-                logger.debug("[auto_tune] _purge_legacy_keys: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[auto_tune] _purge_legacy_keys: ignored %s"), _silent_err, exc_info=False)
     except Exception as _silent_err:
-        logger.debug("[auto_tune] _purge_legacy_keys: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[auto_tune] _purge_legacy_keys: ignored %s"), _silent_err, exc_info=False)
 
 
 def _best_keys(base_best_key: str, settings, dest_path: str = "", lancache_key: str = "use_lancache"):
@@ -253,7 +254,7 @@ def _save_table(settings, key: str, table: dict) -> None:
                                            "samples": table["samples"]}))
         settings.sync()
     except Exception as e:
-        logger.debug(f"[AutoTune] Failed to persist table: {e}")
+        logger.debug(tr('[AutoTune] Failed to persist table: {0}').format(e))
 
 
 def _score(entry: dict) -> float:
@@ -302,10 +303,10 @@ def get_start_concurrency(
 def get_learned_display(settings, best_key: str = "auto_tune_best", dest_path: str = "") -> str:
     """Learned concurrency (e.g. '12') or 'learning...' before the first real sample."""
     if settings is None:
-        return "learning..."
+        return tr("learning...")
     table = _load_table(settings, _best_keys(best_key, settings, dest_path=dest_path))
     if not table["stats"]:
-        return "learning..."
+        return tr("learning...")
     return str(clamp(_best_n(table["stats"], DEFAULT_START), 1, MAX_CONCURRENCY))
 
 

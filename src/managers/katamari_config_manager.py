@@ -14,6 +14,7 @@ Preserves existing user comments and table structure during in-place updates.
 Strictly NO emojis used anywhere.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -32,7 +33,7 @@ def get_sls_config_dir() -> Path:
         from core.steam_helpers import get_steam_env
         return get_steam_env().sls_config_dir
     except Exception as e:
-        logger.debug(f"[KatamariConfigManager] Error resolving SteamEnv for SLS config dir: {e}")
+        logger.debug(tr('[KatamariConfigManager] Error resolving SteamEnv for SLS config dir: {0}').format(e))
         return Path(os.path.expanduser("~/.config/SLSsteam"))
 
 
@@ -308,7 +309,7 @@ class KatamariConfigManager:
             try:
                 return int(m.group(1))
             except ValueError as e:
-                logger.debug(f"[KatamariConfigManager] Failed to parse int from '{m.group(1)}': {e}")
+                logger.debug(tr("[KatamariConfigManager] Failed to parse int from '{0}': {1}").format(m.group(1), e))
         return None
 
     @classmethod
@@ -503,7 +504,7 @@ class KatamariConfigManager:
                         cfg["lobster"]["notify"] = parsed_b
 
         except Exception as exc:
-            logger.warning(f"[KatamariConfigManager] Error reading katamari.conf.lua: {exc}")
+            logger.warning(tr('[KatamariConfigManager] Error reading katamari.conf.lua: {0}').format(exc))
 
         return cfg
 
@@ -744,7 +745,7 @@ return {{
                 content = cls.generate_canonical_template(cfg)
                 path.write_text(content, encoding="utf-8")
                 cls.archive_legacy_mrc_config()
-                logger.info(f"[KatamariConfigManager] Created fresh katamari.conf.lua at {path}")
+                logger.info(tr('[KatamariConfigManager] Created fresh katamari.conf.lua at {0}').format(path))
                 return True
 
             content = path.read_text(encoding="utf-8", errors="ignore")
@@ -822,10 +823,10 @@ return {{
                 f.write(content)
 
             cls.archive_legacy_mrc_config()
-            logger.info(f"[KatamariConfigManager] Successfully synced settings to {path}")
+            logger.info(tr('[KatamariConfigManager] Successfully synced settings to {0}').format(path))
             return True
         except Exception as exc:
-            logger.error(f"[KatamariConfigManager] Failed saving {path}: {exc}")
+            logger.error(tr('[KatamariConfigManager] Failed saving {0}: {1}').format(path, exc))
             return False
 
     @classmethod
@@ -853,7 +854,7 @@ return {{
                         cfg["hubcap"]["api_key"] = key
                         cfg["hubcap"]["api_key_timestamp"] = int(s.value("morrenus_api_key_timestamp", 0) or 0)
                 except Exception as _silent_err:
-                    logger.debug("[katamari_config_manager] ensure_config: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[katamari_config_manager] ensure_config: ignored %s"), _silent_err, exc_info=False)
                 return cls.save_config(cfg, path)
 
             content = path.read_text(encoding="utf-8", errors="ignore")
@@ -870,10 +871,10 @@ return {{
             if changed:
                 with open(path, "w", encoding="utf-8") as f:  # in place: keeps the inode
                     f.write(content)
-                logger.info(f"[KatamariConfigManager] Added the worker routes to {path}")
+                logger.info(tr('[KatamariConfigManager] Added the worker routes to {0}').format(path))
             return True
         except Exception as exc:
-            logger.warning(f"[KatamariConfigManager] Could not ensure {path}: {exc}")
+            logger.warning(tr('[KatamariConfigManager] Could not ensure {0}: {1}').format(path, exc))
             return False
 
     @classmethod
@@ -890,7 +891,7 @@ return {{
                 f.write(content)
             return True
         except Exception as exc:
-            logger.error(f"[KatamariConfigManager] Failed writing Hubcap key to {path}: {exc}")
+            logger.error(tr('[KatamariConfigManager] Failed writing Hubcap key to {0}: {1}').format(path, exc))
             return False
 
     @classmethod
@@ -903,9 +904,9 @@ return {{
                 if bak_path.is_file():
                     bak_path.unlink()
                 mrc_path.rename(bak_path)
-                logger.info(f"[KatamariConfigManager] Archived legacy {mrc_path.name} -> {bak_path.name}")
+                logger.info(tr('[KatamariConfigManager] Archived legacy {0} -> {1}').format(mrc_path.name, bak_path.name))
                 return True
         except Exception as exc:
-            logger.warning(f"[KatamariConfigManager] Error archiving legacy mrc_config.lua: {exc}")
+            logger.warning(tr('[KatamariConfigManager] Error archiving legacy mrc_config.lua: {0}').format(exc))
         return False
 

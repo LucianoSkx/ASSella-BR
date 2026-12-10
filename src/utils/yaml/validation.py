@@ -11,6 +11,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -28,7 +29,7 @@ def _validate_yaml_content(content: str) -> bool:
         import yaml
         data = yaml.safe_load(content)
     except Exception as e:
-        logger.error(f"YAML validation failed: {e}")
+        logger.error(tr('YAML validation failed: {0}').format(e))
         return False
 
     if isinstance(data, dict):
@@ -64,10 +65,10 @@ def _validate_yaml_content(content: str) -> bool:
             for doc in yaml.compose_all(content, Loader=loader):
                 _count_pairs(doc)
         except Exception as e:
-            logger.debug(f"YAML duplicate-key scan skipped: {e}")
+            logger.debug(tr('YAML duplicate-key scan skipped: {0}').format(e))
             counts = {}
         if counts:
-            logger.error(f"Duplicate YAML keys detected: {', '.join(sorted(counts))}")
+            logger.error(tr('Duplicate YAML keys detected: {0}').format(', '.join(sorted(counts))))
             return False
 
     # Check for duplicate top-level keys at column 0 (safe_load silently allows duplicate keys)
@@ -79,7 +80,7 @@ def _validate_yaml_content(content: str) -> bool:
             dupes.add(k)
         seen.add(k)
     if dupes:
-        logger.error(f"Duplicate top-level YAML keys detected: {dupes}")
+        logger.error(tr('Duplicate top-level YAML keys detected: {0}').format(dupes))
         return False
 
     return True

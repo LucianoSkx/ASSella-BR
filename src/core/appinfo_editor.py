@@ -7,6 +7,7 @@ to add/update PICS tokens for applications.
 This module is Windows-only and used to add app tokens when running on Windows.
 """
 
+from utils.i18n import tr
 import struct
 import os
 import logging
@@ -33,10 +34,10 @@ def get_appinfo_path() -> Optional[Path]:
         if steam_path:
             appinfo_path = Path(steam_path) / "appcache" / "appinfo.vdf"
             if appinfo_path.exists():
-                logger.info(f"Found appinfo.vdf at: {appinfo_path}")
+                logger.info(tr('Found appinfo.vdf at: {0}').format(appinfo_path))
                 return appinfo_path
     except Exception as e:
-        logger.warning(f"Failed to use find_steam_install: {e}")
+        logger.warning(tr('Failed to use find_steam_install: {0}').format(e))
 
     # Fallback to common installation paths
     steam_paths = [
@@ -54,10 +55,10 @@ def get_appinfo_path() -> Optional[Path]:
 
     for path in steam_paths:
         if path.exists():
-            logger.info(f"Found appinfo.vdf at: {path}")
+            logger.info(tr('Found appinfo.vdf at: {0}').format(path))
             return path
 
-    logger.warning("Could not find Steam appinfo.vdf")
+    logger.warning(tr('Could not find Steam appinfo.vdf'))
     return None
 
 
@@ -82,7 +83,7 @@ class AppInfoEditor:
                 self.universe = struct.unpack("<I", f.read(4))[0]
 
                 if self.magic < MAGIC_VERSION:
-                    logger.error(f"Unsupported appinfo version: 0x{self.magic:08X}")
+                    logger.error(tr('Unsupported appinfo version: 0x{0:08X}').format(self.magic))
                     return False
 
                 self.string_table_offset = struct.unpack("<Q", f.read(8))[0]
@@ -130,11 +131,11 @@ class AppInfoEditor:
                 f.seek(self.string_table_offset)
                 self.string_table_data = f.read()
 
-            logger.info(f"Read {len(self.apps)} apps from appinfo.vdf")
+            logger.info(tr('Read {0} apps from appinfo.vdf').format(len(self.apps)))
             return True
 
         except Exception as e:
-            logger.error(f"Failed to read appinfo.vdf: {e}", exc_info=True)
+            logger.error(tr('Failed to read appinfo.vdf: {0}').format(e), exc_info=True)
             return False
 
     def get_app(self, app_id: int) -> Optional[dict]:
@@ -159,21 +160,21 @@ class AppInfoEditor:
             try:
                 app_id = int(app_id)
                 if not (0 <= app_id <= 0xFFFFFFFF):
-                    logger.error(f"Invalid app_id: {app_id} (out of uint32 range)")
+                    logger.error(tr('Invalid app_id: {0} (out of uint32 range)').format(app_id))
                     return False
             except (ValueError, TypeError):
-                logger.error(f"Invalid app_id: {app_id}")
+                logger.error(tr('Invalid app_id: {0}').format(app_id))
                 return False
 
         if isinstance(token, str):
             try:
                 token = int(token, 0)
             except ValueError:
-                logger.error(f"Cannot parse PICS token for App {app_id}: non-numeric token")
+                logger.error(tr('Cannot parse PICS token for App {0}: non-numeric token').format(app_id))
                 return False
 
         if not isinstance(token, int) or not (0 <= token <= 0xFFFFFFFFFFFFFFFF):
-            logger.error(f"Invalid PICS token for App {app_id}: must be unsigned 64-bit integer")
+            logger.error(tr('Invalid PICS token for App {0}: must be unsigned 64-bit integer').format(app_id))
             return False
 
         app = self.get_app(app_id)
@@ -182,7 +183,7 @@ class AppInfoEditor:
             # Update existing app
             app["pics_token"] = token
             self.modified_apps.add(app_id)
-            logger.info(f"Updated token for App {app_id} (token redacted)")
+            logger.info(tr('Updated token for App {0} (token redacted)').format(app_id))
         else:
             # Create new app entry
             # SHA1 hash placeholder (20 bytes of zeros)
@@ -212,7 +213,7 @@ class AppInfoEditor:
 
             self.apps.insert(insert_pos, app_data)
             self.modified_apps.add(app_id)
-            logger.info(f"Created new entry for App {app_id} (token set)")
+            logger.info(tr('Created new entry for App {0} (token set)').format(app_id))
 
         return True
 
@@ -265,11 +266,11 @@ class AppInfoEditor:
                 if self.string_table_data:
                     f.write(self.string_table_data)
 
-            logger.info(f"Wrote {len(self.apps)} apps to {output_path}")
+            logger.info(tr('Wrote {0} apps to {1}').format(len(self.apps), output_path))
             return True
 
         except Exception as e:
-            logger.error(f"Failed to write appinfo.vdf: {e}", exc_info=True)
+            logger.error(tr('Failed to write appinfo.vdf: {0}').format(e), exc_info=True)
             return False
 
 
@@ -289,21 +290,21 @@ def add_token_to_appinfo(appinfo_path: Path, app_id: str, token: str) -> bool:
     backup_created = False
     try:
         if not appinfo_path.exists():
-            logger.warning(f"appinfo.vdf not found at {appinfo_path}")
+            logger.warning(tr('appinfo.vdf not found at {0}').format(appinfo_path))
             return False
 
         # Pre-validate inputs before touching anything
         try:
             app_id_int = int(app_id)
             if not (0 <= app_id_int <= 0xFFFFFFFF):
-                logger.error(f"Invalid app_id {app_id}: must be unsigned 32-bit integer")
+                logger.error(tr('Invalid app_id {0}: must be unsigned 32-bit integer').format(app_id))
                 return False
             token_int = int(token, 0) if isinstance(token, str) else int(token)
             if not (0 <= token_int <= 0xFFFFFFFFFFFFFFFF):
-                logger.error(f"Invalid PICS token for App {app_id}: must be unsigned 64-bit integer")
+                logger.error(tr('Invalid PICS token for App {0}: must be unsigned 64-bit integer').format(app_id))
                 return False
         except (ValueError, TypeError) as val_err:
-            logger.error(f"Failed to validate app_id or token: {val_err}")
+            logger.error(tr('Failed to validate app_id or token: {0}').format(val_err))
             return False
 
         # Create backup
@@ -312,9 +313,9 @@ def add_token_to_appinfo(appinfo_path: Path, app_id: str, token: str) -> bool:
 
             shutil.copy2(appinfo_path, backup_path)
             backup_created = True
-            logger.info(f"Created backup: {backup_path}")
+            logger.info(tr('Created backup: {0}').format(backup_path))
         except Exception as e:
-            logger.warning(f"Failed to create backup: {e}")
+            logger.warning(tr('Failed to create backup: {0}').format(e))
 
         # Read, modify, write
         editor = AppInfoEditor(appinfo_path)
@@ -331,22 +332,22 @@ def add_token_to_appinfo(appinfo_path: Path, app_id: str, token: str) -> bool:
                     try:
                         import shutil
                         shutil.copy2(backup_path, appinfo_path)
-                        logger.warning(f"Restored {appinfo_path} from {backup_path} after failed write")
+                        logger.warning(tr('Restored {0} from {1} after failed write').format(appinfo_path, backup_path))
                     except Exception as rb_err:
-                        logger.error(f"Failed to restore backup after write failure: {rb_err}")
+                        logger.error(tr('Failed to restore backup after write failure: {0}').format(rb_err))
                 return False
             return True
 
-        logger.debug(f"No changes needed for App {app_id}")
+        logger.debug(tr('No changes needed for App {0}').format(app_id))
         return True
 
     except Exception as e:
-        logger.error(f"Failed to add token to appinfo.vdf: {e}", exc_info=True)
+        logger.error(tr('Failed to add token to appinfo.vdf: {0}').format(e), exc_info=True)
         if backup_created and backup_path.exists():
             try:
                 import shutil
                 shutil.copy2(backup_path, appinfo_path)
-                logger.warning(f"Restored {appinfo_path} from {backup_path} after unexpected error")
+                logger.warning(tr('Restored {0} from {1} after unexpected error').format(appinfo_path, backup_path))
             except Exception:
                 pass
         return False

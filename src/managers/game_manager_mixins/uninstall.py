@@ -1,5 +1,6 @@
 """Game uninstallation, DLC depot file removal, and platform cleanup mixin."""
 
+from utils.i18n import tr
 import logging
 import os
 import platform
@@ -106,7 +107,7 @@ def _remove_standalone_tree(install_path: str) -> tuple[bool, str]:
 
     if not _is_safe_standalone_removal_target(install_path):
         logger.critical(
-            f"[Uninstall] Refusing to rmtree unsafe standalone install path: {install_path}"
+            tr('[Uninstall] Refusing to rmtree unsafe standalone install path: {0}').format(install_path)
         )
         return False, f"Game folder: {install_path} (skipped unsafe directory)"
 
@@ -144,7 +145,7 @@ class GameManagerUninstallMixin:
                     if not library_path:
                         library_path = atom_info.get("library_path")
             except Exception as e:
-                logger.debug(f"  AT0-M install info unavailable for {appid}: {e}")
+                logger.debug(tr('  AT0-M install info unavailable for {0}: {1}').format(appid, e))
 
         is_accela_install = game_data.get("is_accela_install", False)
 
@@ -179,7 +180,7 @@ class GameManagerUninstallMixin:
                         is_dlc_only = True
                 except Exception as e:
                     logger.debug(
-                        f"[GameManager] Could not check plugin game for DLC-only mode: {e}"
+                        tr('[GameManager] Could not check plugin game for DLC-only mode: {0}').format(e)
                     )
 
         if is_dlc_only:
@@ -223,7 +224,7 @@ class GameManagerUninstallMixin:
                                     has_saves = True
                                     break
                     except OSError as e:
-                        logger.debug(f"Steam Cloud save scan incomplete: {e}")
+                        logger.debug(tr('Steam Cloud save scan incomplete: {0}').format(e))
                     if has_saves:
                         break
 
@@ -280,7 +281,7 @@ class GameManagerUninstallMixin:
                                 all_gl = found_appid_files + found_dlc_files
                                 confirm_msg += f"• GreenLuma AppList files: {', '.join(all_gl)}\n"
                         except OSError as e:
-                            logger.debug(f"GreenLuma AppList scan incomplete: {e}")
+                            logger.debug(tr('GreenLuma AppList scan incomplete: {0}').format(e))
 
         confirm_msg += "\n[Will Be Preserved]\n"
         if not remove_compatdata:
@@ -302,12 +303,12 @@ class GameManagerUninstallMixin:
         """Uses DepotDownloader to get files list for DLC depot and deletes only those files."""
         depotdownloader_path = Paths.depot_downloader_dll()
         if not depotdownloader_path.exists():
-            logger.warning("DepotDownloader.dll not found, cannot delete DLC files")
+            logger.warning(tr('DepotDownloader.dll not found, cannot delete DLC files'))
             return
 
         dotnet = get_dotnet_path()
         if not dotnet:
-            logger.warning(".NET runtime not found, cannot delete DLC files")
+            logger.warning(tr('.NET runtime not found, cannot delete DLC files'))
             return
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -361,11 +362,11 @@ class GameManagerUninstallMixin:
                                         dirs_to_check.add(file_path.parent)
                                     except OSError as e:
                                         logger.warning(
-                                            f"Failed to delete DLC file {file_path}: {e}"
+                                            tr('Failed to delete DLC file {0}: {1}').format(file_path, e)
                                         )
 
                     logger.info(
-                        f"Deleted {files_deleted} DLC files for depot {dlc_appid}"
+                        tr('Deleted {0} DLC files for depot {1}').format(files_deleted, dlc_appid)
                     )
 
                     sorted_dirs = sorted(
@@ -376,10 +377,10 @@ class GameManagerUninstallMixin:
                             try:
                                 d.rmdir()
                             except OSError as e:
-                                logger.debug(f"  Left empty directory {d} behind: {e}")
+                                logger.debug(tr('  Left empty directory {0} behind: {1}').format(d, e))
             except Exception as e:
                 logger.error(
-                    f"Failed to fetch manifest and delete files for DLC {dlc_appid}: {e}"
+                    tr('Failed to fetch manifest and delete files for DLC {0}: {1}').format(dlc_appid, e)
                 )
             finally:
                 mgr, proxy_mgr = proxy_mgr, None
@@ -387,7 +388,7 @@ class GameManagerUninstallMixin:
                     try:
                         mgr.stop()
                     except Exception as e:
-                        logger.debug(f"[Uninstall] Error stopping stealth proxy manager: {e}")
+                        logger.debug(tr('[Uninstall] Error stopping stealth proxy manager: {0}').format(e))
 
     def _delete_dlc_depot_files(self, install_path, appid, target_dlc_ids=None):
         """Finds and deletes files for DLC depots listed in appid.depot or target_dlc_ids."""
@@ -422,7 +423,7 @@ class GameManagerUninstallMixin:
                 else:
                     depot_file.unlink(missing_ok=True)
         except Exception as e:
-            logger.error(f"Failed to read/delete files from depot config: {e}")
+            logger.error(tr('Failed to read/delete files from depot config: {0}').format(e))
 
     def uninstall_game(
         self,
@@ -463,7 +464,7 @@ class GameManagerUninstallMixin:
                         if not library_path:
                             library_path = atom_info.get("library_path")
                 except Exception as e:
-                    logger.debug(f"Could not resolve atom install info for {appid}: {e}")
+                    logger.debug(tr('Could not resolve atom install info for {0}: {1}').format(appid, e))
 
             from utils.game_modes import is_standalone_game
             is_standalone = is_standalone_game(
@@ -492,8 +493,7 @@ class GameManagerUninstallMixin:
 
                 if not remove_record:
                     logger.error(
-                        f"[Uninstall] Kept standalone game '{game_name}' ({appid}) registered: "
-                        f"the install path {install_path!r} could not be removed safely"
+                        tr("[Uninstall] Kept standalone game '{0}' ({1}) registered: the install path {2!r} could not be removed safely").format(game_name, appid, install_path)
                     )
                     self.last_uninstall_summary = "\n".join(
                         [f"Could not uninstall standalone game '{game_name}'.", "", "[Not removed]"]
@@ -523,7 +523,7 @@ class GameManagerUninstallMixin:
                     ):
                         settings.remove(key)
                 except Exception as e:
-                    logger.debug(f"Failed to clear settings for standalone appid {appid}: {e}")
+                    logger.debug(tr('Failed to clear settings for standalone appid {0}: {1}').format(appid, e))
 
                 summary_lines = [
                     f"Uninstalled standalone game '{game_name}'.",
@@ -546,7 +546,7 @@ class GameManagerUninstallMixin:
                 if cancel_event:
                     cancel_event.set()
             except Exception as e:
-                logger.debug(f"  Could not cancel an install retry for {appid}: {e}")
+                logger.debug(tr('  Could not cancel an install retry for {0}: {1}').format(appid, e))
 
             if (
                 remove_compatdata
@@ -559,7 +559,7 @@ class GameManagerUninstallMixin:
 
                     send_sls_api(f"uninstall|{appid}")
                 except Exception as e:
-                    logger.debug(f"Error sending SLSsteam uninstall API trigger: {e}")
+                    logger.debug(tr('Error sending SLSsteam uninstall API trigger: {0}').format(e))
 
             is_dlc_only = False
             if appid and appid not in ("0", "N/A", "unknown"):
@@ -579,7 +579,7 @@ class GameManagerUninstallMixin:
                             is_dlc_only = True
                     except Exception as e:
                         logger.debug(
-                            f"[GameManager] Could not check plugin game for DLC-only mode: {e}"
+                            tr('[GameManager] Could not check plugin game for DLC-only mode: {0}').format(e)
                         )
 
             target_dlc_ids = game_data.get("_dlc_uninstall_ids")
@@ -595,11 +595,11 @@ class GameManagerUninstallMixin:
                         if os.path.isdir(install_path) and not os.listdir(install_path):
                             shutil.rmtree(install_path, ignore_errors=True)
                             logger.info(
-                                f"Removed empty game folder after DLC uninstall: {install_path}"
+                                tr('Removed empty game folder after DLC uninstall: {0}').format(install_path)
                             )
                     except Exception as e:
                         logger.warning(
-                            f"Could not remove empty folder {install_path}: {e}"
+                            tr('Could not remove empty folder {0}: {1}').format(install_path, e)
                         )
             else:
                 if remove_sls and install_path and os.path.exists(install_path):
@@ -617,18 +617,18 @@ class GameManagerUninstallMixin:
                                     shutil.rmtree(m_path)
                                 else:
                                     os.remove(m_path)
-                                logger.info(f"Removed marker {m_name}: {m_path}")
+                                logger.info(tr('Removed marker {0}: {1}').format(m_name, m_path))
                             except Exception as e:
-                                logger.warning(f"Could not remove marker {m_name}: {e}")
+                                logger.warning(tr('Could not remove marker {0}: {1}').format(m_name, e))
 
                 if not (wipe_sls_only or game_data.get("wipe_sls_only")):
                     if remove_game_files and install_path and os.path.exists(install_path):
                         shutil.rmtree(install_path, ignore_errors=True)
                         if os.path.exists(install_path) and os.listdir(install_path):
-                            logger.warning(f"Some files in game folder could not be deleted: {install_path}")
+                            logger.warning(tr('Some files in game folder could not be deleted: {0}').format(install_path))
                             removed_items.append(f"Game folder: {install_path} (some files remaining)")
                         else:
-                            logger.info(f"Removed game folder: {install_path}")
+                            logger.info(tr('Removed game folder: {0}').format(install_path))
                             removed_items.append(f"Game folder: {install_path}")
                     elif not remove_game_files and install_path:
                         preserved_items.append(f"Game folder: {install_path} (preserved on disk)")
@@ -642,15 +642,15 @@ class GameManagerUninstallMixin:
                             dl_dir = Path(lib) / "steamapps" / "downloading" / str(appid)
                             if dl_dir.exists():
                                 shutil.rmtree(dl_dir, ignore_errors=True)
-                                logger.info(f"Removed downloading folder: {dl_dir}")
+                                logger.info(tr('Removed downloading folder: {0}').format(dl_dir))
                                 removed_items.append("Temporary download caches")
                             temp_dir = Path(lib) / "steamapps" / "temp" / str(appid)
                             if temp_dir.exists():
                                 shutil.rmtree(temp_dir, ignore_errors=True)
-                                logger.info(f"Removed temp folder: {temp_dir}")
+                                logger.info(tr('Removed temp folder: {0}').format(temp_dir))
                     except Exception as e:
                         logger.debug(
-                            f"Error cleaning downloading/temp folders for {appid}: {e}"
+                            tr('Error cleaning downloading/temp folders for {0}: {1}').format(appid, e)
                         )
 
                     try:
@@ -661,10 +661,10 @@ class GameManagerUninstallMixin:
                             acf_file = Path(lib) / "steamapps" / f"appmanifest_{appid}.acf"
                             if acf_file.exists():
                                 acf_file.unlink(missing_ok=True)
-                                logger.info(f"Removed ACF file: {acf_file}")
+                                logger.info(tr('Removed ACF file: {0}').format(acf_file))
                                 removed_items.append(f"Steam app manifest: {acf_file.name}")
                     except Exception as e:
-                        logger.debug(f"Error cleaning ACF file for {appid}: {e}")
+                        logger.debug(tr('Error cleaning ACF file for {0}: {1}').format(appid, e))
                 else:
                     manifest_name = f"appmanifest_{appid}.acf" if appid and appid != "0" else "appmanifest (.acf)"
                     preserved_items.append(f"Steam app manifest: {manifest_name} (preserved on disk)")
@@ -681,15 +681,15 @@ class GameManagerUninstallMixin:
                 try:
                     if not depot_has_remaining and depot_file.exists():
                         depot_file.unlink()
-                        logger.info(f"Removed depot file: {depot_file}")
+                        logger.info(tr('Removed depot file: {0}').format(depot_file))
                         removed_items.append(f"Depot tracking: {appid}.depot")
                     custom_depot = Path(get_base_path()) / "depots" / f"{appid}_custom.json"
                     if not depot_has_remaining and custom_depot.exists():
                         custom_depot.unlink()
-                        logger.info(f"Removed custom depot file: {custom_depot}")
+                        logger.info(tr('Removed custom depot file: {0}').format(custom_depot))
                 except Exception as e:
                     logger.warning(
-                        f"Failed to remove depot file for appid {appid}: {e}"
+                        tr('Failed to remove depot file for appid {0}: {1}').format(appid, e)
                     )
 
             if platform.system() == "Linux" and not is_dlc_only:
@@ -733,19 +733,19 @@ class GameManagerUninstallMixin:
                                     editor.remove_app_token(did_str)
                                     editor.remove_depot(did_str, check_shared=True, excluding_appid=str(appid))
                                     editor.remove_key(did_str, check_shared=True, excluding_appid=str(appid))
-                            logger.info(f"Removed partial DLC IDs {target_dlc_ids} from SLS config")
+                            logger.info(tr('Removed partial DLC IDs {0} from SLS config').format(target_dlc_ids))
                         except Exception as e:
-                            logger.warning(f"Error purging partial DLC config entries: {e}")
-                    logger.info(f"Partial DLC uninstall complete for {appid}; retaining base game in library.")
+                            logger.warning(tr('Error purging partial DLC config entries: {0}').format(e))
+                    logger.info(tr('Partial DLC uninstall complete for {0}; retaining base game in library.').format(appid))
                     return True, None
 
                 try:
                     from utils.plugin_games import unregister_plugin_game
 
                     unregister_plugin_game(str(appid))
-                    logger.info(f"Unregistered plugin game {appid} during uninstall")
+                    logger.info(tr('Unregistered plugin game {0} during uninstall').format(appid))
                 except Exception as e:
-                    logger.debug(f"Failed to unregister plugin game {appid}: {e}")
+                    logger.debug(tr('Failed to unregister plugin game {0}: {1}').format(appid, e))
 
                 config_path = get_user_config_path()
                 if config_path.exists():
@@ -768,7 +768,7 @@ class GameManagerUninstallMixin:
                                                 editor.remove_app_token(did)
                                     except Exception as e:
                                         logger.debug(
-                                            f"  Could not clean {depot_file} from the SLSsteam config: {e}"
+                                            tr('  Could not clean {0} from the SLSsteam config: {1}').format(depot_file, e)
                                         )
                             else:
                                 editor.remove_app(str(appid))
@@ -788,12 +788,12 @@ class GameManagerUninstallMixin:
                             ):
                                 editor.remove_secondary_entry(sec, str(appid))
                         logger.info(
-                            "Removed appid entries, DlcData, LaunchOptions, FakeAppIds, "
-                            "AppTokens, and secondary sections from SLS config"
+                            tr("Removed appid entries, DlcData, LaunchOptions, FakeAppIds, "
+                            "AppTokens, and secondary sections from SLS config")
                         )
                     except Exception as e:
                         logger.warning(
-                            f"Error purging SLS config entries for {appid}: {e}"
+                            tr('Error purging SLS config entries for {0}: {1}').format(appid, e)
                         )
             elif platform.system() == "Windows" and not is_dlc_only:
                 self._remove_windows_game_data(appid, game_data)
@@ -826,7 +826,7 @@ class GameManagerUninstallMixin:
                     if k.startswith(f"installed_buildid/{appid}/") or k.startswith(f"depot_selection/{appid}/"):
                         settings.remove(k)
             except Exception as e:
-                logger.debug(f"Failed to clear settings keys for appid {appid}: {e}")
+                logger.debug(tr('Failed to clear settings keys for appid {0}: {1}').format(appid, e))
 
             try:
                 from utils.update_status_cache import get_update_status_cache
@@ -834,7 +834,7 @@ class GameManagerUninstallMixin:
                 usc.clear_status(str(appid))
                 usc.save()
             except Exception as e:
-                logger.debug(f"Failed to clear update status cache for appid {appid}: {e}")
+                logger.debug(tr('Failed to clear update status cache for appid {0}: {1}').format(appid, e))
 
             if appid and appid not in ("0", "N/A", "unknown"):
                 removed_items.append("SLSsteam & AT0-M configuration entries")
@@ -870,13 +870,13 @@ class GameManagerUninstallMixin:
         }
         if not appid or appid in ("0", "N/A", "unknown"):
             logger.warning(
-                f"Skipping compatdata/saves removal for invalid appid: {appid}"
+                tr('Skipping compatdata/saves removal for invalid appid: {0}').format(appid)
             )
             return status
 
         if not str(appid).isdigit():
             logger.error(
-                f"Invalid appid format: {appid}. Must be numeric. Skipping compatdata/saves removal."
+                tr('Invalid appid format: {0}. Must be numeric. Skipping compatdata/saves removal.').format(appid)
             )
             return status
 
@@ -887,10 +887,10 @@ class GameManagerUninstallMixin:
                 try:
                     shutil.rmtree(resolved_compatdata)
                     status["compatdata_removed"] = True
-                    logger.info(f"Removed compatdata: {resolved_compatdata}")
+                    logger.info(tr('Removed compatdata: {0}').format(resolved_compatdata))
                 except Exception as e:
                     logger.warning(
-                        f"Failed to remove compatdata {resolved_compatdata}: {e}"
+                        tr('Failed to remove compatdata {0}: {1}').format(resolved_compatdata, e)
                     )
         else:
             steam_libraries = get_steam_libraries() or []
@@ -902,10 +902,10 @@ class GameManagerUninstallMixin:
                         try:
                             shutil.rmtree(compatdata_path)
                             status["compatdata_removed"] = True
-                            logger.info(f"Removed compatdata: {compatdata_path}")
+                            logger.info(tr('Removed compatdata: {0}').format(compatdata_path))
                         except Exception as e:
                             logger.warning(
-                                f"Failed to remove compatdata {compatdata_path}: {e}"
+                                tr('Failed to remove compatdata {0}: {1}').format(compatdata_path, e)
                             )
                     break
 
@@ -927,12 +927,12 @@ class GameManagerUninstallMixin:
                                         shutil.rmtree(saves_path)
                                         status["saves_removed"] = True
                                         logger.info(
-                                            f"Removed saves for user {user_dir}: {saves_path}"
+                                            tr('Removed saves for user {0}: {1}').format(user_dir, saves_path)
                                         )
                                     except Exception as e:
-                                        logger.warning(f"Failed to remove saves: {e}")
+                                        logger.warning(tr('Failed to remove saves: {0}').format(e))
                 except Exception as e:
-                    logger.debug(f"Error scanning userdata in {userdata_path}: {e}")
+                    logger.debug(tr('Error scanning userdata in {0}: {1}').format(userdata_path, e))
 
         return status
 
@@ -941,13 +941,13 @@ class GameManagerUninstallMixin:
         """Remove Linux desktop shortcuts and icons created by ApplicationShortcutsTask."""
         if not appid or appid in ("0", "N/A", "unknown"):
             logger.warning(
-                f"Skipping shortcuts/icons removal for invalid appid: {appid}"
+                tr('Skipping shortcuts/icons removal for invalid appid: {0}').format(appid)
             )
             return
 
         if not str(appid).isdigit():
             logger.error(
-                f"Invalid appid format: {appid}. Must be numeric. Skipping shortcuts/icons removal."
+                tr('Invalid appid format: {0}. Must be numeric. Skipping shortcuts/icons removal.').format(appid)
             )
             return
 
@@ -961,15 +961,15 @@ class GameManagerUninstallMixin:
                             content = f.read()
                             if re.search(rf"steam://rungameid/{appid}(?!\d)", content):
                                 os.remove(desktop_file)
-                                logger.info(f"Removed desktop entry: {desktop_file}")
+                                logger.info(tr('Removed desktop entry: {0}').format(desktop_file))
                                 desktop_files_removed += 1
                     except (OSError, UnicodeDecodeError) as e:
                         logger.warning(
-                            f"Error reading desktop file {desktop_file}: {e}"
+                            tr('Error reading desktop file {0}: {1}').format(desktop_file, e)
                         )
 
                 if desktop_files_removed == 0:
-                    logger.info(f"No desktop entries found for AppID {appid}")
+                    logger.info(tr('No desktop entries found for AppID {0}').format(appid))
 
             icon_base = Path.home() / ".local" / "share" / "icons" / "hicolor"
             if icon_base.exists():
@@ -984,67 +984,67 @@ class GameManagerUninstallMixin:
                             if icon_path.exists():
                                 try:
                                     os.remove(icon_path)
-                                    logger.info(f"Removed icon: {icon_path}")
+                                    logger.info(tr('Removed icon: {0}').format(icon_path))
                                     icons_removed += 1
                                 except OSError as e:
                                     logger.warning(
-                                        f"Failed to remove icon {icon_path}: {e}"
+                                        tr('Failed to remove icon {0}: {1}').format(icon_path, e)
                                     )
 
                 if icons_removed == 0:
-                    logger.info(f"No icons found for AppID {appid}")
+                    logger.info(tr('No icons found for AppID {0}').format(appid))
 
             if desktop_files_removed > 0:
                 try:
                     from utils.desktop_shortcuts import _refresh_menus
                     _refresh_menus()
                 except Exception as _menu_err:
-                    logger.debug(f"[Shortcuts] Failed to refresh desktop menus: {_menu_err}")
+                    logger.debug(tr('[Shortcuts] Failed to refresh desktop menus: {0}').format(_menu_err))
 
         except OSError as e:
             logger.error(
-                f"Failed to remove Linux shortcuts and icons for AppID {appid}: {e}"
+                tr('Failed to remove Linux shortcuts and icons for AppID {0}: {1}').format(appid, e)
             )
 
     def _remove_windows_game_data(self, appid, game_data):
         """Remove Windows-specific game data (GreenLuma AppList files)."""
         if not game_data.get("is_accela_install"):
-            logger.debug("Skipping GreenLuma cleanup for non-ACCELA install")
+            logger.debug(tr("Skipping GreenLuma cleanup for non-ACCELA install"))
             return
 
         if not is_greenluma_wrapper_mode_enabled():
             logger.debug(
-                "GreenLuma wrapper mode is disabled, skipping AppList cleanup"
+                tr("GreenLuma wrapper mode is disabled, skipping AppList cleanup")
             )
             return
 
         if not appid or appid in ("0", "N/A", "unknown"):
             logger.warning(
-                f"Skipping GreenLuma AppList cleanup for invalid appid: {appid}"
+                tr('Skipping GreenLuma AppList cleanup for invalid appid: {0}').format(appid)
             )
             return
 
         if not str(appid).isdigit():
             logger.error(
-                f"Invalid appid format: {appid}. Must be numeric. Skipping GreenLuma cleanup."
+                tr('Invalid appid format: {0}. Must be numeric. Skipping GreenLuma cleanup.').format(appid)
             )
             return
 
         steam_path = find_steam_install()
         if not steam_path:
             logger.warning(
-                "Could not find Steam installation path. Skipping GreenLuma AppList cleanup."
+                tr('Could not find Steam installation path. Skipping GreenLuma AppList cleanup.')
             )
             return
 
         app_list_dir = os.path.join(steam_path, "AppList")
         if not os.path.exists(app_list_dir):
             logger.info(
-                "AppList directory does not exist. No GreenLuma files to clean up."
+                tr("AppList directory does not exist. No GreenLuma files to clean up.")
             )
             return
 
-        logger.info(f"Scanning GreenLuma AppList directory: {app_list_dir}")
+        logger.info(tr('Scanning GreenLuma AppList directory: {0}').format(app_list_dir))
 
         self._find_and_delete_greenluma_files(app_list_dir, appid)
         self._remove_dlc_files(app_list_dir, game_data, appid)
@@ -1067,20 +1067,20 @@ class GameManagerUninstallMixin:
                             if content == str(appid):
                                 files_to_delete.append((filename, filepath))
                                 logger.info(
-                                    f"Found GreenLuma file to delete: {filename} (contains AppID {appid})"
+                                    tr('Found GreenLuma file to delete: {0} (contains AppID {1})').format(filename, appid)
                                 )
                     except (OSError, UnicodeDecodeError) as e:
-                        logger.warning(f"Error reading AppList file {filepath}: {e}")
+                        logger.warning(tr('Error reading AppList file {0}: {1}').format(filepath, e))
         except OSError as e:
-            logger.error(f"Error scanning AppList directory {app_list_dir}: {e}")
+            logger.error(tr('Error scanning AppList directory {0}: {1}').format(app_list_dir, e))
             return
 
         for _filename_to_delete, filepath in files_to_delete:
             try:
                 os.remove(filepath)
-                logger.info(f"Deleted GreenLuma file: {filepath}")
+                logger.info(tr('Deleted GreenLuma file: {0}').format(filepath))
             except OSError as e:
-                logger.warning(f"Failed to delete GreenLuma file {filepath}: {e}")
+                logger.warning(tr('Failed to delete GreenLuma file {0}: {1}').format(filepath, e))
 
         deleted_paths = {f[1] for f in files_to_delete}
         remaining_files = [
@@ -1103,15 +1103,15 @@ class GameManagerUninstallMixin:
                 try:
                     os.rename(old_filepath, new_filepath)
                     logger.debug(
-                        f"Renamed GreenLuma file: {old_filename} -> {new_filename}"
+                        tr('Renamed GreenLuma file: {0} -> {1}').format(old_filename, new_filename)
                     )
                 except OSError as e:
                     logger.warning(
-                        f"Failed to rename {old_filename} to {new_filename}: {e}"
+                        tr('Failed to rename {0} to {1}: {2}').format(old_filename, new_filename, e)
                     )
 
         logger.info(
-            f"GreenLuma AppList cleanup complete. Removed {len(files_to_delete)} file(s)."
+            tr('GreenLuma AppList cleanup complete. Removed {0} file(s).').format(len(files_to_delete))
         )
 
     @staticmethod
@@ -1160,7 +1160,7 @@ class GameManagerUninstallMixin:
                 if content in files_by_id:
                     files_by_id[content].append(filename)
             except (OSError, UnicodeDecodeError) as e:
-                logger.debug(f"  Skipped unreadable AppList file {filepath}: {e}")
+                logger.debug(tr('  Skipped unreadable AppList file {0}: {1}').format(filepath, e))
                 continue
 
         for file_list in files_by_id.values():
@@ -1199,7 +1199,7 @@ class GameManagerUninstallMixin:
                     "utf-8", errors="ignore"
                 )
         except (OSError, zipfile.BadZipFile, RuntimeError) as e:
-            logger.debug(f"Could not read manifest ZIP {manifest_zip}: {e}")
+            logger.debug(tr('Could not read manifest ZIP {0}: {1}').format(manifest_zip, e))
             return []
 
         app_matches = list(
@@ -1263,7 +1263,7 @@ class GameManagerUninstallMixin:
             if not files_by_id.get(appid_str):
                 return []
         except OSError as e:
-            logger.debug(f"Could not scan AppList for {appid_str}: {e}")
+            logger.debug(tr('Could not scan AppList for {0}: {1}').format(appid_str, e))
             return []
 
         manifest_dlc_ids = self._read_manifest_dlc_ids(appid_str)
@@ -1275,7 +1275,7 @@ class GameManagerUninstallMixin:
                 app_list_dir, manifest_dlc_ids
             )
         except OSError as e:
-            logger.debug(f"Could not scan AppList for DLC IDs of {appid_str}: {e}")
+            logger.debug(tr('Could not scan AppList for DLC IDs of {0}: {1}').format(appid_str, e))
             return []
 
         return [dlc_id for dlc_id in manifest_dlc_ids if files_by_id.get(str(dlc_id))]
@@ -1289,6 +1289,6 @@ class GameManagerUninstallMixin:
         if not dlc_ids:
             return
 
-        logger.info(f"Removing {len(dlc_ids)} DLC files from AppList directory.")
+        logger.info(tr('Removing {0} DLC files from AppList directory.').format(len(dlc_ids)))
         for dlc_id in dlc_ids:
             self._find_and_delete_greenluma_files(app_list_dir, dlc_id)

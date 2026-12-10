@@ -31,6 +31,7 @@ from utils.settings import get_settings
 from utils.qt_utils import clear_layout
 from ui.dialogs.themed_dialog import install_themed_frame
 from ui.dialogs.themed_message_box import ThemedMessageBox
+from utils.i18n import tr
 
 logger = logging.getLogger("ACCELA.build_selection")
 
@@ -101,7 +102,7 @@ class BuildSelectionDialog(QDialog):
         except Exception:
             self.recommended_build_id = ""
 
-        self.setWindowTitle(f"Build History — {self.game_name}")
+        self.setWindowTitle(tr('Build History — {0}').format(self.game_name,))
         self.setMinimumSize(460, 380)
         self.resize(480, 400)
 
@@ -119,7 +120,7 @@ class BuildSelectionDialog(QDialog):
         header_layout = QVBoxLayout()
         header_layout.setSpacing(4)
 
-        title_lbl = QLabel("Select Game Build / Version")
+        title_lbl = QLabel(tr("Select Game Build / Version"))
         title_lbl.setStyleSheet("font-size: 13pt; font-weight: bold; color: #FFFFFF;")
         header_layout.addWidget(title_lbl)
 
@@ -142,7 +143,7 @@ class BuildSelectionDialog(QDialog):
         loading_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.spinner = MaterialSpinner(loading_page, size=36, color=self.accent_color, thickness=3)
         loading_layout.addWidget(self.spinner, 0, Qt.AlignmentFlag.AlignCenter)
-        loading_lbl = QLabel("Fetching SteamDB build history...")
+        loading_lbl = QLabel(tr("Fetching SteamDB build history..."))
         loading_lbl.setStyleSheet("font-size: 9.5pt; color: rgba(255, 255, 255, 0.6); margin-top: 10px;")
         loading_layout.addWidget(loading_lbl, 0, Qt.AlignmentFlag.AlignCenter)
         self.stack.addWidget(loading_page)
@@ -186,7 +187,7 @@ class BuildSelectionDialog(QDialog):
         self.empty_page = QWidget()
         empty_layout = QVBoxLayout(self.empty_page)
         empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty_lbl = QLabel("No build history found for this title.")
+        self.empty_lbl = QLabel(tr("No build history found for this title."))
         self.empty_lbl.setStyleSheet("font-size: 10pt; color: rgba(255, 255, 255, 0.6);")
         empty_layout.addWidget(self.empty_lbl, 0, Qt.AlignmentFlag.AlignCenter)
         self.stack.addWidget(self.empty_page)
@@ -197,7 +198,7 @@ class BuildSelectionDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setFixedHeight(34)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setStyleSheet("""
@@ -217,7 +218,7 @@ class BuildSelectionDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(self.cancel_btn, 1)
 
-        self.manual_btn = QPushButton("Manual")
+        self.manual_btn = QPushButton(tr("Manual"))
         self.manual_btn.setFixedHeight(34)
         self.manual_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.manual_btn.setStyleSheet("""
@@ -238,7 +239,7 @@ class BuildSelectionDialog(QDialog):
         self.manual_btn.clicked.connect(self._on_manual_clicked)
         btn_row.addWidget(self.manual_btn, 1)
 
-        self.select_btn = QPushButton("Use Build")
+        self.select_btn = QPushButton(tr("Use Build"))
         self.select_btn.setFixedHeight(34)
         self.select_btn.setEnabled(False)
         self.select_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -277,7 +278,7 @@ class BuildSelectionDialog(QDialog):
                 self.stack.setCurrentIndex(1)
                 return
         except Exception as e:
-            logger.debug(f"Cache check error: {e}")
+            logger.debug(tr('Cache check error: {0}').format(e))
 
         # Fetch in background
         self.stack.setCurrentIndex(0)
@@ -295,7 +296,7 @@ class BuildSelectionDialog(QDialog):
                 if not sip.isdeleted(self):
                     self.builds_loaded.emit(data or [])
             except Exception as e:
-                logger.error(f"Failed to fetch SteamDB builds for {self.app_id}: {e}")
+                logger.error(tr('Failed to fetch SteamDB builds for {0}: {1}').format(self.app_id, e))
                 if not sip.isdeleted(self):
                     self.builds_error.emit(str(e))
 
@@ -310,7 +311,7 @@ class BuildSelectionDialog(QDialog):
         elif self.cards_layout.count() > 1:
             self.stack.setCurrentIndex(1)
         else:
-            self.empty_lbl.setText("No builds found on SteamDB.")
+            self.empty_lbl.setText(tr("No builds found on SteamDB."))
             self.stack.setCurrentIndex(2)
 
     def _on_builds_error(self, err_msg: str):
@@ -319,7 +320,7 @@ class BuildSelectionDialog(QDialog):
         if self.cards_layout.count() > 1:
             self.stack.setCurrentIndex(1)
         else:
-            self.empty_lbl.setText(f"Unable to load build history: {err_msg}")
+            self.empty_lbl.setText(tr('Unable to load build history: {0}').format(err_msg,))
             self.stack.setCurrentIndex(2)
 
     def _populate_cards(self, data: list):
@@ -333,7 +334,7 @@ class BuildSelectionDialog(QDialog):
         self._builds_data = data
         self._selected_build_idx = -1
         self.select_btn.setEnabled(False)
-        self.select_btn.setText("Use Build")
+        self.select_btn.setText(tr("Use Build"))
 
         # Load cached depots for this app in a single read (avoids per-card DB scans on the UI thread)
         cached_depots_by_build: Dict[str, Any] = {}
@@ -345,7 +346,7 @@ class BuildSelectionDialog(QDialog):
                     if bid and cb.get("depots"):
                         cached_depots_by_build[bid] = cb["depots"]
             except Exception as e:
-                logger.debug(f"Could not preload cached depots for {self.app_id}: {e}")
+                logger.debug(tr('Could not preload cached depots for {0}: {1}').format(self.app_id, e))
 
         container_bg = get_dark_container_color(self.accent_color)
 
@@ -391,12 +392,12 @@ class BuildSelectionDialog(QDialog):
             top_row = QHBoxLayout()
             top_row.setSpacing(8)
 
-            bid_lbl = QLabel(f"Build {build_id}")
+            bid_lbl = QLabel(tr('Build {0}').format(build_id,))
             bid_lbl.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
             top_row.addWidget(bid_lbl)
 
             if is_current:
-                curr_badge = QLabel("CURRENT")
+                curr_badge = QLabel(tr("CURRENT"))
                 curr_badge.setStyleSheet(
                     "color: #81C784; background-color: rgba(76, 175, 80, 0.15); "
                     "border: 1px solid rgba(129, 199, 132, 0.35); border-radius: 4px; "
@@ -406,7 +407,7 @@ class BuildSelectionDialog(QDialog):
 
             is_rec = bool(self.recommended_build_id and str(build_id) == str(self.recommended_build_id))
             if is_rec:
-                rec_badge = QLabel("RECOMMENDED")
+                rec_badge = QLabel(tr("RECOMMENDED"))
                 rec_badge.setStyleSheet(
                     f"color: {self.accent_color}; background-color: rgba(76, 141, 245, 0.2); "
                     f"border: 1px solid {self.accent_color}; border-radius: 4px; "
@@ -494,11 +495,11 @@ class BuildSelectionDialog(QDialog):
                     color: rgba(255, 255, 255, 0.85);
                 }
             """)
-            lbl.setToolTip(f"Depot: {did} ({os_badge})\nName: {det.get('name', dname)}\nManifest: {mid}")
+            lbl.setToolTip(tr('Depot: {0} ({1})\nName: {2}\nManifest: {3}').format(did, os_badge, det.get('name', dname), mid))
             card._depots_layout.addWidget(lbl)
 
         if len(d_items) > 3:
-            more_lbl = QLabel(f"+{len(d_items) - 3} more")
+            more_lbl = QLabel(tr('+{0} more').format(len(d_items) - 3,))
             more_lbl.setStyleSheet("""
                 QLabel {
                     background-color: rgba(255, 255, 255, 0.03);
@@ -529,9 +530,9 @@ class BuildSelectionDialog(QDialog):
         if build_id:
             self.select_btn.setEnabled(True)
             if self.current_build_id and build_id == self.current_build_id:
-                self.select_btn.setText("Use Current Build")
+                self.select_btn.setText(tr("Use Current Build"))
             else:
-                self.select_btn.setText(f"Use Build {build_id}")
+                self.select_btn.setText(tr('Use Build {0}').format(build_id,))
 
     def _on_select_clicked(self):
         if not (0 <= self._selected_build_idx < len(self._build_cards)):
@@ -560,7 +561,7 @@ class BuildSelectionDialog(QDialog):
 
         # Fetch depots for this patch asynchronously before closing
         self.select_btn.setEnabled(False)
-        self.select_btn.setText("Resolving Manifests...")
+        self.select_btn.setText(tr("Resolving Manifests..."))
 
         def _depot_worker():
             try:
@@ -571,7 +572,7 @@ class BuildSelectionDialog(QDialog):
                 if not sip.isdeleted(self):
                     self.depots_resolved.emit(build_id, depots or {}, reason)
             except Exception as e:
-                logger.error(f"Error fetching depots for build {build_id}: {e}")
+                logger.error(tr('Error fetching depots for build {0}: {1}').format(build_id, e))
                 if not sip.isdeleted(self):
                     self.depots_resolved.emit(build_id, {}, "exception")
 
@@ -583,7 +584,7 @@ class BuildSelectionDialog(QDialog):
 
         if not _has_usable_manifests(depots):
             self.select_btn.setEnabled(True)
-            self.select_btn.setText(f"Use Build {build_id}")
+            self.select_btn.setText(tr('Use Build {0}').format(build_id,))
 
             from core.steamdb_scraper import ByparrManager, steamdb_cooldown_remaining
             has_local_byparr = ByparrManager.find_byparr_dir() is not None
@@ -594,10 +595,8 @@ class BuildSelectionDialog(QDialog):
                 mins = max(1, int(remaining // 60) + 1)
                 res = ThemedMessageBox.question(
                     self,
-                    "SteamDB Rate Limit Active",
-                    f"SteamDB asked ACCELA to back off temporarily (retry in ~{mins} min), "
-                    f"so manifests for Build {build_id} could not be fetched automatically.\n\n"
-                    "Would you like to manually enter the manifest ID for this build?",
+                    tr("SteamDB Rate Limit Active"),
+                    tr('SteamDB asked ACCELA to back off temporarily (retry in ~{0} min), so manifests for Build {1} could not be fetched automatically.\n\nWould you like to manually enter the manifest ID for this build?').format(mins, build_id),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.Yes,
                 )
@@ -608,11 +607,8 @@ class BuildSelectionDialog(QDialog):
             if reason == "cf_challenge_byparr_disabled" or (has_local_byparr and not is_local_enabled and "challenge" in reason):
                 res = ThemedMessageBox.question(
                     self,
-                    "Cloudflare Challenge • Byparr Disabled",
-                    f"Could not automatically resolve depot manifests for Build {build_id} from SteamDB "
-                    "because SteamDB required Cloudflare Turnstile verification.\n\n"
-                    "Byparr (Cloudflare Solver) is installed on your system but currently disabled in Settings.\n\n"
-                    "Would you like to enable Byparr now to solve the verification and retrieve the manifests?",
+                    tr("Cloudflare Challenge • Byparr Disabled"),
+                    tr('Could not automatically resolve depot manifests for Build {0} from SteamDB because SteamDB required Cloudflare Turnstile verification.\n\nByparr (Cloudflare Solver) is installed on your system but currently disabled in Settings.\n\nWould you like to enable Byparr now to solve the verification and retrieve the manifests?').format(build_id,),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.Yes,
                 )
@@ -622,7 +618,7 @@ class BuildSelectionDialog(QDialog):
                     s.setValue("byparr_auth_header", "")
                     s.setValue("byparr_enabled", True)
                     s.setValue("disable_steamdb_scraping", False)
-                    logger.info("[BuildSelection] Enabled Byparr per user confirmation; retrying build resolve.")
+                    logger.info(tr("[BuildSelection] Enabled Byparr per user confirmation; retrying build resolve."))
                     # fetch_via_byparr() inside _depot_worker() starts Byparr safely under _start_lock
                     self._on_select_clicked()
                     return
@@ -633,12 +629,8 @@ class BuildSelectionDialog(QDialog):
             if reason == "cf_challenge_no_byparr" or (not has_local_byparr and "challenge" in reason):
                 res = ThemedMessageBox.question(
                     self,
-                    "Cloudflare Verification Required",
-                    f"Could not automatically resolve depot manifests for Build {build_id} from SteamDB "
-                    "because SteamDB presented a Cloudflare verification challenge.\n\n"
-                    "Byparr solver is not installed. You can install it in Settings → AT0-M tab to resolve "
-                    "historical builds automatically, or enter the manifest ID manually.\n\n"
-                    "Would you like to manually enter the manifest ID for this build?",
+                    tr("Cloudflare Verification Required"),
+                    tr('Could not automatically resolve depot manifests for Build {0} from SteamDB because SteamDB presented a Cloudflare verification challenge.\n\nByparr solver is not installed. You can install it in Settings → AT0-M tab to resolve historical builds automatically, or enter the manifest ID manually.\n\nWould you like to manually enter the manifest ID for this build?').format(build_id,),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.Yes,
                 )
@@ -648,9 +640,8 @@ class BuildSelectionDialog(QDialog):
 
             res = ThemedMessageBox.question(
                 self,
-                "No Manifests Found",
-                f"Could not automatically resolve depot manifests for Build {build_id} from SteamDB.\n\n"
-                "Would you like to manually enter the manifest ID for this build?",
+                tr("No Manifests Found"),
+                tr('Could not automatically resolve depot manifests for Build {0} from SteamDB.\n\nWould you like to manually enter the manifest ID for this build?').format(build_id,),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.Yes,
             )

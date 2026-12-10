@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -53,12 +54,12 @@ class SingleInstanceIPC(QObject):
                 socket.waitForBytesWritten(1000)
                 socket.disconnectFromServer()
                 logger.info(
-                    "[SingleInstance] Sent command payload to existing instance; exiting secondary process."
+                    tr("[SingleInstance] Sent command payload to existing instance; exiting secondary process.")
                 )
                 return True
             except Exception as e:
                 logger.debug(
-                    f"[SingleInstance] Error transmitting to running instance: {e}"
+                    tr('[SingleInstance] Error transmitting to running instance: {0}').format(e)
                 )
             finally:
                 socket.close()
@@ -71,7 +72,7 @@ class SingleInstanceIPC(QObject):
             self.server.newConnection.connect(self._on_new_connection)
             if self.server.listen(self.server_name):
                 logger.debug(
-                    f"[SingleInstance] IPC server listening on '{self.server_name}'"
+                    tr("[SingleInstance] IPC server listening on '{0}'").format(self.server_name)
                 )
                 return True
             # Only purge the socket node after a failed bind: an unconditional
@@ -80,14 +81,14 @@ class SingleInstanceIPC(QObject):
             QLocalServer.removeServer(self.server_name)
             if self.server.listen(self.server_name):
                 logger.debug(
-                    f"[SingleInstance] IPC server listening on '{self.server_name}' after stale-socket cleanup"
+                    tr("[SingleInstance] IPC server listening on '{0}' after stale-socket cleanup").format(self.server_name)
                 )
                 return True
             logger.warning(
-                f"[SingleInstance] Failed to bind IPC server '{self.server_name}': {self.server.errorString()}"
+                tr("[SingleInstance] Failed to bind IPC server '{0}': {1}").format(self.server_name, self.server.errorString())
             )
         except Exception as e:
-            logger.debug(f"[SingleInstance] Error starting IPC server: {e}")
+            logger.debug(tr('[SingleInstance] Error starting IPC server: {0}').format(e))
         return False
 
     def _on_new_connection(self):
@@ -115,13 +116,13 @@ class SingleInstanceIPC(QObject):
                         continue
                     payload = json.loads(line.decode("utf-8"))
                     logger.info(
-                        f"[SingleInstance] Received IPC message from secondary launch: {payload}"
+                        tr('[SingleInstance] Received IPC message from secondary launch: {0}').format(payload)
                     )
                     if self.on_command_received:
                         self.on_command_received(payload)
                     client.disconnectFromServer()
             except Exception as e:
-                logger.debug(f"[SingleInstance] Error parsing IPC payload: {e}")
+                logger.debug(tr('[SingleInstance] Error parsing IPC payload: {0}').format(e))
                 client.disconnectFromServer()
 
         def _cleanup():
@@ -137,6 +138,6 @@ class SingleInstanceIPC(QObject):
                 self.server.close()
                 QLocalServer.removeServer(self.server_name)
             except Exception as e:
-                logger.debug(f"[SingleInstance] Error shutting down IPC server: {e}")
+                logger.debug(tr('[SingleInstance] Error shutting down IPC server: {0}').format(e))
             self.server = None
 

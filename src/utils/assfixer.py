@@ -41,6 +41,7 @@ Options:
     --version             Show version and exit
 """
 
+from utils.i18n import tr
 import argparse
 import json
 import logging
@@ -151,7 +152,7 @@ def _is_tty(stream) -> bool:
     try:
         return bool(stream.isatty())
     except (ValueError, OSError) as e:
-        logger.debug(f"Stream isatty check failed: {e}")
+        logger.debug(tr('Stream isatty check failed: {0}').format(e))
         return False
 
 def info(msg: str) -> None:
@@ -223,26 +224,37 @@ def get_bundled_or_cached_template() -> Optional[str]:
             if txt and len(txt) > 200:
                 return txt
         except Exception as e:
-            logger.debug(f"[AssFixer] Could not read cached template from {cache_path}: {e}")
+            logger.debug(tr('[AssFixer] Could not read cached template from {0}: {1}').format(cache_path, e))
 
+    _names = ["sls_config_template.yaml"]
+    try:
+        from utils.i18n import current_language
+
+        if current_language() == "pt_BR":
+            _names.insert(0, "sls_config_template.pt.yaml")
+    except Exception:
+        pass
     try:
         from utils.helpers import get_base_path
-        bundled = get_base_path() / "res" / "sls_config_template.yaml"
-        if bundled.is_file():
-            txt = bundled.read_text(encoding="utf-8")
-            if txt and len(txt) > 200:
-                return txt
-    except Exception as e:
-        logger.debug(f"[AssFixer] Could not load bundled template via get_base_path: {e}")
 
-    cand = Path(__file__).resolve().parent.parent / "res" / "sls_config_template.yaml"
-    if cand.is_file():
-        try:
-            txt = cand.read_text(encoding="utf-8")
-            if txt and len(txt) > 200:
-                return txt
-        except Exception as e:
-            logger.debug(f"[AssFixer] Could not load candidate template from {cand}: {e}")
+        for _name in _names:
+            bundled = get_base_path() / "res" / _name
+            if bundled.is_file():
+                txt = bundled.read_text(encoding="utf-8")
+                if txt and len(txt) > 200:
+                    return txt
+    except Exception as e:
+        logger.debug(tr('[AssFixer] Could not load bundled template via get_base_path: {0}').format(e))
+
+    for _name in _names:
+        cand = Path(__file__).resolve().parent.parent / "res" / _name
+        if cand.is_file():
+            try:
+                txt = cand.read_text(encoding="utf-8")
+                if txt and len(txt) > 200:
+                    return txt
+            except Exception as e:
+                logger.debug(tr('[AssFixer] Could not load candidate template from {0}: {1}').format(cand, e))
     return None
 
 
@@ -260,17 +272,17 @@ def get_boot_template() -> str:
         if cache_path.is_file() and (time.time() - cache_path.stat().st_mtime) < _BOOT_TEMPLATE_TTL:
             cached = cache_path.read_text(encoding="utf-8", errors="replace")
             if cached and len(cached) > 200:
-                logger.debug(f"[AssFixer] Using template cached at {cache_path}")
+                logger.debug(tr('[AssFixer] Using template cached at {0}').format(cache_path))
                 return cached
     except OSError as e:
-        logger.debug(f"[AssFixer] Could not read template cache {cache_path}: {e}")
+        logger.debug(tr('[AssFixer] Could not read template cache {0}: {1}').format(cache_path, e))
 
     try:
         return fetch_template()
     except RuntimeError:
         local_tmpl = get_bundled_or_cached_template()
         if local_tmpl:
-            logger.info("[AssFixer] Using local cached/bundled SLSsteam config template.")
+            logger.info(tr("[AssFixer] Using local cached/bundled SLSsteam config template."))
             return local_tmpl
         raise
 
@@ -288,15 +300,15 @@ def fetch_template(url: str = TEMPLATE_SOURCE_URL) -> str:
                 cache_path.parent.mkdir(parents=True, exist_ok=True)
                 cache_path.write_text(tmpl, encoding="utf-8")
             except Exception as w_err:
-                logger.debug(f"[AssFixer] Could not update template cache: {w_err}")
+                logger.debug(tr('[AssFixer] Could not update template cache: {0}').format(w_err))
             return tmpl
     except Exception as exc:
-        logger.info(f"[AssFixer] Upstream template fetch failed ({exc}), checking local cache / bundled template...")
+        logger.info(tr('[AssFixer] Upstream template fetch failed ({0}), checking local cache / bundled template...').format(exc))
 
     # Fallback to local cache or bundled template
     local_tmpl = get_bundled_or_cached_template()
     if local_tmpl:
-        logger.info("[AssFixer] Using local cached/bundled SLSsteam config template.")
+        logger.info(tr("[AssFixer] Using local cached/bundled SLSsteam config template."))
         return local_tmpl
 
     raise RuntimeError("Could not fetch upstream template and no local cached template was available.")
@@ -740,7 +752,7 @@ class SimpleYAMLReader:
             if not is_valid_numeric:
                 if v_part.startswith("TOKEN_") or "TEST" in v_part.upper():
                     # Synthetic test placeholder leaked into config — safely prune it
-                    logger.debug(f"  {parent_key}: pruned invalid test token '{v_part}'")
+                    logger.debug(tr("  {0}: pruned invalid test token '{1}'").format(parent_key, v_part))
                     return None
                 warn(f"  {parent_key}: unexpected non-numeric value '{v_part}' — keeping as-is")
 
@@ -1451,16 +1463,16 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
         except Exception:
             config_path = DEFAULT_CONFIG_PATH
 
-    logger.info(f"Checking SLSsteam config status (path: {config_path}, online: {online})...")
+    logger.info(tr('Checking SLSsteam config status (path: {0}, online: {1})...').format(config_path, online))
 
     if not config_path.exists():
-        logger.warning(f"Config file not found at {config_path}")
+        logger.warning(tr('Config file not found at {0}').format(config_path))
         return False, f"Config file not found at {config_path}", [f"File does not exist: {config_path}"]
 
     try:
         config_text = config_path.read_text(encoding="utf-8")
     except Exception as e:
-        logger.error(f"Failed to read config file {config_path}: {e}")
+        logger.error(tr('Failed to read config file {0}: {1}').format(config_path, e))
         return True, f"Failed to read config: {e}", [str(e)]
 
     raw_hpp = ""
@@ -1469,18 +1481,18 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
 
     if online:
         try:
-            logger.debug(f"Fetching upstream template from {TEMPLATE_SOURCE_URL} (timeout {TEMPLATE_TIMEOUT}s)...")
+            logger.debug(tr('Fetching upstream template from {0} (timeout {1}s)...').format(TEMPLATE_SOURCE_URL, TEMPLATE_TIMEOUT))
             raw_hpp = _fetch_url(TEMPLATE_SOURCE_URL, TEMPLATE_TIMEOUT)
             key_types = infer_key_types(raw_hpp)
             template_yaml = extract_template_yaml(raw_hpp)
             if not template_yaml:
                 raise ValueError("Could not extract default config from upstream template.")
-            logger.debug(f"Upstream template fetched successfully ({len(template_yaml)} chars, {len(key_types)} key types inferred).")
+            logger.debug(tr('Upstream template fetched successfully ({0} chars, {1} key types inferred).').format(len(template_yaml), len(key_types)))
         except Exception as e:
-            logger.warning(f"Network fetch failed for upstream template: {e}")
+            logger.warning(tr('Network fetch failed for upstream template: {0}').format(e))
             local_fallback = get_bundled_or_cached_template()
             if local_fallback:
-                logger.info("[AssFixer] Upstream template fetch failed, using local cached/bundled template.")
+                logger.info(tr("[AssFixer] Upstream template fetch failed, using local cached/bundled template."))
                 template_yaml = local_fallback
                 key_types = infer_key_types(template_yaml)
             else:
@@ -1491,13 +1503,13 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
         if local_fallback:
             template_yaml = local_fallback
             key_types = infer_key_types(template_yaml)
-            logger.debug("[AssFixer] Using local cached/bundled template for offline config check.")
+            logger.debug(tr("[AssFixer] Using local cached/bundled template for offline config check."))
 
     reader = SimpleYAMLReader(key_types, lenient=True)
     try:
         old_data = reader.parse(config_text)
     except Exception as parse_err:
-        logger.warning(f"Config YAML parse error: {parse_err}")
+        logger.warning(tr('Config YAML parse error: {0}').format(parse_err))
         return True, "Config has syntax/parse errors", [f"Parse error: {parse_err}"]
 
     issues = validate_config(config_path, key_types)
@@ -1540,10 +1552,10 @@ def check_config_status(config_path: Optional[Path] = None, online: bool = True)
                 summary = f"{len(new_keys)} new upstream setting{'s' if len(new_keys) != 1 else ''} available"
             else:
                 summary = f"{len(removed_keys)} removed upstream setting{'s' if len(removed_keys) != 1 else ''} detected"
-        logger.info(f"Config check completed in {elapsed:.2f}s: {summary} ({details})")
+        logger.info(tr('Config check completed in {0:.2f}s: {1} ({2})').format(elapsed, summary, details))
         return True, summary, details
     else:
-        logger.info(f"Config check completed in {elapsed:.2f}s: Config is up to date and healthy.")
+        logger.info(tr('Config check completed in {0:.2f}s: Config is up to date and healthy.').format(elapsed))
         return False, "Config is up to date and healthy!", []
 
 

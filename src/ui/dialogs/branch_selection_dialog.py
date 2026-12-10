@@ -8,6 +8,7 @@ from typing import Dict, Any, Optional, Tuple
 from PyQt6.QtWidgets import QDialog
 from utils.settings import get_settings
 from ui.dialogs.themed_input_dialog import ThemedInputDialog
+from utils.i18n import tr
 
 
 class BranchSelectionDialog:
@@ -40,8 +41,8 @@ class BranchSelectionDialog:
                 game_name = ""
         dialog = ThemedInputDialog(
             parent,
-            title="Select Branch",
-            label=f"Select branch for: <b>{game_name or f'App {app_id}'}</b>",
+            title=tr("Select Branch"),
+            label=tr('Select branch for: <b>{0}</b>').format(game_name or f'App {app_id}',),
             items=display_items,
         )
         dialog.setMinimumWidth(360)

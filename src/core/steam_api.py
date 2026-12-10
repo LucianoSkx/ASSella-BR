@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import requests
 import json
@@ -67,11 +68,11 @@ try:
 
         steam_conn.TCPConnection._connect = _safe_tcp_connect
     except Exception as tcp_patch_err:
-        logger.debug(f"Could not patch TCPConnection._connect: {tcp_patch_err}")
+        logger.debug(tr('Could not patch TCPConnection._connect: {0}').format(tcp_patch_err))
 except ImportError:
     SteamClient = None
     logger.warning(
-        "`steam[client]` package not found. Skipping steam.client fetch method."
+        tr('`steam[client]` package not found. Skipping steam.client fetch method.')
     )
 
 
@@ -131,14 +132,14 @@ class _SteamClientWorker(threading.Thread):
                 self.client.anonymous_login()
                 login_ok = self.client.wait_event("logged_on", timeout=timeout)
                 if login_ok is not None:
-                    logger.debug("SteamClientWorker connected & logged on anonymously.")
+                    logger.debug(tr("SteamClientWorker connected & logged on anonymously."))
                     return True
                 else:
-                    logger.warning("SteamClientWorker: timed out waiting for logged_on")
+                    logger.warning(tr('SteamClientWorker: timed out waiting for logged_on'))
             else:
-                logger.warning("SteamClientWorker: failed to connect to Valve CM servers.")
+                logger.warning(tr('SteamClientWorker: failed to connect to Valve CM servers.'))
         except Exception as e:
-            logger.error(f"SteamClientWorker connect error: {e}")
+            logger.error(tr('SteamClientWorker connect error: {0}').format(e))
         return False
 
     def run(self):
@@ -146,7 +147,7 @@ class _SteamClientWorker(threading.Thread):
             self._started_evt.set()
             return
         try:
-            logger.debug("SteamClientWorker starting & initializing SteamClient...")
+            logger.debug(tr("SteamClientWorker starting & initializing SteamClient..."))
             self._connect_and_login(max_retries=3, timeout=10)
         finally:
             self._started_evt.set()
@@ -158,7 +159,7 @@ class _SteamClientWorker(threading.Thread):
             func_name, args, kwargs, reply_q = item
             try:
                 if not self._is_alive():
-                    logger.info("SteamClientWorker: connection closed or idle, reconnecting...")
+                    logger.info(tr("SteamClientWorker: connection closed or idle, reconnecting..."))
                     if not self._connect_and_login(max_retries=2, timeout=8):
                         reply_q.put((False, ConnectionError("SteamClient reconnect failed; skipping query")))
                         continue
@@ -169,10 +170,10 @@ class _SteamClientWorker(threading.Thread):
                 except (Exception, GeventTimeout) as call_err:
                     if not self._is_alive():
                         logger.warning(
-                            f"SteamClientWorker disconnected during {func_name} ({call_err}), reconnecting to retry..."
+                            tr('SteamClientWorker disconnected during {0} ({1}), reconnecting to retry...').format(func_name, call_err)
                         )
                         if self._connect_and_login(max_retries=2, timeout=8):
-                            logger.info(f"SteamClientWorker reconnected, retrying {func_name}...")
+                            logger.info(tr('SteamClientWorker reconnected, retrying {0}...').format(func_name))
                             res = getattr(self.client, func_name)(*args, **kwargs)
                         else:
                             raise call_err
@@ -181,7 +182,7 @@ class _SteamClientWorker(threading.Thread):
 
                 reply_q.put((True, res))
             except (Exception, GeventTimeout) as e:
-                logger.error(f"SteamClientWorker task error ({func_name}): {e}")
+                logger.error(tr('SteamClientWorker task error ({0}): {1}').format(func_name, e))
                 reply_q.put((False, e))
             finally:
                 self.q.task_done()
@@ -326,9 +327,9 @@ def fetch_steamcmd_info(app_id: str, include_header: bool = True) -> dict:
                             "listofdlc": listofdlc,
                         }
             else:
-                logger.debug(f"SteamCMD API returned HTTP {res.status_code} for AppID {appid_str} (attempt {attempt+1}/{max_retries})")
+                logger.debug(tr('SteamCMD API returned HTTP {0} for AppID {1} (attempt {2}/{3})').format(res.status_code, appid_str, attempt + 1, max_retries))
         except Exception as e:
-            logger.debug(f"SteamCMD API request attempt {attempt+1}/{max_retries} failed for AppID {appid_str}: {e}")
+            logger.debug(tr('SteamCMD API request attempt {0}/{1} failed for AppID {2}: {3}').format(attempt + 1, max_retries, appid_str, e))
 
         if attempt < max_retries - 1:
             time.sleep(0.3)
@@ -374,9 +375,9 @@ def batched_fetch_steamcmd_info(
                         except Exception:
                             pass
             except Exception as e:
-                logger.debug(f"Error in batched SteamCMD worker: {e}")
+                logger.debug(tr('Error in batched SteamCMD worker: {0}').format(e))
 
-    logger.info(f"SteamCMD REST API fetched info for {len(results)}/{total} AppIDs")
+    logger.info(tr('SteamCMD REST API fetched info for {0}/{1} AppIDs').format(len(results), total))
     return results
 
 
@@ -485,8 +486,7 @@ def expand_dlc_depots(app_info: dict, max_workers: int = 50) -> dict:
         return app_info
 
     logger.info(
-        f"[SteamAPI] App {app_info.get('appid') or app_info.get('name')}: "
-        f"Resolving {len(dlc_ids)} child DLC(s) for depot enrichment..."
+        tr('[SteamAPI] App {0}: Resolving {1} child DLC(s) for depot enrichment...').format(app_info.get('appid') or app_info.get('name'), len(dlc_ids))
     )
 
     dlc_results = batched_fetch_steamcmd_info(list(dlc_ids), max_workers=max_workers, include_header=False)
@@ -570,8 +570,7 @@ def expand_dlc_depots(app_info: dict, max_workers: int = 50) -> dict:
                                 base_depots[d_id_str][k] = v
 
     logger.info(
-        f"[SteamAPI] Expanded/Enriched {added_count} added, {enriched_count} named DLC depot(s) from {len(dlc_results)} DLC(s). "
-        f"Total depots now: {len(base_depots)}"
+        tr('[SteamAPI] Expanded/Enriched {0} added, {1} named DLC depot(s) from {2} DLC(s). Total depots now: {3}').format(added_count, enriched_count, len(dlc_results), len(base_depots))
     )
     app_info["dlcs_expanded"] = True
 
@@ -629,7 +628,7 @@ def expand_dlc_depots(app_info: dict, max_workers: int = 50) -> dict:
             if enrichments_to_save:
                 db.save_depot_enrichments(app_id_val, enrichments_to_save)
     except Exception as e:
-        logger.debug(f"[SteamAPI] Failed to cache depot enrichments in expand_dlc_depots: {e}")
+        logger.debug(tr('[SteamAPI] Failed to cache depot enrichments in expand_dlc_depots: {0}').format(e))
 
     return app_info
 
@@ -659,12 +658,12 @@ def get_depot_info_from_api(app_id, access_token=None, force_refresh=False):
         if db_data.get("hasdepotsindlc") and not db_data.get("dlcs_expanded"):
             db_data = expand_dlc_depots(db_data)
             db.upsert_app_info(app_id, db_data)
-        logger.info(f"Loaded AppID {app_id} from database.")
+        logger.info(tr('Loaded AppID {0} from database.').format(app_id))
         return db_data
 
     if db_data and not has_valid_name:
         logger.info(
-            f"Cached data for AppID {app_id} has generic/missing name. Forcing API refresh."
+            tr('Cached data for AppID {0} has generic/missing name. Forcing API refresh.').format(app_id)
         )
 
     # 2. Fetch remote app info according to update_check_api_provider setting
@@ -675,32 +674,32 @@ def get_depot_info_from_api(app_id, access_token=None, force_refresh=False):
     final_data = None
     if update_provider == "steamcmd":
         # SteamCMD primary
-        logger.debug(f"Fetching app info for AppID {app_id} using SteamCMD REST API...")
+        logger.debug(tr('Fetching app info for AppID {0} using SteamCMD REST API...').format(app_id))
         steamcmd_data = fetch_steamcmd_info(app_id)
         if steamcmd_data and steamcmd_data.get("depots"):
             final_data = steamcmd_data
         elif SteamClient:
-            logger.debug(f"SteamCMD returned no depots for AppID {app_id}; silently falling back to live Steam PICS...")
+            logger.debug(tr('SteamCMD returned no depots for AppID {0}; silently falling back to live Steam PICS...').format(app_id))
             try:
                 steam_client_data = _fetch_with_steam_client(app_id, access_token)
                 if steam_client_data and steam_client_data.get("depots"):
                     final_data = steam_client_data
             except Exception as e:
-                logger.debug(f"PICS fallback error for AppID {app_id}: {e}")
+                logger.debug(tr('PICS fallback error for AppID {0}: {1}').format(app_id, e))
     else:
         # "auto" or "steampics": live Steam PICS primary
         if SteamClient:
-            logger.debug(f"Fetching app info for AppID {app_id} using live Steam PICS...")
+            logger.debug(tr('Fetching app info for AppID {0} using live Steam PICS...').format(app_id))
             try:
                 steam_client_data = _fetch_with_steam_client(app_id, access_token)
                 if steam_client_data and steam_client_data.get("depots"):
                     final_data = steam_client_data
             except Exception as e:
-                logger.debug(f"PICS fetch error for AppID {app_id}: {e}")
+                logger.debug(tr('PICS fetch error for AppID {0}: {1}').format(app_id, e))
 
         # Smooth and silent fallback to SteamCMD
         if not final_data:
-            logger.debug(f"Live Steam PICS returned no depots for AppID {app_id}; seamlessly falling back to SteamCMD REST API...")
+            logger.debug(tr('Live Steam PICS returned no depots for AppID {0}; seamlessly falling back to SteamCMD REST API...').format(app_id))
             steamcmd_data = fetch_steamcmd_info(app_id)
             if steamcmd_data and steamcmd_data.get("depots"):
                 final_data = steamcmd_data
@@ -708,7 +707,7 @@ def get_depot_info_from_api(app_id, access_token=None, force_refresh=False):
     web_api_data = _fetch_with_web_api(app_id)
     if not final_data:
         logger.warning(
-            f"Steam PICS and SteamCMD failed for AppID {app_id}. Falling back to public Web API."
+            tr('Steam PICS and SteamCMD failed for AppID {0}. Falling back to public Web API.').format(app_id)
         )
         final_data = web_api_data
 
@@ -716,10 +715,10 @@ def get_depot_info_from_api(app_id, access_token=None, force_refresh=False):
         if final_data.get("header_url") != web_api_data.get("header_url"):
             final_data["header_url"] = web_api_data["header_url"]
     elif not final_data.get("header_url"):
-        logger.warning("Header URL not found in Web API or steam.client.")
+        logger.warning(tr('Header URL not found in Web API or steam.client.'))
 
     if not final_data.get("name") and web_api_data.get("name"):
-        logger.info("Using Web API fallback for game name.")
+        logger.info(tr("Using Web API fallback for game name."))
         final_data["name"] = web_api_data["name"]
 
     if final_data:
@@ -745,7 +744,7 @@ def _fetch_with_steam_client(app_id, access_token=None):
             int_app_id = int(app_id)
         except (ValueError, TypeError):
             logger.error(
-                f"Invalid AppID format: '{app_id}'. Cannot convert to integer."
+                tr("Invalid AppID format: '{0}'. Cannot convert to integer.").format(app_id)
             )
             return {}
 
@@ -755,11 +754,11 @@ def _fetch_with_steam_client(app_id, access_token=None):
             try:
                 token_int = int(access_token)
                 request_list = [{"appid": int_app_id, "access_token": token_int}]
-                logger.debug(f"Using access token for AppID {app_id}")
+                logger.debug(tr('Using access token for AppID {0}').format(app_id))
             except (ValueError, TypeError):
                 # If token is not numeric, use as string
                 request_list = [{"appid": int_app_id, "access_token": access_token}]
-                logger.debug(f"Using non-numeric access token for AppID {app_id}")
+                logger.debug(tr('Using non-numeric access token for AppID {0}').format(app_id))
         else:
             request_list = [int_app_id]
 
@@ -774,14 +773,14 @@ def _fetch_with_steam_client(app_id, access_token=None):
                 with open(debug_dump_path, "w", encoding="utf-8") as f:
                     json.dump(result, f, indent=4, default=str)
                 logger.debug(
-                    f"DEBUG: Raw steam.client response dumped to {debug_dump_path}"
+                    tr('DEBUG: Raw steam.client response dumped to {0}').format(debug_dump_path)
                 )
             except Exception as e:
-                logger.error(f"DEBUG: Failed to dump raw response: {e}", exc_info=True)
+                logger.error(tr('DEBUG: Failed to dump raw response: {0}').format(e), exc_info=True)
         try:
             cleaned_result = json.loads(json.dumps(result, default=str))
         except Exception as e:
-            logger.error(f"Failed to 'clean' the raw steam.client response: {e}")
+            logger.error(tr("Failed to 'clean' the raw steam.client response: {0}").format(e))
             cleaned_result = {}
         app_data = cleaned_result.get("apps", {}).get(str(int_app_id), {})
         depot_info = {}
@@ -800,7 +799,7 @@ def _fetch_with_steam_client(app_id, access_token=None):
             header_path_fragment = common_data.get("header_image", {}).get("english")
             if header_path_fragment:
                 header_url = ImageFetcher.get_header_image_url(int_app_id)
-                logger.debug(f"Found header image URL: {header_url}")
+                logger.debug(tr('Found header image URL: {0}').format(header_url))
 
             open_branches = {}
             branches_data = (
@@ -823,9 +822,9 @@ def _fetch_with_steam_client(app_id, access_token=None):
             )
             build_id = public_branch.get("buildid")
             if build_id:
-                logger.info(f"Found public buildid: {build_id}")
+                logger.info(tr('Found public buildid: {0}').format(build_id))
             else:
-                logger.warning("Public buildid not found.")
+                logger.warning(tr('Public buildid not found.'))
 
             depots_data = app_data.get("depots", {})
             for key, value in depots_data.items():
@@ -857,10 +856,10 @@ def _fetch_with_steam_client(app_id, access_token=None):
                                 raw_size = m_entry.get("size") or m_entry.get("download")
                                 break
                     logger.debug(
-                        f"Depot {depot_id}: Found raw size from API: {raw_size} (Type: {type(raw_size)})"
+                        tr('Depot {0}: Found raw size from API: {1} (Type: {2})').format(depot_id, raw_size, type(raw_size))
                     )
                     logger.debug(
-                        f"Depot {depot_id}: Found manifest_id: {manifest_id}"
+                        tr('Depot {0}: Found manifest_id: {1}').format(depot_id, manifest_id)
                     )
 
                     dlc_appid = value.get("dlcappid")
@@ -945,23 +944,23 @@ def _fetch_with_steam_client(app_id, access_token=None):
         if api_data and (
             api_data.get("depots") or api_data.get("buildid") or api_data.get("name")
         ):
-            logger.info("steam.client fetch successful.")
+            logger.info(tr("steam.client fetch successful."))
             return api_data
         else:
-            logger.warning("steam.client fetch returned no meaningful data.")
+            logger.warning(tr('steam.client fetch returned no meaningful data.'))
     except (TimeoutError, ConnectionError) as e:
         logger.warning(
-            f"Steam PICS fetch unavailable ({e}); falling back to alternative providers."
+            tr('Steam PICS fetch unavailable ({0}); falling back to alternative providers.').format(e)
         )
         return {}
     except BaseException as e:
         logger.error(
-            f"An unexpected error occurred in _fetch_with_steam_client: {e}",
+            tr('An unexpected error occurred in _fetch_with_steam_client: {0}').format(e),
             exc_info=True,
         )
         # Do not discard the shared client on query errors to prevent login-spamming
         pass
-    logger.error("steam.client fetch failed.")
+    logger.error(tr("steam.client fetch failed."))
     return {}
 
 
@@ -978,10 +977,10 @@ def find_branch_for_buildid(appid: str, buildid: str) -> Optional[str]:
         if isinstance(branches, dict):
             for b_name, b_info in branches.items():
                 if isinstance(b_info, dict) and str(b_info.get("buildid")) == str(buildid):
-                    logger.info(f"[SteamAPI] Steam PICS matched buildid {buildid} -> branch '{b_name}' for AppID {appid}")
+                    logger.info(tr("[SteamAPI] Steam PICS matched buildid {0} -> branch '{1}' for AppID {2}").format(buildid, b_name, appid))
                     return b_name
     except BaseException as e:
-        logger.debug(f"[SteamAPI] Failed to lookup branch for buildid {buildid}: {e}")
+        logger.debug(tr('[SteamAPI] Failed to lookup branch for buildid {0}: {1}').format(buildid, e))
     return None
 
 
@@ -994,7 +993,7 @@ def _fetch_with_web_api(app_id):
         data = response.json()
         return _parse_web_api_response(app_id, data)
     except requests.exceptions.RequestException as e:
-        logger.error(f"Web API request failed for AppID {app_id}: {e}")
+        logger.error(tr('Web API request failed for AppID {0}: {1}').format(app_id, e))
     return {}
 
 
@@ -1014,7 +1013,7 @@ def _parse_web_api_response(app_id, data):
             if not isinstance(depot_data, dict):
                 continue
             size_str = depot_data.get("max_size")
-            logger.debug(f"Depot {depot_id} (Web API): Found raw size: {size_str}")
+            logger.debug(tr('Depot {0} (Web API): Found raw size: {1}').format(depot_id, size_str))
             depot_info[depot_id] = {
                 "name": depot_data.get("name"),
                 "oslist": None,
@@ -1042,15 +1041,15 @@ def batched_get_product_info(
     if access_tokens is None:
         access_tokens = {}
     if not SteamClient:
-        logger.warning("SteamClient not available, cannot perform batched fetch")
+        logger.warning(tr('SteamClient not available, cannot perform batched fetch'))
         return {}
 
     if not appid_list:
-        logger.warning("Empty appid_list provided to batched_get_product_info")
+        logger.warning(tr('Empty appid_list provided to batched_get_product_info'))
         return {}
 
     logger.info(
-        f"Starting batched fetch for {len(appid_list)} appids (batch_size={batch_size})"
+        tr('Starting batched fetch for {0} appids (batch_size={1})').format(len(appid_list), batch_size)
     )
 
     # Split appids into batches
@@ -1059,7 +1058,7 @@ def batched_get_product_info(
         batch = appid_list[i : i + batch_size]
         batches.append(batch)
 
-    logger.info(f"Split into {len(batches)} batches")
+    logger.info(tr('Split into {0} batches').format(len(batches)))
 
     all_results = {}
     failed_appids = []
@@ -1071,7 +1070,7 @@ def batched_get_product_info(
     aborted = False
     for batch_idx, batch_appids in enumerate(batches):
         if is_cancelled and is_cancelled():
-            logger.info("Batched fetch cancelled before batch execution")
+            logger.info(tr("Batched fetch cancelled before batch execution"))
             break
 
         # Convert appids to integers
@@ -1080,7 +1079,7 @@ def batched_get_product_info(
             try:
                 int_appids.append(int(appid))
             except (ValueError, TypeError):
-                logger.error(f"Invalid AppID: '{appid}'")
+                logger.error(tr("Invalid AppID: '{0}'").format(appid))
                 failed_appids.append(appid)
 
         if not int_appids:
@@ -1193,13 +1192,13 @@ def batched_get_product_info(
             except BaseException as e:
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
-                logger.error(f"Batch {batch_idx + 1} (attempt {attempt + 1}/{max_batch_retries}): Error during fetch: {e}")
+                logger.error(tr('Batch {0} (attempt {1}/{2}): Error during fetch: {3}').format(batch_idx + 1, attempt + 1, max_batch_retries, e))
                 if attempt + 1 < max_batch_retries and isinstance(e, (ConnectionError, TimeoutError)):
-                    logger.info("Retrying batch after brief connection recovery pause...")
+                    logger.info(tr("Retrying batch after brief connection recovery pause..."))
                     time.sleep(1.0)
                     continue
                 if isinstance(e, (ConnectionError, TimeoutError)):
-                    logger.warning("Steam PICS connection lost and reconnect failed. Aborting remaining batches.")
+                    logger.warning(tr('Steam PICS connection lost and reconnect failed. Aborting remaining batches.'))
                     for rem_idx in range(batch_idx, len(batches)):
                         failed_appids.extend(batches[rem_idx])
                     aborted = True
@@ -1219,14 +1218,14 @@ def batched_get_product_info(
 
             # Delay before next batch, with backoff on consecutive failures
             if is_cancelled and is_cancelled():
-                logger.info("Batched fetch cancelled after batch execution")
+                logger.info(tr("Batched fetch cancelled after batch execution"))
                 break
 
             if batch_idx < len(batches) - 1:
                 delay = BACKOFF_BASE
                 with _batched_failure_lock:
                     delay = min(BACKOFF_BASE * (BACKOFF_MULTIPLIER ** _batched_consecutive_failures), BACKOFF_MAX)
-                logger.info(f"Backoff: waiting {delay:.1f}s before next batch (failures={_batched_consecutive_failures})")
+                logger.info(tr('Backoff: waiting {0:.1f}s before next batch (failures={1})').format(delay, _batched_consecutive_failures))
                 time.sleep(delay)
         else:
             # Success — decay backpressure
@@ -1247,10 +1246,10 @@ def batched_get_product_info(
     success_count = len(all_results)
     failure_count = len(failed_appids)
 
-    logger.info(f"Batched fetch: {success_count} succeeded, {failure_count} failed")
+    logger.info(tr('Batched fetch: {0} succeeded, {1} failed').format(success_count, failure_count))
 
     if failure_count > 0:
-        logger.debug(f"Failed appids: {failed_appids}")
+        logger.debug(tr('Failed appids: {0}').format(failed_appids))
     return all_results
 
 
@@ -1299,7 +1298,7 @@ def get_manifest_id(appid, depot_id=None, use_cache=True):
             # If manifest_id is missing from cached data, try force refresh
             if use_cache:
                 logger.debug(
-                    f"Manifest ID not found in cached data for {appid}, trying force refresh"
+                    tr('Manifest ID not found in cached data for {0}, trying force refresh').format(appid)
                 )
                 return get_manifest_id(appid, depot_id, use_cache=False)
 
@@ -1318,7 +1317,7 @@ def get_manifest_id(appid, depot_id=None, use_cache=True):
         }
 
     except Exception as e:
-        logger.error(f"Error fetching manifest for {appid}: {e}")
+        logger.error(tr('Error fetching manifest for {0}: {1}').format(appid, e))
         return {
             "success": False,
             "manifest_id": None,
@@ -1360,7 +1359,7 @@ def get_app_branches(appid: str, access_token: str = None, force_refresh: bool =
 
         if update_provider in ("auto", "steampics"):
             # 1. Primary: live steam.client PICS (Valve Direct, authoritative)
-            logger.debug(f"Fetching branches for AppID {appid} via live Steam PICS...")
+            logger.debug(tr('Fetching branches for AppID {0} via live Steam PICS...').format(appid))
             try:
                 data = _fetch_with_steam_client(appid, access_token)
                 branches = data.get("branches", {}) if data else {}
@@ -1369,17 +1368,17 @@ def get_app_branches(appid: str, access_token: str = None, force_refresh: bool =
                     if bid:
                         branches = {"public": {"buildid": str(bid)}}
             except Exception as pics_err:
-                logger.debug(f"PICS branch fetch error for {appid}: {pics_err}")
+                logger.debug(tr('PICS branch fetch error for {0}: {1}').format(appid, pics_err))
                 branches = {}
 
             # Smooth and silent fallback to SteamCMD if PICS returned nothing
             if not branches:
-                logger.debug(f"Steam PICS returned no branches for AppID {appid}. Silently falling back to SteamCMD REST API...")
+                logger.debug(tr('Steam PICS returned no branches for AppID {0}. Silently falling back to SteamCMD REST API...').format(appid))
                 try:
                     cmd_info = fetch_steamcmd_info(appid)
                     branches = cmd_info.get("branches", {}) if cmd_info else {}
                 except Exception as cmd_err:
-                    logger.debug(f"SteamCMD branch fetch error for {appid}: {cmd_err}")
+                    logger.debug(tr('SteamCMD branch fetch error for {0}: {1}').format(appid, cmd_err))
                     branches = {}
         else:
             # 1. Primary: SteamCMD REST API (fast 0.2s HTTP call)
@@ -1388,7 +1387,7 @@ def get_app_branches(appid: str, access_token: str = None, force_refresh: bool =
 
             if not branches:
                 # 2. Fallback to steam.client PICS
-                logger.debug(f"SteamCMD API returned no branches for AppID {appid}. Silently falling back to steam.client PICS...")
+                logger.debug(tr('SteamCMD API returned no branches for AppID {0}. Silently falling back to steam.client PICS...').format(appid))
                 try:
                     data = _fetch_with_steam_client(appid, access_token)
                     branches = data.get("branches", {}) if data else {}
@@ -1397,7 +1396,7 @@ def get_app_branches(appid: str, access_token: str = None, force_refresh: bool =
                         if bid:
                             branches = {"public": {"buildid": str(bid)}}
                 except Exception as pics_err:
-                    logger.debug(f"PICS branch fallback error for {appid}: {pics_err}")
+                    logger.debug(tr('PICS branch fallback error for {0}: {1}').format(appid, pics_err))
                     branches = {}
 
         if branches:
@@ -1408,18 +1407,18 @@ def get_app_branches(appid: str, access_token: str = None, force_refresh: bool =
             _branch_cache[appid] = branches
         return branches
     except BaseException as e:
-        logger.error(f"Failed to fetch branches for AppID {appid}: {e}")
+        logger.error(tr('Failed to fetch branches for AppID {0}: {1}').format(appid, e))
         # Try DB fallback if live query fails
         try:
             db = DatabaseManager()
             info = db.get_app_info(appid, bypass_expiration=True)
             cached_branches = info.get("branches") if info else None
             if cached_branches and isinstance(cached_branches, dict) and len(cached_branches) > 0:
-                logger.info(f"Fell back to cached DB branches for AppID {appid} after live fetch failure")
+                logger.info(tr('Fell back to cached DB branches for AppID {0} after live fetch failure').format(appid))
                 _branch_cache[appid] = cached_branches
                 return cached_branches
         except Exception as db_err:
-            logger.debug(f"DB fallback failed for AppID {appid}: {db_err}")
+            logger.debug(tr('DB fallback failed for AppID {0}: {1}').format(appid, db_err))
         return {"public": {"buildid": ""}}
 
 

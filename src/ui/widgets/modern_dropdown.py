@@ -14,6 +14,7 @@ changing the constructor.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence, Union
@@ -397,7 +398,7 @@ class ModernPopup(QFrame):
             try:
                 self.on_selected(payload)
             except Exception:
-                logger.exception("Dropdown selection handler failed")
+                logger.exception(tr("Dropdown selection handler failed"))
 
     def eventFilter(self, obj, event) -> bool:
         if event.type() == event.Type.KeyPress and obj in (self.filter_input, self.list_widget):
@@ -431,7 +432,7 @@ class ModernPopup(QFrame):
                 if self._anchor.rect().contains(local):
                     self.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay, True)
             except RuntimeError as _silent_err:
-                logger.debug("[modern_dropdown] mousePressEvent: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[modern_dropdown] mousePressEvent: ignored %s"), _silent_err, exc_info=False)
         super().mousePressEvent(event)
 
     def closeEvent(self, event) -> None:

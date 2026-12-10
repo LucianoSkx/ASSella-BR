@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -37,7 +38,7 @@ def _ensure_disk_cache_loaded() -> None:
                         if col.isValid() and aid not in _THUMBNAIL_COLOR_CACHE:
                             _THUMBNAIL_COLOR_CACHE[str(aid)] = col
     except Exception as e:
-        logger.debug(f"Could not load thumbnail color cache from disk: {e}")
+        logger.debug(tr('Could not load thumbnail color cache from disk: {0}').format(e))
 
 
 def get_cached_thumbnail_color(app_id: Optional[str]) -> Optional[QColor]:
@@ -92,7 +93,7 @@ def flush_color_cache() -> None:
         os.replace(tmp_file, cache_path)
         _DIRTY = False
     except Exception as e:
-        logger.debug(f"Could not flush thumbnail color cache to disk: {e}")
+        logger.debug(tr('Could not flush thumbnail color cache to disk: {0}').format(e))
 
 
 def _save_color_to_disk_cache(app_id: str, hex_val: str) -> None:
@@ -185,7 +186,7 @@ def extract_dominant_color(pixmap: QPixmap, app_id: Optional[str] = None) -> Opt
             return adjusted
 
     except Exception as e:
-        logger.debug(f"Dominant color extraction failed: {e}")
+        logger.debug(tr('Dominant color extraction failed: {0}').format(e))
 
     return None
 
@@ -248,7 +249,7 @@ def get_best_foreground_color(bg_hex: str, dark_color: str = "#121214", light_co
         ratio_dark = get_contrast_ratio(bg_hex, dark_color)
         return light_color if ratio_light >= ratio_dark else dark_color
     except Exception as e:
-        logger.error(f"Error computing best foreground color: {e}")
+        logger.error(tr('Error computing best foreground color: {0}').format(e))
         return light_color
 
 
@@ -274,7 +275,7 @@ def is_light_color(color_hex: str) -> bool:
     try:
         return get_relative_luminance(_surface_hex(color_hex)) > 0.5
     except Exception as e:
-        logger.error(f"Error classifying surface color '{color_hex}': {e}")
+        logger.error(tr("Error classifying surface color '{0}': {1}").format(color_hex, e))
         return False
 
 
@@ -337,7 +338,7 @@ def get_dark_container_color(accent_hex: str) -> str:
         dark_color = QColor.fromHsv(h, s_dark, v_dark, a)
         return dark_color.name()
     except Exception as e:
-        logger.error(f"Error generating dark container color: {e}")
+        logger.error(tr('Error generating dark container color: {0}').format(e))
         return "#2d161a"  # Safe default dark fallback
 
 
@@ -367,7 +368,7 @@ def get_semantic_colors(accent_hex: str) -> dict:
             "info": info
         }
     except Exception as e:
-        logger.error(f"Error generating semantic colors: {e}")
+        logger.error(tr('Error generating semantic colors: {0}').format(e))
         return {
             "success": "#a8dab5",
             "error": "#f28b82",
@@ -388,7 +389,7 @@ def get_grayscale_color(hex_color: str) -> str:
         gray_color = QColor.fromHsl(h, 0, l, a)
         return gray_color.name()
     except Exception as e:
-        logger.error(f"Error generating grayscale color for '{hex_color}': {e}")
+        logger.error(tr("Error generating grayscale color for '{0}': {1}").format(hex_color, e))
         return "#9E9E9E"
 
 
@@ -450,7 +451,7 @@ def make_svg_icon(svg_path: str, color: str, size: int = 20):
         painter.end()
         return QIcon(pix)
     except Exception as e:
-        logger.warning(f"make_svg_icon: failed to render '{svg_path}': {e}")
+        logger.warning(tr("make_svg_icon: failed to render '{0}': {1}").format(svg_path, e))
         from PyQt6.QtGui import QIcon
         return QIcon()
 
@@ -480,7 +481,7 @@ def render_svg_pixmap(
         px.setDevicePixelRatio(safe_dpr)
         return px
     except Exception as e:
-        logger.debug(f"render_svg_pixmap: failed to render '{svg_path}': {e}")
+        logger.debug(tr("render_svg_pixmap: failed to render '{0}': {1}").format(svg_path, e))
         return QPixmap()
 
 

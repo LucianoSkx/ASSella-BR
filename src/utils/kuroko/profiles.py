@@ -1,5 +1,6 @@
 """WireGuard configuration profile management and validation."""
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -22,14 +23,14 @@ def validate_wireguard_config(config_text_or_path: Union[str, Path]) -> bool:
         try:
             content = config_text_or_path.read_text(encoding="utf-8", errors="replace")
         except OSError as e:
-            logger.debug(f"[Kuroko] Could not read WireGuard config '{config_text_or_path}': {e}")
+            logger.debug(tr("[Kuroko] Could not read WireGuard config '{0}': {1}").format(config_text_or_path, e))
             return False
     elif isinstance(config_text_or_path, str):
         if "\n" not in config_text_or_path and os.path.isfile(config_text_or_path):
             try:
                 content = Path(config_text_or_path).read_text(encoding="utf-8", errors="replace")
             except OSError as e:
-                logger.debug(f"[Kuroko] Could not read WireGuard config '{config_text_or_path}': {e}")
+                logger.debug(tr("[Kuroko] Could not read WireGuard config '{0}': {1}").format(config_text_or_path, e))
                 return False
         else:
             content = config_text_or_path
@@ -53,7 +54,7 @@ class WireguardProfileManager:
         try:
             os.chmod(p, 0o700)
         except OSError as e:
-            logger.debug(f"[Kuroko] Could not set 0700 on profiles dir: {e}")
+            logger.debug(tr('[Kuroko] Could not set 0700 on profiles dir: {0}').format(e))
         return p
 
     @staticmethod
@@ -97,7 +98,7 @@ class WireguardProfileManager:
         try:
             os.chmod(target_path, 0o600)
         except OSError as e:
-            logger.debug(f"[Kuroko] Could not set 0600 on {target_path}: {e}")
+            logger.debug(tr('[Kuroko] Could not set 0600 on {0}: {1}').format(target_path, e))
 
         return {
             "filename": target_name,
@@ -130,10 +131,10 @@ class WireguardProfileManager:
         if target.is_file():
             try:
                 target.unlink()
-                logger.info(f"[Kuroko] Deleted WireGuard profile: {clean_name}")
+                logger.info(tr('[Kuroko] Deleted WireGuard profile: {0}').format(clean_name))
                 return True
             except OSError as e:
-                logger.error(f"[Kuroko] Failed to delete profile {clean_name}: {e}")
+                logger.error(tr('[Kuroko] Failed to delete profile {0}: {1}').format(clean_name, e))
                 return False
         return False
 

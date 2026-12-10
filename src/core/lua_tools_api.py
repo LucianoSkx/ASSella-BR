@@ -4,6 +4,7 @@ Provides game listings, fix listings, PKCE automated browser login, code redempt
 and presigned fix download resolution.
 """
 
+from utils.i18n import tr
 import base64
 import hashlib
 import json
@@ -90,7 +91,7 @@ class LuaToolsAPI:
             if isinstance(data, dict):
                 return data
         except Exception as e:
-            logger.debug(f"[LuaTools] Error reading fixes meta cache: {e}")
+            logger.debug(tr('[LuaTools] Error reading fixes meta cache: {0}').format(e))
         return {}
 
     @classmethod
@@ -102,7 +103,7 @@ class LuaToolsAPI:
                 json.dump(cache_data, f, indent=2)
             temp_file.replace(cache_file)
         except Exception as e:
-            logger.warning(f"[LuaTools] Failed to save fixes meta cache: {e}")
+            logger.warning(tr('[LuaTools] Failed to save fixes meta cache: {0}').format(e))
 
     # --------------------------------------------------------------------------
     # Public Endpoints (No Auth Required)
@@ -130,7 +131,7 @@ class LuaToolsAPI:
                 data = json.loads(resp.read().decode("utf-8"))
                 return {"success": True, "games": data.get("games", []), "tags": data.get("tags", [])}
         except Exception as e:
-            logger.warning(f"[LuaTools] Failed to list games: {e}")
+            logger.warning(tr('[LuaTools] Failed to list games: {0}').format(e))
             return {"success": False, "error": str(e), "games": []}
 
     @classmethod
@@ -151,7 +152,7 @@ class LuaToolsAPI:
                 if appid_str in cls._fixes_mem_cache:
                     ts, data = cls._fixes_mem_cache[appid_str]
                     if (now - ts) < FIXES_CACHE_TTL:
-                        logger.debug(f"[LuaTools] In-memory cache hit for {appid_str}")
+                        logger.debug(tr('[LuaTools] In-memory cache hit for {0}').format(appid_str))
                         return dict(data)
 
             # 2. Check disk cache
@@ -163,7 +164,7 @@ class LuaToolsAPI:
                 if isinstance(data, dict) and (now - ts) < FIXES_CACHE_TTL:
                     with cls._cache_lock:
                         cls._fixes_mem_cache[appid_str] = (ts, data)
-                    logger.debug(f"[LuaTools] Disk cache hit for {appid_str}")
+                    logger.debug(tr('[LuaTools] Disk cache hit for {0}').format(appid_str))
                     return dict(data)
 
         # 3. Perform network request
@@ -190,18 +191,18 @@ class LuaToolsAPI:
                     "fixes": [],
                 }
             else:
-                logger.warning(f"[LuaTools] Failed to get fixes for {appid_str}: {e}")
+                logger.warning(tr('[LuaTools] Failed to get fixes for {0}: {1}').format(appid_str, e))
                 # Fallback to cached data if available
                 disk_cache = cls._load_disk_cache()
                 if appid_str in disk_cache and isinstance(disk_cache[appid_str].get("data"), dict):
-                    logger.info(f"[LuaTools] Returning stale cached data for {appid_str} after HTTP {e.code}")
+                    logger.info(tr('[LuaTools] Returning stale cached data for {0} after HTTP {1}').format(appid_str, e.code))
                     return dict(disk_cache[appid_str]["data"])
                 return {"success": False, "error": str(e), "appid": appid_str, "fixes": []}
         except Exception as e:
-            logger.warning(f"[LuaTools] Failed to get fixes for {appid_str}: {e}")
+            logger.warning(tr('[LuaTools] Failed to get fixes for {0}: {1}').format(appid_str, e))
             disk_cache = cls._load_disk_cache()
             if appid_str in disk_cache and isinstance(disk_cache[appid_str].get("data"), dict):
-                logger.info(f"[LuaTools] Returning stale cached data for {appid_str} after network failure")
+                logger.info(tr('[LuaTools] Returning stale cached data for {0} after network failure').format(appid_str))
                 return dict(disk_cache[appid_str]["data"])
             return {"success": False, "error": str(e), "appid": appid_str, "fixes": []}
 
@@ -229,7 +230,7 @@ class LuaToolsAPI:
             if isinstance(session, dict) and session.get("refresh_token"):
                 return session
         except Exception as e:
-            logger.warning(f"[LuaTools] Error reading session file: {e}")
+            logger.warning(tr('[LuaTools] Error reading session file: {0}').format(e))
         return None
 
     @classmethod
@@ -244,7 +245,7 @@ class LuaToolsAPI:
             os.chmod(file_path, 0o600)
             return True
         except Exception as e:
-            logger.error(f"[LuaTools] Failed to save session: {e}")
+            logger.error(tr('[LuaTools] Failed to save session: {0}').format(e))
             return False
 
     @classmethod
@@ -256,7 +257,7 @@ class LuaToolsAPI:
                 file_path.unlink()
                 return True
             except Exception as e:
-                logger.error(f"[LuaTools] Failed to remove session file: {e}")
+                logger.error(tr('[LuaTools] Failed to remove session file: {0}').format(e))
                 return False
         return True
 
@@ -325,7 +326,7 @@ class LuaToolsAPI:
 
         # Token expired or about to expire -> refresh using refresh_token
         refresh_token = session.get("refresh_token")
-        logger.info("[LuaTools] Access token expired, refreshing via Supabase...")
+        logger.info(tr("[LuaTools] Access token expired, refreshing via Supabase..."))
         try:
             req_data = json.dumps({"refresh_token": refresh_token}).encode("utf-8")
             req = urllib.request.Request(
@@ -340,7 +341,7 @@ class LuaToolsAPI:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 new_session = json.loads(resp.read().decode("utf-8"))
                 if not new_session.get("access_token"):
-                    logger.warning("[LuaTools] Refresh response missing access_token")
+                    logger.warning(tr('[LuaTools] Refresh response missing access_token'))
                     return None
 
                 expires_in = int(new_session.get("expires_in", 3600))
@@ -353,12 +354,12 @@ class LuaToolsAPI:
                 cls.save_session(new_session)
                 return new_session["access_token"]
         except urllib.error.HTTPError as e:
-            logger.warning(f"[LuaTools] Session refresh HTTP error {e.code}: {e}")
+            logger.warning(tr('[LuaTools] Session refresh HTTP error {0}: {1}').format(e.code, e))
             if e.code in (400, 401):
                 cls.clear_session()
             return None
         except Exception as e:
-            logger.error(f"[LuaTools] Session refresh failed: {e}")
+            logger.error(tr('[LuaTools] Session refresh failed: {0}').format(e))
             return None
 
     # --------------------------------------------------------------------------
@@ -467,7 +468,7 @@ class LuaToolsAPI:
                 server_socket.listen(1)
                 server_socket.settimeout(0.5)
             except Exception as e:
-                logger.error(f"[LuaTools] Failed to bind PKCE listener on port {OAUTH_PORT}: {e}")
+                logger.error(tr('[LuaTools] Failed to bind PKCE listener on port {0}: {1}').format(OAUTH_PORT, e))
                 return False, f"Could not start local login listener: {e}"
 
             # Generate PKCE verifier and challenge
@@ -530,7 +531,7 @@ class LuaToolsAPI:
                 client.sendall(response_html.encode("utf-8"))
                 client.close()
             except Exception as e:
-                logger.warning(f"[LuaTools] Error handling PKCE HTTP response: {e}")
+                logger.warning(tr('[LuaTools] Error handling PKCE HTTP response: {0}').format(e))
 
             # Extract auth code from request
             # GET /callback?code=XXXX HTTP/1.1
@@ -627,7 +628,7 @@ class LuaToolsAPI:
             with zipfile.ZipFile(path) as zf:
                 return any(not info.is_dir() for info in zf.infolist())
         except (OSError, zipfile.BadZipFile) as e:
-            logger.debug(f"[LuaTools] Invalid fix archive {path}: {e}")
+            logger.debug(tr('[LuaTools] Invalid fix archive {0}: {1}').format(path, e))
             return False
 
     @classmethod
@@ -638,14 +639,14 @@ class LuaToolsAPI:
                 return False
             age = time.time() - path.stat().st_mtime
             if age > FIX_ZIP_CACHE_TTL:
-                logger.info(f"[LuaTools] Cached fix archive expired ({int(age)}s old): {path}")
+                logger.info(tr('[LuaTools] Cached fix archive expired ({0}s old): {1}').format(int(age), path))
                 return False
             if not cls._is_valid_fix_archive(path):
-                logger.warning(f"[LuaTools] Cached fix archive is corrupt, refetching: {path}")
+                logger.warning(tr('[LuaTools] Cached fix archive is corrupt, refetching: {0}').format(path))
                 return False
             return True
         except OSError as e:
-            logger.debug(f"[LuaTools] Could not inspect cached archive {path}: {e}")
+            logger.debug(tr('[LuaTools] Could not inspect cached archive {0}: {1}').format(path, e))
             return False
 
     @classmethod
@@ -665,7 +666,7 @@ class LuaToolsAPI:
         target_file = _get_fixes_cache_dir() / f"{stem}.zip"
 
         if cls._cached_fix_zip(target_file):
-            logger.info(f"[LuaTools] Found cached fix archive: {target_file}")
+            logger.info(tr('[LuaTools] Found cached fix archive: {0}').format(target_file))
             return target_file, None
 
         download_url, err = cls.resolve_fix_download(fix_id, slot="fix")

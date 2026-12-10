@@ -50,6 +50,7 @@ from utils.yaml_config_manager import (
     get_sls_plugins_dirs,
     is_slssteam_plugins_enabled,  # noqa: F401
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -240,7 +241,7 @@ def calculate_sha256(file_path: Path) -> Optional[str]:
                 h.update(chunk)
         return h.hexdigest()
     except Exception as e:
-        logger.warning(f"[PluginManager] Could not compute SHA-256 for {file_path}: {e}")
+        logger.warning(tr('[PluginManager] Could not compute SHA-256 for {0}: {1}').format(file_path, e))
         return None
 
 
@@ -338,7 +339,7 @@ def _active_public_keys() -> List[bytes]:
             if len(raw) == 32:
                 keys.append(raw)
         except Exception:
-            logger.warning("[PluginManager] Ignoring malformed manifest public key")
+            logger.warning(tr('[PluginManager] Ignoring malformed manifest public key'))
     return keys
 
 
@@ -360,17 +361,17 @@ def verify_manifest_signature(manifest_bytes: bytes, signature: bytes) -> bool:
         from cryptography.exceptions import InvalidSignature
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     except Exception as e:
-        logger.error(f"[PluginManager] cryptography unavailable, cannot verify plugin manifest: {e}")
+        logger.error(tr('[PluginManager] cryptography unavailable, cannot verify plugin manifest: {0}').format(e))
         return False
     for raw in keys:
         try:
             Ed25519PublicKey.from_public_bytes(raw).verify(sig, manifest_bytes)
             return True
         except InvalidSignature as _silent_err:
-            logger.debug("[plugin_manager] verify_manifest_signature: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[plugin_manager] verify_manifest_signature: ignored %s"), _silent_err, exc_info=False)
             continue
         except Exception as e:
-            logger.debug(f"[PluginManager] Signature check error: {e}")
+            logger.debug(tr('[PluginManager] Signature check error: {0}').format(e))
     return False
 
 
@@ -382,7 +383,7 @@ def _manifest_serial(data: Optional[Dict[str, Any]]) -> int:
         if data.get("serial") is not None:
             return int(data["serial"])
     except (TypeError, ValueError) as _silent_err:
-        logger.debug("[plugin_manager] _manifest_serial: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[plugin_manager] _manifest_serial: ignored %s"), _silent_err, exc_info=False)
     digits = re.sub(r"\D", "", str(data.get("updated_at") or ""))
     try:
         return int(digits[:14]) if digits else 0
@@ -408,7 +409,7 @@ def _read_json(path: Path) -> Optional[Dict[str, Any]]:
             data = json.load(f)
         return data if isinstance(data, dict) else None
     except Exception as _silent_err:
-        logger.debug("[plugin_manager] _read_json: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[plugin_manager] _read_json: ignored %s"), _silent_err, exc_info=False)
         return None
 
 
@@ -424,7 +425,7 @@ def _remember_published_hashes(data: Dict[str, Any]) -> None:
                 known.add(sha)
         _atomic_write(path, json.dumps({"sha256": sorted(known)[-500:]}, indent=0).encode())
     except Exception as e:
-        logger.debug(f"[PluginManager] Could not record published hashes: {e}")
+        logger.debug(tr('[PluginManager] Could not record published hashes: {0}').format(e))
 
 
 def _published_hashes() -> Set[str]:
@@ -451,7 +452,7 @@ def _fetch_remote_manifest() -> Tuple[Optional[Dict[str, Any]], Optional[str], s
             continue
         if not verify_manifest_signature(raw, sig):
             problems.append(f"{base}: signature does not verify")
-            logger.warning(f"[PluginManager] Rejected plugin manifest from {base}: invalid signature")
+            logger.warning(tr('[PluginManager] Rejected plugin manifest from {0}: invalid signature').format(base))
             continue
         try:
             data = json.loads(raw.decode("utf-8"))
@@ -465,7 +466,7 @@ def _fetch_remote_manifest() -> Tuple[Optional[Dict[str, Any]], Optional[str], s
         if cached_serial and serial < cached_serial:
             # A validly signed but older manifest: a replay. Keep ours.
             problems.append(f"{base}: older than the cached manifest ({serial} < {cached_serial})")
-            logger.warning(f"[PluginManager] Ignoring older plugin manifest from {base}")
+            logger.warning(tr('[PluginManager] Ignoring older plugin manifest from {0}').format(base))
             continue
 
         stored = dict(data)
@@ -475,7 +476,7 @@ def _fetch_remote_manifest() -> Tuple[Optional[Dict[str, Any]], Optional[str], s
             _atomic_write(get_cached_manifest_path(), json.dumps(stored, indent=2).encode("utf-8"))
             _atomic_write(get_cached_manifest_path().with_name(MANIFEST_FILENAME + SIGNATURE_SUFFIX), sig)
         except Exception as e:
-            logger.debug(f"[PluginManager] Could not cache manifest: {e}")
+            logger.debug(tr('[PluginManager] Could not cache manifest: {0}').format(e))
         _remember_published_hashes(data)
         return stored, base, ""
     return None, None, "; ".join(problems)
@@ -508,7 +509,7 @@ def _bundled_manifest() -> Optional[Dict[str, Any]]:
         if b and isinstance(b.get("plugins"), dict):
             return b
     except Exception as e:
-        logger.debug(f"[PluginManager] Bundled manifest unreadable: {e}")
+        logger.debug(tr('[PluginManager] Bundled manifest unreadable: {0}').format(e))
     return None
 
 
@@ -530,10 +531,23 @@ def _newest_local_manifest() -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     return None, None
 
 
+def _localize_manifest(data):
+    if isinstance(data, dict):
+        plugins = data.get("plugins")
+        if isinstance(plugins, dict):
+            for entry in plugins.values():
+                if isinstance(entry, dict):
+                    for field in ("description", "disabled_reason"):
+                        val = entry.get(field)
+                        if val:
+                            entry[field] = tr(val)
+    return data
+
+
 def _local_manifest() -> Optional[Dict[str, Any]]:
     if _memo["data"] is not None:
         return _memo["data"]
-    return _newest_local_manifest()[0]
+    return _localize_manifest(_newest_local_manifest()[0])
 
 
 def fetch_plugins_manifest(force_refresh: bool = False) -> Optional[Dict[str, Any]]:
@@ -556,11 +570,13 @@ def fetch_plugins_manifest(force_refresh: bool = False) -> Optional[Dict[str, An
 
         data, base, problem = _fetch_remote_manifest()
         if data is not None:
+            data = _localize_manifest(data)
             _memo.update(data=data, source="remote", at=now, base=base, unreachable_at=0.0)
             return data
 
-        logger.info(f"[PluginManager] Plugin sources unavailable, using local manifest ({problem})")
+        logger.info(tr('[PluginManager] Plugin sources unavailable, using local manifest ({0})').format(problem))
         fallback, source = _newest_local_manifest()
+        fallback = _localize_manifest(fallback)
         _memo.update(data=fallback, source=source, at=now, base=None, unreachable_at=now)
         return fallback
 
@@ -602,7 +618,7 @@ def is_plugin_deployable(filename: str) -> Tuple[bool, str]:
         return False, f"{filename} is retired" + (f"; use {repl}" if repl else "")
     meta = get_manifest_plugin_info(filename)
     if meta is not None and meta.get("deployable") is False:
-        reason = str(meta.get("disabled_reason") or "Disabled by the plugin manifest.")
+        reason = str(meta.get("disabled_reason") or tr("Disabled by the plugin manifest."))
         return False, reason
     if filename in HELD_UNTIL_ENABLED and not (meta and meta.get("deployable") is True):
         return False, HELD_UNTIL_ENABLED[filename]
@@ -656,7 +672,7 @@ def is_plugin_installed(filename: str) -> bool:
             if p.is_file() and p.stat().st_size > 0:
                 return True
         except OSError as _silent_err:
-            logger.debug("[plugin_manager] is_plugin_installed: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[plugin_manager] is_plugin_installed: ignored %s"), _silent_err, exc_info=False)
             continue
     return False
 
@@ -737,7 +753,7 @@ def extract_plugin_version(content_or_path: Union[str, Path, bytes]) -> Optional
         if m4:
             return m4.group(1)
     except Exception as exc:
-        logger.debug(f"[PluginManager] Error extracting plugin version: {exc}")
+        logger.debug(tr('[PluginManager] Error extracting plugin version: {0}').format(exc))
     return None
 
 
@@ -757,7 +773,7 @@ def get_plugin_version(filename: str) -> Optional[str]:
         if bundled.is_file():
             return extract_plugin_version(bundled)
     except Exception as _silent_err:
-        logger.debug("[plugin_manager] get_plugin_version: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[plugin_manager] get_plugin_version: ignored %s"), _silent_err, exc_info=False)
     return None
 
 
@@ -770,7 +786,7 @@ def _local_candidates(filename: str) -> Iterable[Path]:
     try:
         candidates.append(Paths.resource(f"plugins/{filename}"))
     except Exception as _silent_err:
-        logger.debug("[plugin_manager] _local_candidates: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[plugin_manager] _local_candidates: ignored %s"), _silent_err, exc_info=False)
     seen = set()
     for p in candidates:
         try:
@@ -778,7 +794,7 @@ def _local_candidates(filename: str) -> Iterable[Path]:
                 seen.add(p)
                 yield p
         except Exception as _silent_err:
-            logger.debug("[plugin_manager] _local_candidates: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[plugin_manager] _local_candidates: ignored %s"), _silent_err, exc_info=False)
             continue
 
 
@@ -804,21 +820,21 @@ def download_plugin(
                 content = _http_get_bytes(url, timeout=DEFAULT_TIMEOUT)
             except FileNotFoundError:
                 unreachable = False
-                logger.warning(f"[PluginManager] {url} not found")
+                logger.warning(tr('[PluginManager] {0} not found').format(url))
                 continue
             except Exception as e:
-                logger.info(f"[PluginManager] {base} unreachable for {filename}: {e}")
+                logger.info(tr('[PluginManager] {0} unreachable for {1}: {2}').format(base, filename, e))
                 continue
             unreachable = False
             got = hashlib.sha256(content).hexdigest()
             if got != expected:
-                logger.error(f"[PluginManager] SHA-256 mismatch for {filename} from {base}: expected {expected[:12]}, got {got[:12]}")
+                logger.error(tr('[PluginManager] SHA-256 mismatch for {0} from {1}: expected {2}, got {3}').format(filename, base, expected[:12], got[:12]))
                 continue
             _atomic_write(cache_path, content)
-            logger.info(f"[PluginManager] Downloaded {filename} ({len(content)} bytes) from {base}")
+            logger.info(tr('[PluginManager] Downloaded {0} ({1} bytes) from {2}').format(filename, len(content), base))
             return True, cache_path, f"Downloaded {filename}."
     else:
-        logger.info(f"[PluginManager] No published hash for {filename}; not downloading it")
+        logger.info(tr('[PluginManager] No published hash for {0}; not downloading it').format(filename))
 
     # No verified download (sources unreachable, file missing on the source, or
     # the source's copy does not match the manifest in use - e.g. the bucket has
@@ -830,7 +846,7 @@ def download_plugin(
         if cand != cache_path:
             shutil.copy2(cand, cache_path)
         why = "plugin sources unreachable" if unreachable else "no verified copy on the plugin sources"
-        logger.info(f"[PluginManager] Using local copy of {filename} ({cand}); {why}")
+        logger.info(tr('[PluginManager] Using local copy of {0} ({1}); {2}').format(filename, cand, why))
         return True, cache_path, f"Using local copy of {filename}."
     if not unreachable:
         return False, None, f"Could not download a verified copy of {filename}."
@@ -878,7 +894,7 @@ def _archive(path: Path, reason: str) -> Optional[str]:
         logger.info(f"[PluginManager] {reason}: {path.name} -> {bak.name}")
         return str(bak)
     except Exception as e:
-        logger.warning(f"[PluginManager] Could not archive {path}: {e}")
+        logger.warning(tr('[PluginManager] Could not archive {0}: {1}').format(path, e))
         return None
 
 
@@ -933,7 +949,7 @@ def get_active_interceptor_filename() -> Optional[str]:
                 if p.is_file() and p.name not in retired and is_interceptor_plugin(p.name):
                     return p.name
     except Exception as e:
-        logger.debug(f"[PluginManager] Error detecting active interceptor: {e}")
+        logger.debug(tr('[PluginManager] Error detecting active interceptor: {0}').format(e))
     return None
 
 
@@ -991,7 +1007,7 @@ def get_plugin_status(filename: str) -> str:
                 found_file = candidate
                 break
         except OSError as _silent_err:
-            logger.debug("[plugin_manager] get_plugin_status: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[plugin_manager] get_plugin_status: ignored %s"), _silent_err, exc_info=False)
             continue
     if not found_file:
         return "missing"
@@ -1011,7 +1027,7 @@ def _record_deployed_sha(filename: str, sha: str) -> None:
         settings = get_settings()
         settings.setValue(f"plugin_deployed_sha/{filename}", sha)
     except Exception as _silent_err:
-        logger.debug("[plugin_manager] _record_deployed_sha: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[plugin_manager] _record_deployed_sha: ignored %s"), _silent_err, exc_info=False)
 
 
 # ---------------------------------------------------------------------------
@@ -1083,7 +1099,7 @@ def deploy_plugin(filename: str, force_download: bool = False, only_if_missing: 
                     try:
                         stale_bak.unlink()
                     except Exception as e:
-                        logger.warning(f"[PluginManager] Could not remove old backup {stale_bak}: {e}")
+                        logger.warning(tr('[PluginManager] Could not remove old backup {0}: {1}').format(stale_bak, e))
                 for existing in tdir.glob("*.lua"):
                     if existing.name != filename and existing.is_file() and is_interceptor_plugin(existing.name):
                         _archive(existing, "Deactivated alternative interceptor")
@@ -1098,15 +1114,15 @@ def deploy_plugin(filename: str, force_download: bool = False, only_if_missing: 
                         if bak_file.is_file():
                             bak_file.unlink()
                         shutil.copy2(dst_file, bak_file)
-                        logger.info(f"[PluginManager] Kept previous {filename} as {bak_file.name}")
+                        logger.info(tr('[PluginManager] Kept previous {0} as {1}').format(filename, bak_file.name))
                     except Exception as bak_err:
-                        logger.warning(f"[PluginManager] Failed creating backup {bak_file}: {bak_err}")
+                        logger.warning(tr('[PluginManager] Failed creating backup {0}: {1}').format(bak_file, bak_err))
                 else:
-                    logger.info(f"[PluginManager] Overwriting 0-byte stub for {filename} at {dst_file}")
+                    logger.info(tr('[PluginManager] Overwriting 0-byte stub for {0} at {1}').format(filename, dst_file))
 
             shutil.copy2(cache_path, dst_file)
             any_deployed = True
-            logger.info(f"[PluginManager] Deployed {filename} to {dst_file}")
+            logger.info(tr('[PluginManager] Deployed {0} to {1}').format(filename, dst_file))
         except Exception as exc:
             errors.append(f"{tdir}: {exc}")
 
@@ -1118,7 +1134,7 @@ def deploy_plugin(filename: str, force_download: bool = False, only_if_missing: 
         try:
             get_settings().setValue("selected_download_plugin", filename)
         except Exception as exc:
-            logger.debug(f"[PluginManager] Could not save selected_download_plugin setting: {exc}")
+            logger.debug(tr('[PluginManager] Could not save selected_download_plugin setting: {0}').format(exc))
 
     if not any_deployed:
         return True, True, f"{filename} is already up to date."
@@ -1140,7 +1156,7 @@ def undeploy_plugin(filename: str) -> Tuple[bool, str]:
             target_file = tdir / filename
             if target_file.is_file():
                 target_file.unlink()
-                logger.info(f"[PluginManager] Removed plugin {target_file}")
+                logger.info(tr('[PluginManager] Removed plugin {0}').format(target_file))
         except Exception as exc:
             errors.append(f"{tdir}: {exc}")
 
@@ -1170,7 +1186,7 @@ def set_plugin_user_disabled(filename: str, disabled: bool) -> None:
         settings.setValue("disabled_plugins", disabled_list)
         settings.sync()
     except Exception as exc:
-        logger.warning(f"[PluginManager] Could not update disabled_plugins setting: {exc}")
+        logger.warning(tr('[PluginManager] Could not update disabled_plugins setting: {0}').format(exc))
 
 
 def get_default_interceptor_from_manifest() -> str:
@@ -1185,7 +1201,7 @@ def get_default_interceptor_from_manifest() -> str:
                     if pdata.get("is_default") or pdata.get("default") or pdata.get("required"):
                         return fname
     except Exception as exc:
-        logger.debug(f"[PluginManager] Error resolving default interceptor from manifest: {exc}")
+        logger.debug(tr('[PluginManager] Error resolving default interceptor from manifest: {0}').format(exc))
     return "spacebunny.lua"
 
 
@@ -1223,17 +1239,17 @@ def deploy_all_plugins(
     for name in order:
         essential = name == active_interceptor or plugin_policy(name) == POLICY_REQUIRED
         if essential_only and not essential:
-            logger.debug(f"[PluginManager] Skipping non-essential plugin {name} (essential_only=True)")
+            logger.debug(tr('[PluginManager] Skipping non-essential plugin {0} (essential_only=True)').format(name))
             continue
         if not essential and not is_plugin_wanted(name):
-            logger.debug(f"[PluginManager] Skipping {name} ({plugin_policy(name)})")
+            logger.debug(tr('[PluginManager] Skipping {0} ({1})').format(name, plugin_policy(name)))
             continue
         ok, _skipped, msg = deploy_plugin(name, only_if_missing=only_if_missing)
         results.append(msg)
         if not ok and essential:
             overall_ok = False
         elif not ok:
-            logger.warning(f"[PluginManager] {msg}")
+            logger.warning(tr('[PluginManager] {0}').format(msg))
     return overall_ok, results
 
 
@@ -1299,15 +1315,15 @@ def plan_plugin_maintenance(force: bool = False) -> List[Dict[str, Any]]:
                 repl = retired[p.name]
                 actions.append({
                     "id": f"archive:{p.name}", "kind": "archive", "plugin": p.name, "default": True,
-                    "title": f"Retire {p.name}" + (f" (replaced by {repl})" if repl else ""),
-                    "detail": "It is moved to .bak, not deleted.",
+                    "title": tr("Retire {0}").format(p.name) + (tr(" (replaced by {0})").format(repl) if repl else ""),
+                    "detail": tr("It is moved to .bak, not deleted."),
                 })
             elif isinstance(entries.get(p.name), dict) and entries[p.name].get("deployable") is False:
                 actions.append({
                     "id": f"archive:{p.name}", "kind": "archive", "plugin": p.name, "default": True,
-                    "title": f"Turn off {p.name}",
-                    "detail": str(entries[p.name].get("disabled_reason") or "Disabled by the plugin manifest.")
-                              + " It is moved to .bak, not deleted.",
+                    "title": tr("Turn off {0}").format(p.name),
+                    "detail": str(entries[p.name].get("disabled_reason") or tr("Disabled by the plugin manifest."))
+                              + tr(" It is moved to .bak, not deleted."),
                 })
 
     published = _published_hashes()
@@ -1324,8 +1340,8 @@ def plan_plugin_maintenance(force: bool = False) -> List[Dict[str, Any]]:
         if status == "missing" and wanted:
             actions.append({
                 "id": f"install:{name}", "kind": "install", "plugin": name, "default": True,
-                "title": f"Install {info.get('name') or name}" + (f" {ver}" if ver else ""),
-                "detail": str(info.get("description") or "Part of the plugin family, not installed."),
+                "title": tr("Install {0}").format(info.get('name') or name) + (f" {ver}" if ver else ""),
+                "detail": str(info.get("description") or tr("Part of the plugin family, not installed.")),
             })
         elif status == "outdated" and get_manifest_source() == "remote":
             path = _find_plugin_file(name)
@@ -1334,9 +1350,9 @@ def plan_plugin_maintenance(force: bool = False) -> List[Dict[str, Any]]:
             edited = not (local_sha and (local_sha in published or local_sha == recorded))
             actions.append({
                 "id": f"update:{name}", "kind": "update", "plugin": name, "default": not edited,
-                "title": f"Update {info.get('name') or name}" + (f" to {ver}" if ver else ""),
-                "detail": ("Your copy has local changes. " if edited else "")
-                          + "The current file is kept as .bak.",
+                "title": tr("Update {0}").format(info.get('name') or name) + (tr(" to {0}").format(ver) if ver else ""),
+                "detail": (tr("Your copy has local changes. ") if edited else "")
+                          + tr("The current file is kept as .bak."),
             })
 
     # Drop what the user already declined for exactly this situation.
@@ -1446,9 +1462,9 @@ def archive_non_katamari_plugins() -> List[str]:
                         bak_p.unlink()
                     p.replace(bak_p)
                     archived.append(str(bak_p))
-                    logger.info(f"[PluginManager] Archived foreign plugin {p.name} -> {bak_p.name}")
+                    logger.info(tr('[PluginManager] Archived foreign plugin {0} -> {1}').format(p.name, bak_p.name))
                 except Exception as e:
-                    logger.warning(f"[PluginManager] Could not archive {p}: {e}")
+                    logger.warning(tr('[PluginManager] Could not archive {0}: {1}').format(p, e))
 
         # If styx.lua is present, archive spliced-tickets.lua to .bak
         styx_file = tdir / "styx.lua"
@@ -1460,9 +1476,9 @@ def archive_non_katamari_plugins() -> List[str]:
                     spliced_bak.unlink()
                 spliced_file.replace(spliced_bak)
                 archived.append(str(spliced_bak))
-                logger.info(f"[PluginManager] Archived legacy spliced-tickets.lua -> {spliced_bak.name}")
+                logger.info(tr('[PluginManager] Archived legacy spliced-tickets.lua -> {0}').format(spliced_bak.name))
             except Exception as e:
-                logger.warning(f"[PluginManager] Could not archive spliced-tickets.lua: {e}")
+                logger.warning(tr('[PluginManager] Could not archive spliced-tickets.lua: {0}').format(e))
 
     # 2. Archive legacy mrc_config.lua
     try:
@@ -1470,7 +1486,7 @@ def archive_non_katamari_plugins() -> List[str]:
         if KatamariConfigManager.archive_legacy_mrc_config():
             archived.append("mrc_config.lua.bak")
     except Exception as e:
-        logger.debug(f"[PluginManager] Error archiving mrc_config.lua: {e}")
+        logger.debug(tr('[PluginManager] Error archiving mrc_config.lua: {0}').format(e))
 
     return archived
 
@@ -1510,12 +1526,12 @@ def check_and_prompt_legacy_plugins(parent_window=None, force: bool = False) -> 
         dlg = UnlistedPluginsDialog(unlisted, parent=parent_window, accent_color=accent)
         dlg.exec()
     except Exception as exc:
-        logger.warning(f"[PluginManager] Could not show the unlisted plugins prompt: {exc}")
+        logger.warning(tr('[PluginManager] Could not show the unlisted plugins prompt: {0}').format(exc))
         return False
 
     if dlg.choice == "disable":
         for path in archive_unlisted_plugins(names):
-            logger.info(f"[PluginManager] Turned off {path}")
+            logger.info(tr('[PluginManager] Turned off {0}').format(path))
         settings.setValue("unlisted_plugins_answered", fingerprint)
     elif dlg.choice == "custom":
         settings.setValue("custom_plugins_advanced", True)

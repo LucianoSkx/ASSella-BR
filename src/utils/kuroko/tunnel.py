@@ -1,5 +1,6 @@
 """Core Kuroko tunnel class managing the wireproxy subprocess lifecycle."""
 
+from utils.i18n import tr
 import atexit
 import logging
 import os
@@ -118,7 +119,7 @@ class Kuroko:
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     f.write(final_config)
             except Exception as e:
-                logger.debug(f"[Kuroko] Failed writing temporary config '{tmp_name}': {e}")
+                logger.debug(tr("[Kuroko] Failed writing temporary config '{0}': {1}").format(tmp_name, e))
                 if os.path.exists(tmp_name):
                     os.unlink(tmp_name)
                 raise
@@ -138,7 +139,7 @@ class Kuroko:
                 )
                 self._start_stderr_reader(self._process)
             except Exception as e:
-                logger.error(f"[Kuroko] Failed to spawn wireproxy: {e}")
+                logger.error(tr('[Kuroko] Failed to spawn wireproxy: {0}').format(e))
                 self.stop()
                 raise
 
@@ -151,20 +152,19 @@ class Kuroko:
             poll_code = proc.poll()
             if poll_code is not None:
                 stderr_out = " | ".join(getattr(self, "_stderr_tail", [])[-5:])
-                logger.error(f"[Kuroko] wireproxy exited prematurely with code {poll_code}: {stderr_out}")
+                logger.error(tr('[Kuroko] wireproxy exited prematurely with code {0}: {1}').format(poll_code, stderr_out))
                 self.stop()
                 return False
 
             if self._check_socks5_ready(host, allocated_port):
                 pid = proc.pid if proc else 0
                 logger.info(
-                    f"[Kuroko] wireproxy listening on socks5h://{host}:{allocated_port} "
-                    f"(PID {pid})"
+                    tr('[Kuroko] wireproxy listening on socks5h://{0}:{1} (PID {2})').format(host, allocated_port, pid)
                 )
                 return True
             time.sleep(0.05)
 
-        logger.error(f"[Kuroko] Timed out waiting for wireproxy SOCKS5 on {host}:{allocated_port}")
+        logger.error(tr('[Kuroko] Timed out waiting for wireproxy SOCKS5 on {0}:{1}').format(host, allocated_port))
         self.stop()
         return False
 
@@ -181,17 +181,17 @@ class Kuroko:
                     proc.terminate()
                     proc.wait(timeout=2.0)
                 except (subprocess.TimeoutExpired, Exception) as term_err:
-                    logger.debug(f"[Kuroko] wireproxy terminate did not exit cleanly ({term_err}); killing.")
+                    logger.debug(tr('[Kuroko] wireproxy terminate did not exit cleanly ({0}); killing.').format(term_err))
                     try:
                         proc.kill()
                         proc.wait(timeout=1.0)
                     except Exception as e:
-                        logger.debug(f"[Kuroko] Failed to kill wireproxy: {e}")
+                        logger.debug(tr('[Kuroko] Failed to kill wireproxy: {0}').format(e))
             if proc.stderr is not None:
                 try:
                     proc.stderr.close()
                 except Exception as e:
-                    logger.debug(f"[Kuroko] Failed to close wireproxy stderr: {e}")
+                    logger.debug(tr('[Kuroko] Failed to close wireproxy stderr: {0}').format(e))
 
         if self._temp_conf_path is not None:
             conf_path = self._temp_conf_path
@@ -202,7 +202,7 @@ class Kuroko:
                     conf_path.write_bytes(b"\x00" * size)
                     conf_path.unlink()
             except Exception as exc:
-                logger.debug(f"[Kuroko] Error removing temporary config: {exc}")
+                logger.debug(tr('[Kuroko] Error removing temporary config: {0}').format(exc))
 
     # Alias for backward compatibility
     stop_wireproxy = stop
@@ -211,7 +211,7 @@ class Kuroko:
     def _log_stderr_line(line: str) -> None:
         low = line.lower()
         if any(tok in low for tok in ("fatal", "error", "panic", "failed")):
-            logger.warning(f"[wireproxy] {line}")
+            logger.warning(tr('[wireproxy] {0}').format(line))
         else:
             logger.debug(f"[wireproxy] {line}")
 
@@ -231,7 +231,7 @@ class Kuroko:
                         del self._stderr_tail[:-20]
                     self._log_stderr_line(line)
             except Exception as e:
-                logger.debug(f"[Kuroko] stderr reader stopped: {e}")
+                logger.debug(tr('[Kuroko] stderr reader stopped: {0}').format(e))
 
         threading.Thread(target=_drain, name="KurokoStderr", daemon=True).start()
 
@@ -244,7 +244,7 @@ class Kuroko:
                 reply = sock.recv(2)
                 return reply == b"\x05\x00"
         except OSError as e:
-            logger.debug(f"[Kuroko] SOCKS5 readiness probe on {host}:{port} not ready: {e}")
+            logger.debug(tr('[Kuroko] SOCKS5 readiness probe on {0}:{1} not ready: {2}').format(host, port, e))
             return False
 
     @staticmethod

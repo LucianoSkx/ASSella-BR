@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 
 from PyQt6.QtCore import QObject, QThread, QCoreApplication, pyqtSignal
@@ -72,13 +73,13 @@ class Worker(QObject):
 
     def run(self):
         func_name = self.target_func.__name__
-        logger.debug(f"Worker starting execution of function: '{func_name}'")
+        logger.debug(tr("Worker starting execution of function: '{0}'").format(func_name))
         try:
             result = self.target_func(*self.args, **self.kwargs)
             self._result = result
             self._is_finished = True
             self._finished.emit(result)
-            logger.debug(f"Worker finished function '{func_name}' successfully.")
+            logger.debug(tr("Worker finished function '{0}' successfully.").format(func_name))
         except BaseException as e:
             # Catch BaseException (not just Exception) so that gevent.timeout.Timeout
             # and similar non-Exception subclasses don't silently kill the thread
@@ -86,7 +87,7 @@ class Worker(QObject):
             if isinstance(e, (KeyboardInterrupt, SystemExit)):
                 raise
             logger.error(
-                f"An error occurred in worker function '{func_name}': {e}",
+                tr("An error occurred in worker function '{0}': {1}").format(func_name, e),
                 exc_info=True,
             )
             import traceback
@@ -97,7 +98,7 @@ class Worker(QObject):
         finally:
             self._is_completed = True
             self._completed.emit()
-            logger.debug(f"Worker completed task for function '{func_name}'.")
+            logger.debug(tr("Worker completed task for function '{0}'.").format(func_name))
 
 
 class TaskRunner(QObject):
@@ -153,7 +154,7 @@ class TaskRunner(QObject):
 
         new_thread.start()
         logger.info(
-            f"Task for function '{target_func.__name__}' has been started in a new thread."
+            tr("Task for function '{0}' has been started in a new thread.").format(target_func.__name__)
         )
 
         if self not in TaskRunner._active_runners:
@@ -185,7 +186,7 @@ class TaskRunner(QObject):
             try:
                 thread.setParent(None)
             except Exception as e:
-                logger.debug(f"Could not detach thread parent: {e}")
+                logger.debug(tr('Could not detach thread parent: {0}').format(e))
 
         if thread is not None and thread.isRunning():
             TaskRunner._retiring_threads.add(thread)
@@ -194,7 +195,7 @@ class TaskRunner(QObject):
                     TaskRunner._retiring_threads.discard(t)
                 thread.finished.connect(_on_retired_finished)
             except (RuntimeError, Exception) as e:
-                logger.debug(f"Could not connect retired thread finished: {e}")
+                logger.debug(tr('Could not connect retired thread finished: {0}').format(e))
             try:
                 thread.quit()
                 if wait_ms is None:
@@ -203,12 +204,12 @@ class TaskRunner(QObject):
                     if thread.wait(wait_ms):
                         TaskRunner._retiring_threads.discard(thread)
                     else:
-                        logger.debug("Thread did not finish in time during stop(), letting it exit in background.")
+                        logger.debug(tr("Thread did not finish in time during stop(), letting it exit in background."))
                 # Note: When wait_ms <= 0 or wait timed out, the thread safely runs to completion
                 # in the background while retained in _retiring_threads, avoiding thread.terminate()
                 # which causes SIGABRT / C++ heap corruption on exit.
             except (RuntimeError, Exception) as e:
-                logger.debug(f"Error during thread wait/quit in stop(): {e}")
+                logger.debug(tr('Error during thread wait/quit in stop(): {0}').format(e))
         # Only drop our references once the thread has actually stopped. If it
         # is still running it stays reachable and will be cleaned up by the
         # finished->cleanup connection; nulling early would orphan the QThread.
@@ -220,9 +221,9 @@ class TaskRunner(QObject):
     def _cleanup(self):
         if self.worker:
             func_name = self.worker.target_func.__name__
-            logger.debug(f"Cleaning up TaskRunner instance for '{func_name}'.")
+            logger.debug(tr("Cleaning up TaskRunner instance for '{0}'.").format(func_name))
         else:
-            logger.debug("Cleaning up TaskRunner instance for a completed task.")
+            logger.debug(tr("Cleaning up TaskRunner instance for a completed task."))
 
         if self in TaskRunner._active_runners:
             TaskRunner._active_runners.remove(self)
@@ -240,13 +241,13 @@ class TaskRunner(QObject):
             if bound_self and hasattr(bound_self, "stop"):
                 bound_self.stop()
         except RuntimeError as e:
-            logger.debug(f"Failed to request task stop: {e}")
+            logger.debug(tr('Failed to request task stop: {0}').format(e))
 
     def _on_destroyed(self, _obj=None):
         try:
             self.stop(wait_ms=500, terminate_on_timeout=False)
         except RuntimeError as e:
-            logger.debug(f"TaskRunner._on_destroyed ignored error: {e}")
+            logger.debug(tr('TaskRunner._on_destroyed ignored error: {0}').format(e))
 
     @classmethod
     def stop_all_active(cls):
@@ -255,7 +256,7 @@ class TaskRunner(QObject):
             try:
                 runner.stop(wait_ms=500, terminate_on_timeout=False)
             except RuntimeError as e:
-                logger.debug(f"Failed to stop TaskRunner during shutdown: {e}")
+                logger.debug(tr('Failed to stop TaskRunner during shutdown: {0}').format(e))
         # Also wait (bounded) on threads that were retired earlier. Destroying a
         # QThread while it is still running aborts the process at exit.
         for thread in list(cls._retiring_threads):
@@ -278,4 +279,4 @@ class TaskRunner(QObject):
             app.aboutToQuit.connect(cls.stop_all_active)
             cls._shutdown_hooked = True
         except RuntimeError as e:
-            logger.debug(f"Failed to register shutdown hook: {e}")
+            logger.debug(tr('Failed to register shutdown hook: {0}').format(e))

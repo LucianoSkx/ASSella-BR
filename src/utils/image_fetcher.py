@@ -14,6 +14,7 @@ from PyQt6.QtNetwork import (
     QNetworkReply,
     QNetworkRequest,
 )
+from utils.i18n import tr
 
 # Attempt to import DatabaseManager, handling potential path variations
 try:
@@ -24,7 +25,7 @@ except ImportError:
     except ImportError:
         DatabaseManager = None
         logging.getLogger(__name__).warning(
-            "Could not import DatabaseManager. DB cache will be disabled."
+            tr('Could not import DatabaseManager. DB cache will be disabled.')
         )
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ def time_function(func):
         execution_time = (end_time - start_time) * 1000
         # Only log if it takes a noticeable amount of time (>10ms) to reduce spam
         if execution_time > 10:
-            logger.debug(f"{func.__name__} executed in {execution_time:.2f}ms")
+            logger.debug(tr('{0} executed in {1:.2f}ms').format(func.__name__, execution_time))
         return result
 
     return wrapper
@@ -69,7 +70,7 @@ def send_request(url: str) -> bool:
         )
         return response.status_code == 200
     except Exception as e:
-        logger.debug(f"URL check failed for {url}: {e}")
+        logger.debug(tr('URL check failed for {0}: {1}').format(url, e))
         return False
 
 
@@ -150,7 +151,7 @@ class ImageFetcher(QObject):
             request.setRawHeader(b"If-Modified-Since", last_mod.encode())
             reply = manager.get(request)
         except Exception as e:
-            logger.debug(f"Box-art revalidation could not start for {app_id}: {e}")
+            logger.debug(tr('Box-art revalidation could not start for {0}: {1}').format(app_id, e))
             return
 
         holder = {}
@@ -164,7 +165,7 @@ class ImageFetcher(QObject):
                 )
                 if status == 304:
                     image_revalidate.mark_checked(app_id, cache_dir)
-                    logger.debug(f"Box art for {app_id} unchanged (304)")
+                    logger.debug(tr('Box art for {0} unchanged (304)').format(app_id))
                     return
                 data = bytes(reply.readAll())
                 if not data:
@@ -178,10 +179,10 @@ class ImageFetcher(QObject):
                     url,
                 )
                 logger.info(
-                    f"Box art updated for {app_id} ({len(data)} bytes)"
+                    tr('Box art updated for {0} ({1} bytes)').format(app_id, len(data))
                 )
             except Exception as e:
-                logger.debug(f"Box-art revalidation failed for {app_id}: {e}")
+                logger.debug(tr('Box-art revalidation failed for {0}: {1}').format(app_id, e))
             finally:
                 reply.deleteLater()
 
@@ -223,7 +224,7 @@ class ImageFetcher(QObject):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(data))
         except Exception as e:
-            logger.debug(f"Could not record SteamGridDB miss for {app_id}: {e}")
+            logger.debug(tr('Could not record SteamGridDB miss for {0}: {1}').format(app_id, e))
 
     def _start_sgdb_fallback(self) -> bool:
         """Ask SteamGridDB for artwork when Steam's CDN had none.
@@ -253,7 +254,7 @@ class ImageFetcher(QObject):
         self._sgdb_steps = ["grids", "heroes"]
         self._sgdb_fallback_url = ""
         self._sgdb_answered = False
-        logger.debug(f"No Steam artwork for {self.app_id}; trying SteamGridDB")
+        logger.debug(tr('No Steam artwork for {0}; trying SteamGridDB').format(self.app_id))
         self._sgdb_next_lookup()
         return True
 
@@ -309,9 +310,9 @@ class ImageFetcher(QObject):
                 # SteamGridDB does not know this AppID at all: no point asking for heroes.
                 self._sgdb_steps = []
             else:
-                logger.debug(f"SteamGridDB {self._sgdb_kind} for {self.app_id} failed: {reply.errorString()}")
+                logger.debug(tr('SteamGridDB {0} for {1} failed: {2}').format(self._sgdb_kind, self.app_id, reply.errorString()))
         except Exception as e:
-            logger.debug(f"SteamGridDB reply for {self.app_id} unreadable: {e}")
+            logger.debug(tr('SteamGridDB reply for {0} unreadable: {1}').format(self.app_id, e))
         finally:
             reply.deleteLater()
         if not image_url and self._sgdb_steps:
@@ -321,7 +322,7 @@ class ImageFetcher(QObject):
         if not image_url:
             if self._sgdb_answered:
                 ImageFetcher._sgdb_mark_missing(self.app_id)
-                logger.debug(f"SteamGridDB has no artwork for {self.app_id}")
+                logger.debug(tr('SteamGridDB has no artwork for {0}').format(self.app_id))
             self.finished.emit(b"")
             return
         request = QNetworkRequest(QUrl(image_url))
@@ -347,7 +348,7 @@ class ImageFetcher(QObject):
         if data:
             ImageFetcher.put_to_session_cache(self.app_id, data)
             ImageFetcher.save_to_cache(self.app_id, data)
-            logger.info(f"Using SteamGridDB artwork for {self.app_id} (none on Steam)")
+            logger.info(tr('Using SteamGridDB artwork for {0} (none on Steam)').format(self.app_id))
         elif gone:
             ImageFetcher._sgdb_mark_missing(self.app_id)
         if not self._stopped:
@@ -396,7 +397,7 @@ class ImageFetcher(QObject):
                         QTimer.singleShot(0, lambda: self.finished.emit(data))
                         return
                 except Exception as e:
-                    logger.debug(f"Failed to read cached image for AppID {self.app_id}: {e}")
+                    logger.debug(tr('Failed to read cached image for AppID {0}: {1}').format(self.app_id, e))
 
             # 3. No artwork on disk and the CDN already said "not found" for
             # every URL recently: do not repeat the same 404s on each scan.
@@ -405,8 +406,7 @@ class ImageFetcher(QObject):
             cache_dir = ImageFetcher.get_cache_dir()
             if image_revalidate.is_missing(self.app_id, cache_dir):
                 logger.debug(
-                    f"Skipping image fetch for AppID {self.app_id}: "
-                    f"no artwork on the CDN (checked recently)"
+                    tr('Skipping image fetch for AppID {0}: no artwork on the CDN (checked recently)').format(self.app_id)
                 )
                 # Steam has nothing; SteamGridDB may (second pass).
                 if not self._start_sgdb_fallback():
@@ -437,8 +437,7 @@ class ImageFetcher(QObject):
                         self.url,
                     )
                     logger.debug(
-                        f"Recorded missing artwork for AppID {self.app_id} "
-                        f"({self._attempts} URL(s) returned 404/403)"
+                        tr('Recorded missing artwork for AppID {0} ({1} URL(s) returned 404/403)').format(self.app_id, self._attempts)
                     )
                 if self._start_sgdb_fallback():
                     return
@@ -477,7 +476,7 @@ class ImageFetcher(QObject):
                 if status in (403, 404):
                     self._definitive_misses += 1
                 logger.debug(
-                    f"Failed to fetch image from {reply.url().toString()}: {reply.errorString()}"
+                    tr('Failed to fetch image from {0}: {1}').format(reply.url().toString(), reply.errorString())
                 )
                 self._fetch_next_url()
                 return
@@ -511,21 +510,20 @@ class ImageFetcher(QObject):
                             reply.url().toString(),
                         )
                     except Exception as e:
-                        logger.debug(f"Could not record box-art metadata: {e}")
+                        logger.debug(tr('Could not record box-art metadata: {0}').format(e))
 
             if self._start_time:
                 download_time = (time.time() - self._start_time) * 1000
                 if download_time > 100:
                     logger.debug(
-                        f"Downloaded {len(data)} bytes from {reply.url().toString()} "
-                        f"in {download_time:.2f}ms"
+                        tr('Downloaded {0} bytes from {1} in {2:.2f}ms').format(len(data), reply.url().toString(), download_time)
                     )
 
             if not self._stopped:
                 self.finished.emit(data)
 
         except Exception as e:
-            logger.error(f"Error handling image reply: {e}")
+            logger.error(tr('Error handling image reply: {0}').format(e))
             self._fetch_next_url()
         finally:
             reply.deleteLater()
@@ -587,7 +585,7 @@ class ImageFetcher(QObject):
             cache_path = cache_dir / f"{app_id}.jpg"
             cache_path.write_bytes(data)
         except Exception as e:
-            logger.warning(f"Failed to cache image for AppID {app_id}: {e}")
+            logger.warning(tr('Failed to cache image for AppID {0}: {1}').format(app_id, e))
 
     # --------------------------
     # Uninstalled Cache Scrubber
@@ -648,11 +646,11 @@ class ImageFetcher(QObject):
 
             if deleted_count > 0:
                 logger.info(
-                    f"Cleaned up {deleted_count} non-installed cached search images from disk."
+                    tr('Cleaned up {0} non-installed cached search images from disk.').format(deleted_count)
                 )
             return deleted_count
         except Exception as e:
-            logger.warning(f"Error enforcing image cache limit: {e}")
+            logger.warning(tr('Error enforcing image cache limit: {0}').format(e))
             return 0
 
     # Legacy method for compatibility
@@ -692,7 +690,7 @@ class ImageFetcher(QObject):
                 #     logger.debug(f"DB Cache MISS for AppID {app_id}")
             except Exception as e:
                 # LOG the error instead of silently passing
-                logger.warning(f"DB Cache lookup failed for AppID {app_id}: {e}")
+                logger.warning(tr('DB Cache lookup failed for AppID {0}: {1}').format(app_id, e))
 
         # 2. Fallback to generic URL construction
         base_urls = [
@@ -721,7 +719,7 @@ class ImageFetcher(QObject):
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as e:
-            logger.warning(f"Header API request failed for AppID {app_id}: {e}")
+            logger.warning(tr('Header API request failed for AppID {0}: {1}').format(app_id, e))
             return None
 
         app_data = data.get(str(app_id))

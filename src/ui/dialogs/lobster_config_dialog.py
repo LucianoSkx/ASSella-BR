@@ -27,6 +27,7 @@ from ui.dialogs.game_details.depots_tab import MiniSwitchToggle
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
 from utils.sls_lua_config import read_lobster_conf, write_lobster_conf
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,7 @@ class LobsterConfigDialog(QDialog):
 
         self.title_bar = DialogTitleBar(
             self,
-            title="Lobster Configuration",
+            title=tr("Lobster Configuration"),
             can_minimize=False,
             can_maximize=False,
             use_power_close=True,
@@ -88,8 +89,8 @@ class LobsterConfigDialog(QDialog):
         body_lay.setSpacing(12)
 
         desc_lbl = QLabel(
-            "Lobster detects when Headcrab updates strip AdditionalDepots or DecryptionKeys "
-            "from SLSsteam's config.yaml and automatically restores them."
+            tr("Lobster detects when Headcrab updates strip AdditionalDepots or DecryptionKeys "
+            "from SLSsteam's config.yaml and automatically restores them.")
         )
         desc_lbl.setWordWrap(True)
         desc_lbl.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.70); line-height: 1.3;")
@@ -138,10 +139,10 @@ class LobsterConfigDialog(QDialog):
 
             card_lay.addLayout(row)
 
-        _add_switch_row("enabled", "Enable Lobster Recovery", "Master switch for the config recovery plugin.")
-        _add_switch_row("notify", "Desktop Notifications", "Display system notification when missing sections are restored.")
-        _add_switch_row("auto_recover", "Automatic Recovery", "Automatically restore sections without interactive prompts.")
-        _add_switch_row("run_on_reload", "Run on Config Reload", "Check on every SLSsteam reload. Off: only runs once on Steam boot.")
+        _add_switch_row(tr("enabled"), tr("Enable Lobster Recovery"), tr("Master switch for the config recovery plugin."))
+        _add_switch_row(tr("notify"), tr("Desktop Notifications"), tr("Display system notification when missing sections are restored."))
+        _add_switch_row(tr('auto_recover'), tr("Automatic Recovery"), tr("Automatically restore sections without interactive prompts."))
+        _add_switch_row(tr('run_on_reload'), tr("Run on Config Reload"), tr("Check on every SLSsteam reload. Off: only runs once on Steam boot."))
 
         body_lay.addWidget(card)
 
@@ -149,7 +150,7 @@ class LobsterConfigDialog(QDialog):
         btn_lay = QHBoxLayout()
         btn_lay.setSpacing(10)
 
-        btn_cancel = QPushButton("Cancel")
+        btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setFixedHeight(34)
         btn_cancel.setStyleSheet("""
@@ -174,7 +175,7 @@ class LobsterConfigDialog(QDialog):
             c = QColor("#6c5ce7")
         fg = get_best_foreground_color(c)
 
-        btn_save = QPushButton("Save Settings")
+        btn_save = QPushButton(tr("Save Settings"))
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.setFixedHeight(34)
         btn_save.setStyleSheet(f"""
@@ -208,10 +209,10 @@ class LobsterConfigDialog(QDialog):
 
         ok = write_lobster_conf(new_cfg)
         if ok:
-            logger.info("[LobsterConfigDialog] Saved lobster.conf.lua successfully")
+            logger.info(tr("[LobsterConfigDialog] Saved lobster.conf.lua successfully"))
             self.accept()
         else:
-            logger.error("[LobsterConfigDialog] Failed to save lobster.conf.lua")
+            logger.error(tr("[LobsterConfigDialog] Failed to save lobster.conf.lua"))
             self.reject()
 
     # Drag support

@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
 from components.custom_widgets import ScaledFontLabel, ScaledLabel
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ class ChmodResumeDialog(QDialog):
 
     def __init__(self, game_name, file_count, success, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Make Executable Complete")
+        self.setWindowTitle(tr("Make Executable Complete"))
         self.setMinimumWidth(400)
         self.setMinimumHeight(300)
         self.setWindowModality(
@@ -30,12 +31,12 @@ class ChmodResumeDialog(QDialog):
         self._setup_ui(game_name, file_count, success)
 
         logger.debug(
-            f"ChmodResumeDialog initialized: {game_name}, {file_count} files processed"
+            tr('ChmodResumeDialog initialized: {0}, {1} files processed').format(game_name, file_count)
         )
 
     def _setup_ui(self, game_name, file_count, success):
         """Setup the dialog UI"""
-        layout = install_themed_frame(self, "Make Executable Complete")
+        layout = install_themed_frame(self, tr("Make Executable Complete"))
         layout.setSpacing(15)
 
         # Get colors from settings
@@ -43,7 +44,7 @@ class ChmodResumeDialog(QDialog):
         accent_color = settings.value("accent_color", "#C06C84")
 
         # Title
-        title = ScaledFontLabel("Make Executable Complete")
+        title = ScaledFontLabel(tr("Make Executable Complete"))
         title.setStyleSheet(f"font-size: 16pt; color: {accent_color};")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
@@ -75,13 +76,13 @@ class ChmodResumeDialog(QDialog):
             status_text = "Completed Successfully"
             status_color = "#00FF00"
         elif file_count > 0:
-            status_text = "All Permissions Set"
+            status_text = tr("All Permissions Set")
             status_color = "#00FF00"
         elif file_count == 0:
-            status_text = "No Executable Files Found"
+            status_text = tr("No Executable Files Found")
             status_color = "#888888"
         else:
-            status_text = "Operation Failed"
+            status_text = tr("Operation Failed")
             status_color = "#FF6B6B"
 
         status_label = ScaledFontLabel(status_text)

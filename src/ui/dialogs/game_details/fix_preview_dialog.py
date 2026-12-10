@@ -26,6 +26,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.font_safety import status_dot
 from utils.paths import Paths
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -138,8 +139,8 @@ class FixPreviewDialog(QDialog):
         self._active_filter: Optional[str] = None
         self.action_result: Optional[str] = None
 
-        action_title = "Apply Fix" if self.mode == "apply" else "Restore Fix"
-        self.setWindowTitle(f"{action_title}: {fix_title}")
+        action_title = tr("Apply Fix") if self.mode == "apply" else tr("Restore Fix")
+        self.setWindowTitle(tr("{0}: {1}").format(action_title, fix_title))
         self.resize(700, 530)
         self.setMinimumSize(560, 430)
 
@@ -148,10 +149,10 @@ class FixPreviewDialog(QDialog):
 
     def _setup_ui(self):
         """Set up the dialog UI."""
-        action_title = "Apply Fix" if self.mode == "apply" else "Restore Fix"
+        action_title = tr("Apply Fix") if self.mode == "apply" else tr("Restore Fix")
         layout = install_themed_frame(
             self,
-            title=f"{action_title}: {self.fix_title}",
+            title=tr("{0}: {1}").format(action_title, self.fix_title),
             margins=(20, 16, 20, 18),
             spacing=14,
         )
@@ -167,7 +168,7 @@ class FixPreviewDialog(QDialog):
         title_lbl.setStyleSheet("color: #FFFFFF; font-size: 13pt; font-weight: bold;")
         header_top.addWidget(title_lbl)
 
-        game_lbl = QLabel(f"for {self.game_name}")
+        game_lbl = QLabel(tr('for {0}').format(self.game_name,))
         game_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 9.5pt;")
         header_top.addWidget(game_lbl)
         header_top.addStretch()
@@ -177,25 +178,11 @@ class FixPreviewDialog(QDialog):
         # Legend explanation
         if self.mode == "apply":
             legend_lbl = QLabel(
-                f'<span style="color: #fb923c; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Orange files replace existing game files</span>'
-                '&nbsp;&nbsp;&nbsp;&nbsp;'
-                f'<span style="color: #e2e8f0; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">White files are newly added</span>'
+                tr('<span style="color: #fb923c; font-weight: 600;">{0}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Orange files replace existing game files</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #e2e8f0; font-weight: 600;">{1}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">White files are newly added</span>').format(status_dot(), status_dot())
             )
         else:
             legend_lbl = QLabel(
-                f'<span style="color: #60a5fa; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Blue: restore</span>'
-                '&nbsp;&nbsp;&nbsp;&nbsp;'
-                f'<span style="color: #f87171; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Red: delete</span>'
-                '&nbsp;&nbsp;&nbsp;&nbsp;'
-                f'<span style="color: #a78bfa; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Purple: other fix</span>'
-                '&nbsp;&nbsp;&nbsp;&nbsp;'
-                f'<span style="color: #fbbf24; font-weight: 600;">{status_dot()}</span> '
-                '<span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Amber: conflict</span>'
+                tr('<span style="color: #60a5fa; font-weight: 600;">{0}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Blue: restore</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #f87171; font-weight: 600;">{1}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Red: delete</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #a78bfa; font-weight: 600;">{2}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Purple: other fix</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #fbbf24; font-weight: 600;">{3}</span> <span style="color: rgba(255, 255, 255, 0.7); font-size: 8.5pt;">Amber: conflict</span>').format(status_dot(), status_dot(), status_dot(), status_dot())
             )
         legend_lbl.setStyleSheet("margin-top: 2px;")
         header_vbox.addWidget(legend_lbl)
@@ -205,9 +192,7 @@ class FixPreviewDialog(QDialog):
             conflicts = self.preview_data.get("conflicts", [])
             if conflicts:
                 conflict_banner = QLabel(
-                    f"⚠️ Conflict detected on {len(conflicts)} file(s). "
-                    "Game files were modified externally after applying this fix. "
-                    "Use 'Restore Anyway' to force overwrite from backups, or 'Discard Record' to safely unregister."
+                    tr("⚠️ Conflict detected on {0} file(s). Game files were modified externally after applying this fix. Use 'Restore Anyway' to force overwrite from backups, or 'Discard Record' to safely unregister.").format(len(conflicts),)
                 )
                 conflict_banner.setWordWrap(True)
                 conflict_banner.setStyleSheet("""
@@ -222,8 +207,8 @@ class FixPreviewDialog(QDialog):
 
             if self.preview_data.get("has_legacy_files"):
                 legacy_banner = QLabel(
-                    "ℹ️ Legacy fix receipt: post-install hashes were not recorded. "
-                    "Files will be restored directly from original backups."
+                    tr("ℹ️ Legacy fix receipt: post-install hashes were not recorded. "
+                    "Files will be restored directly from original backups.")
                 )
                 legacy_banner.setWordWrap(True)
                 legacy_banner.setStyleSheet("""
@@ -243,7 +228,7 @@ class FixPreviewDialog(QDialog):
         controls.setSpacing(8)
 
         if self.mode == "apply":
-            self.select_all_btn = QPushButton("Select All")
+            self.select_all_btn = QPushButton(tr("Select All"))
             self.select_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             self.select_all_btn.setStyleSheet("""
                 QPushButton {
@@ -263,7 +248,7 @@ class FixPreviewDialog(QDialog):
             self.select_all_btn.clicked.connect(self._on_select_all)
             controls.addWidget(self.select_all_btn)
 
-            self.deselect_all_btn = QPushButton("Deselect All")
+            self.deselect_all_btn = QPushButton(tr("Deselect All"))
             self.deselect_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             self.deselect_all_btn.setStyleSheet("""
                 QPushButton {
@@ -286,13 +271,13 @@ class FixPreviewDialog(QDialog):
         controls.addStretch()
 
         # Filter toggle pills
-        filter_lbl = QLabel("Filter:")
+        filter_lbl = QLabel(tr("Filter:"))
         filter_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.45); font-size: 8pt;")
         controls.addWidget(filter_lbl)
 
-        filter_options = [("All", None)]
+        filter_options = [(tr("All"), None)]
         if self.mode == "apply":
-            filter_options.extend([("Modified", "modified"), ("New", "added")])
+            filter_options.extend([(tr("Modified"), "modified"), (tr("New"), "added")])
         else:
             filter_options.extend([("Restore", "revert"), ("Delete", "delete")])
             if any(f.get("status") == "managed_by_other_fix" for f in self.preview_data.get("files", [])):
@@ -346,9 +331,9 @@ class FixPreviewDialog(QDialog):
         bottom_row.addWidget(self.status_label, 1)
 
         if self.mode == "restore":
-            self.discard_btn = QPushButton("Discard Record")
+            self.discard_btn = QPushButton(tr("Discard Record"))
             self.discard_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.discard_btn.setToolTip("Unregister this fix without modifying any files on disk")
+            self.discard_btn.setToolTip(tr("Unregister this fix without modifying any files on disk"))
             self.discard_btn.setStyleSheet("""
                 QPushButton {
                     background: rgba(239, 68, 68, 0.12);
@@ -367,7 +352,7 @@ class FixPreviewDialog(QDialog):
             self.discard_btn.clicked.connect(self._on_discard_record)
             bottom_row.addWidget(self.discard_btn)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setStyleSheet("""
             QPushButton {
@@ -388,7 +373,7 @@ class FixPreviewDialog(QDialog):
         bottom_row.addWidget(self.cancel_btn)
 
         if self.mode == "apply":
-            self.action_btn = QPushButton("Apply Selected")
+            self.action_btn = QPushButton(tr("Apply Selected"))
             self.action_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             self.action_btn.setStyleSheet("""
                 QPushButton {
@@ -412,7 +397,7 @@ class FixPreviewDialog(QDialog):
             """)
             self.action_btn.clicked.connect(self._on_apply)
         else:
-            self.action_btn = QPushButton("Restore Fix")
+            self.action_btn = QPushButton(tr("Restore Fix"))
             self.action_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             self.action_btn.setStyleSheet("""
                 QPushButton {
@@ -493,7 +478,7 @@ class FixPreviewDialog(QDialog):
             return
 
         if not self.zip_path or not self.zip_path.is_file():
-            ThemedMessageBox.critical(self, "Error", f"Archive not found: {self.zip_path}")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Archive not found: {0}').format(self.zip_path,))
             return
 
         try:
@@ -521,8 +506,8 @@ class FixPreviewDialog(QDialog):
             self._update_status()
 
         except Exception as e:
-            logger.error(f"[FixPreviewDialog] Failed to load ZIP: {e}")
-            ThemedMessageBox.critical(self, "Error", f"Failed to read fix archive:\n{e}")
+            logger.error(tr('[FixPreviewDialog] Failed to load ZIP: {0}').format(e))
+            ThemedMessageBox.critical(self, tr("Error"), tr('Failed to read fix archive:\n{0}').format(e,))
 
     def _render_file_list(self):
         """Render the file list in the dialog."""
@@ -578,13 +563,13 @@ class FixPreviewDialog(QDialog):
                 badge_lbl.setToolTip(file_info.get("conflict_reason") or "File conflict")
             elif status == "managed_by_other_fix":
                 badge_lbl.setPixmap(QIcon(str(Paths.icon("link.svg"))).pixmap(14, 14))
-                badge_lbl.setToolTip(file_info.get("conflict_reason") or "Managed by another active fix")
+                badge_lbl.setToolTip(file_info.get("conflict_reason") or tr("Managed by another active fix"))
             elif action == "revert":
                 badge_lbl.setPixmap(QIcon(str(Paths.icon("restore.svg"))).pixmap(14, 14))
-                badge_lbl.setToolTip("Will be restored from backup")
+                badge_lbl.setToolTip(tr("Will be restored from backup"))
             elif action == "delete":
                 badge_lbl.setPixmap(QIcon(str(Paths.icon("close.svg"))).pixmap(14, 14))
-                badge_lbl.setToolTip("Will be permanently deleted")
+                badge_lbl.setToolTip(tr("Will be permanently deleted"))
             else:
                 badge_lbl.setPixmap(QIcon(str(Paths.icon("check.svg"))).pixmap(14, 14))
             lay.addWidget(badge_lbl)
@@ -596,10 +581,10 @@ class FixPreviewDialog(QDialog):
         if self.mode == "apply":
             if action == "modified":
                 path_lbl.setStyleSheet("color: #fb923c; font-size: 9pt; font-weight: 500; background: transparent; border: none;")
-                path_lbl.setToolTip(f"Replaces existing file: {rel_path}")
+                path_lbl.setToolTip(tr('Replaces existing file: {0}').format(rel_path,))
             else:
                 path_lbl.setStyleSheet("color: #f3f4f6; font-size: 9pt; font-weight: 400; background: transparent; border: none;")
-                path_lbl.setToolTip(f"New file: {rel_path}")
+                path_lbl.setToolTip(tr('New file: {0}').format(rel_path,))
         else:
             if status == "conflict":
                 path_lbl.setStyleSheet("color: #fbbf24; font-size: 9pt; font-weight: bold; background: transparent; border: none;")
@@ -607,23 +592,23 @@ class FixPreviewDialog(QDialog):
             elif status == "managed_by_other_fix":
                 path_lbl.setStyleSheet("color: #c4b5fd; font-size: 9pt; font-weight: 500; background: transparent; border: none;")
                 managing_title = file_info.get("managing_fix_title") or file_info.get("managing_fix_id") or "another fix"
-                path_lbl.setToolTip(f"Active fix '{managing_title}' currently controls this file; it will be kept intact.")
+                path_lbl.setToolTip(tr("Active fix '{0}' currently controls this file; it will be kept intact.").format(managing_title,))
             elif action == "revert":
                 path_lbl.setStyleSheet("color: #93c5fd; font-size: 9pt; font-weight: 500; background: transparent; border: none;")
-                path_lbl.setToolTip(f"Restored from backup: {rel_path}")
+                path_lbl.setToolTip(tr('Restored from backup: {0}').format(rel_path,))
             elif action == "delete":
                 path_lbl.setStyleSheet("color: #fca5a5; font-size: 9pt; font-weight: 400; background: transparent; border: none;")
-                path_lbl.setToolTip(f"Deleted (added by fix): {rel_path}")
+                path_lbl.setToolTip(tr('Deleted (added by fix): {0}').format(rel_path,))
             else:
                 path_lbl.setStyleSheet("color: #6b7280; font-size: 9pt; font-style: italic; background: transparent; border: none;")
-                path_lbl.setToolTip(f"Already removed: {rel_path}")
+                path_lbl.setToolTip(tr('Already removed: {0}').format(rel_path,))
 
         lay.addWidget(path_lbl, 1)
 
         # Extra badge for conflicts or managed files in restore mode
         if self.mode == "restore":
             if status == "conflict":
-                c_tag = QLabel("CONFLICT")
+                c_tag = QLabel(tr("CONFLICT"))
                 c_tag.setStyleSheet("""
                     background: rgba(239, 68, 68, 0.2);
                     border: 1px solid rgba(239, 68, 68, 0.4);
@@ -635,7 +620,7 @@ class FixPreviewDialog(QDialog):
                 """)
                 lay.addWidget(c_tag)
             elif status == "managed_by_other_fix":
-                m_tag = QLabel("OTHER FIX")
+                m_tag = QLabel(tr("OTHER FIX"))
                 m_tag.setStyleSheet("""
                     background: rgba(139, 92, 246, 0.2);
                     border: 1px solid rgba(139, 92, 246, 0.4);
@@ -645,7 +630,7 @@ class FixPreviewDialog(QDialog):
                     font-weight: bold;
                     padding: 1px 4px;
                 """)
-                m_tag.setToolTip("Controlled by another active fix")
+                m_tag.setToolTip(tr("Controlled by another active fix"))
                 lay.addWidget(m_tag)
 
         # File size label
@@ -669,18 +654,18 @@ class FixPreviewDialog(QDialog):
             add_selected = checked - mod_selected
 
             if total == 0:
-                self.status_label.setText("No files in archive")
+                self.status_label.setText(tr("No files in archive"))
                 self.action_btn.setEnabled(False)
                 return
 
             detail_parts = []
             if mod_selected > 0:
-                detail_parts.append(f"{mod_selected} to replace")
+                detail_parts.append(tr("{0} to replace").format(mod_selected))
             if add_selected > 0:
-                detail_parts.append(f"{add_selected} new")
+                detail_parts.append(tr("{0} new").format(add_selected))
 
             detail_str = f" ({', '.join(detail_parts)})" if detail_parts else ""
-            self.status_label.setText(f"{checked} of {total} files selected{detail_str}")
+            self.status_label.setText(tr('{0} of {1} files selected{2}').format(checked, total, detail_str))
             self.action_btn.setEnabled(checked > 0)
 
         else:
@@ -692,9 +677,9 @@ class FixPreviewDialog(QDialog):
             )
 
             if conflicts:
-                self.status_label.setText(f"⚠️ {len(conflicts)} conflict(s) detected. Choose an action:")
+                self.status_label.setText(tr('⚠️ {0} conflict(s) detected. Choose an action:').format(len(conflicts),))
                 self.status_label.setStyleSheet("color: #fbbf24; font-weight: bold; font-size: 8.5pt;")
-                self.action_btn.setText("Restore Anyway")
+                self.action_btn.setText(tr("Restore Anyway"))
                 self.action_btn.setStyleSheet("""
                     QPushButton {
                         background: #b45309;
@@ -711,10 +696,10 @@ class FixPreviewDialog(QDialog):
                 """)
                 self.action_btn.setEnabled(True)
             else:
-                extra = f" ({managed_count} preserved for another fix)" if managed_count else ""
-                self.status_label.setText(f"Ready: {revert_count} restored, {delete_count} removed{extra}")
+                extra = tr(' ({0} preserved for another fix)').format(managed_count) if managed_count else ""
+                self.status_label.setText(tr('Ready: {0} restored, {1} removed{2}').format(revert_count, delete_count, extra))
                 self.status_label.setStyleSheet("color: #4ade80; font-size: 8.5pt;")
-                self.action_btn.setText("Restore Fix")
+                self.action_btn.setText(tr("Restore Fix"))
                 self.action_btn.setStyleSheet("""
                     QPushButton {
                         background: #d97706;
@@ -786,16 +771,12 @@ class FixPreviewDialog(QDialog):
             managed_note = ""
             if managed:
                 managed_note = (
-                    f"\n\n{len(managed)} file(s) are currently owned by another applied fix "
-                    "and will be overwritten as well."
+                    tr('\n\n{0} file(s) are currently owned by another applied fix and will be overwritten as well.').format(len(managed))
                 )
             reply = ThemedMessageBox.question(
                 self,
-                "Force Restore Despite Conflicts?",
-                f"Conflict detected on {len(conflicts)} file(s).\n\n"
-                "Restoring anyway will overwrite existing files with backups and remove added files."
-                f"{managed_note}\n\n"
-                "Are you sure you want to proceed with Force Restore?",
+                tr("Force Restore Despite Conflicts?"),
+                tr('Conflict detected on {0} file(s).\n\nRestoring anyway will overwrite existing files with backups and remove added files.{1}\n\nAre you sure you want to proceed with Force Restore?').format(len(conflicts), managed_note),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
             )
@@ -810,9 +791,8 @@ class FixPreviewDialog(QDialog):
         """Prompt to discard fix record without touching files."""
         reply = ThemedMessageBox.question(
             self,
-            "Discard Fix Record?",
-            f"Are you sure you want to discard the record and backups for '{self.fix_title}'?\n\n"
-            "This will remove the fix from ASSella's installed fixes list WITHOUT modifying any game files on disk.",
+            tr("Discard Fix Record?"),
+            tr("Are you sure you want to discard the record and backups for '{0}'?\n\nThis will remove the fix from ASSella's installed fixes list WITHOUT modifying any game files on disk.").format(self.fix_title,),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )

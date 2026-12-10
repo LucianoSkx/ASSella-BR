@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 from pathlib import Path
@@ -35,7 +36,7 @@ def persist_selected_dlcs(
             json.dump(payload, metadata_file, ensure_ascii=True, indent=2)
         return True
     except (OSError, TypeError, ValueError) as e:
-        logger.warning(f"Failed to persist wrapper metadata at {metadata_path}: {e}")
+        logger.warning(tr('Failed to persist wrapper metadata at {0}: {1}').format(metadata_path, e))
         return False
 
 
@@ -49,7 +50,7 @@ def load_selected_dlcs(game_directory: str | Path) -> list[str]:
         with open(metadata_path, "r", encoding="utf-8") as metadata_file:
             payload = json.load(metadata_file)
     except (OSError, ValueError, TypeError) as e:
-        logger.warning(f"Failed to read wrapper metadata at {metadata_path}: {e}")
+        logger.warning(tr('Failed to read wrapper metadata at {0}: {1}').format(metadata_path, e))
         return []
 
     selected_dlcs = payload.get("selected_dlcs", [])

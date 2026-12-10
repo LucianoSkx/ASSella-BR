@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 
@@ -243,7 +244,7 @@ class UpdateItemWidget(QFrame):
                             dlg = GameLibraryDialog(main_win, show_details_for_appid=str(appid))
                             dlg.exec()
                 except Exception as e:
-                    logger.error(f"Failed to open game library/details for update item {appid}: {e}")
+                    logger.error(tr('Failed to open game library/details for update item {0}: {1}').format(appid, e))
 
             from PyQt6.QtCore import QTimer
             QTimer.singleShot(0, _open)

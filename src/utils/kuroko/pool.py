@@ -1,5 +1,6 @@
 """High-level stealth proxy pool orchestration, rotation, failover, and UI fallback prompts."""
 
+from utils.i18n import tr
 import inspect
 import logging
 import os
@@ -264,7 +265,7 @@ class StealthPoolManager:
                     else:
                         progress_callback(c_id, ok, exit_label, ping, speed, msg)
                 except Exception as cb_err:
-                    logger.debug(f"[Kuroko] Benchmark progress callback error: {cb_err}")
+                    logger.debug(tr('[Kuroko] Benchmark progress callback error: {0}').format(cb_err))
 
         # Sort: healthy first, then highest speed, then lowest ping
         results.sort(
@@ -403,7 +404,7 @@ class StealthPoolManager:
         if not candidates:
             if _endpoint_cooldowns:
                 logger.info(
-                    "[Kuroko] All endpoints were in cooldown; clearing cooldowns to retry pool."
+                    tr("[Kuroko] All endpoints were in cooldown; clearing cooldowns to retry pool.")
                 )
                 clear_cd_fn()
                 candidates = cls.get_pool_candidates(settings)
@@ -427,7 +428,7 @@ class StealthPoolManager:
                         last_error = "WARP wireproxy start failed"
                         continue
                     if not manager.probe_alive(manager.proxy_url):
-                        logger.warning(f"[Kuroko] Candidate '{c_id}' failed dead peer probe; rotating.")
+                        logger.warning(tr("[Kuroko] Candidate '{0}' failed dead peer probe; rotating.").format(c_id))
                         mark_cd_fn(c_id)
                         manager.stop()
                         last_error = "WARP peer unreachable"
@@ -445,7 +446,7 @@ class StealthPoolManager:
                         last_error = f"WireGuard start failed for {cand['name']}"
                         continue
                     if not manager.probe_alive(manager.proxy_url):
-                        logger.warning(f"[Kuroko] Candidate '{c_id}' failed dead peer probe; rotating.")
+                        logger.warning(tr("[Kuroko] Candidate '{0}' failed dead peer probe; rotating.").format(c_id))
                         mark_cd_fn(c_id)
                         manager.stop()
                         last_error = f"WireGuard peer '{cand['name']}' unreachable"
@@ -461,7 +462,7 @@ class StealthPoolManager:
                     return c_url, None, c_id
 
             except Exception as e:
-                logger.warning(f"[Kuroko] Failed initializing candidate '{c_id}': {e}")
+                logger.warning(tr("[Kuroko] Failed initializing candidate '{0}': {1}").format(c_id, e))
                 mark_cd_fn(c_id)
                 manager.stop()
                 last_error = str(e)
@@ -559,13 +560,12 @@ def prompt_stealth_fallback(error_message: str) -> StealthChoice:
 
             clean_err = (error_message or "").strip()
             if not clean_err:
-                clean_err = "The stealth proxy endpoint is unavailable or disconnected."
+                clean_err = tr("The stealth proxy endpoint is unavailable or disconnected.")
 
             res = ThemedMessageBox.choices(
                 None,
-                "Stealth Connection Failed",
-                f"Unable to connect through stealth proxy / VPN:\n\n{clean_err}\n\n"
-                "Would you like to retry the connection, proceed with a direct (non-stealth) download, or cancel the download?",
+                tr("Stealth Connection Failed"),
+                tr('Unable to connect through stealth proxy / VPN:\n\n{0}\n\nWould you like to retry the connection, proceed with a direct (non-stealth) download, or cancel the download?').format(clean_err),
                 buttons=[
                     ("Retry", "retry"),
                     ("Normal Download", "direct"),
@@ -577,7 +577,7 @@ def prompt_stealth_fallback(error_message: str) -> StealthChoice:
             if res in ("retry", "direct", "cancel"):
                 choice[0] = str(res)
         except Exception as e:
-            logger.error(f"[Kuroko] Error showing stealth fallback prompt: {e}")
+            logger.error(tr('[Kuroko] Error showing stealth fallback prompt: {0}').format(e))
         finally:
             done_event.set()
 
@@ -585,12 +585,12 @@ def prompt_stealth_fallback(error_message: str) -> StealthChoice:
         post_to_main_thread(_show_dialog)
         done_event.wait()
     except Exception as e:
-        logger.error(f"[Kuroko] Error scheduling fallback dialog on main thread: {e}")
+        logger.error(tr('[Kuroko] Error scheduling fallback dialog on main thread: {0}').format(e))
         done_event.set()
 
     if choice[0] == "direct":
         logger.warning(
-            "[Kuroko] User opted to bypass failed stealth proxy and proceed with direct download."
+            tr('[Kuroko] User opted to bypass failed stealth proxy and proceed with direct download.')
         )
         from utils.settings import get_settings
 
@@ -607,11 +607,11 @@ def prompt_stealth_fallback(error_message: str) -> StealthChoice:
                         if hasattr(widget, "refresh_system_status"):
                             widget.refresh_system_status()
             except Exception as e:
-                logger.debug(f"[Kuroko] Error refreshing visor after direct fallback: {e}")
+                logger.debug(tr('[Kuroko] Error refreshing visor after direct fallback: {0}').format(e))
 
         post_to_main_thread(_refresh_visor)
     elif choice[0] == "retry":
-        logger.info("[Kuroko] User opted to retry stealth proxy connection.")
+        logger.info(tr("[Kuroko] User opted to retry stealth proxy connection."))
 
     return StealthChoice(choice[0])
 

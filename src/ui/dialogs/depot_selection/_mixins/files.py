@@ -11,6 +11,7 @@ from ui.dialogs.depot_selection.manifest_dump import (
     discard_keys_file,
     prepare_manifest_dump,
 )
+from utils.i18n import tr
 
 
 class FileCustomisationMixin:
@@ -48,7 +49,7 @@ class FileCustomisationMixin:
     def _on_select_files_clicked(self):
         checked = self._checked_downloadable_depots()
         if not checked:
-            ThemedMessageBox.warning(self, "Warning", "Please select at least one depot first.")
+            ThemedMessageBox.warning(self, tr("Warning"), tr("Please select at least one depot first."))
             return
 
         overrides = getattr(self, "_manifest_overrides", {})
@@ -75,8 +76,8 @@ class FileCustomisationMixin:
             from ui.dialogs.themed_input_dialog import ThemedInputDialog
             chosen_item, ok = ThemedInputDialog.getItem(
                 self,
-                title="Browse Files",
-                label="Multiple depots are checked. Select which depot to browse:",
+                title=tr("Browse Files"),
+                label=tr("Multiple depots are checked. Select which depot to browse:"),
                 items=items,
                 current=default_idx,
             )
@@ -103,7 +104,7 @@ class FileCustomisationMixin:
         """Open the file-selection tree over a listing that was written."""
         if not ok or not dump:
             if message:
-                ThemedMessageBox.critical(self, "Error", message)
+                ThemedMessageBox.critical(self, tr("Error"), message)
             return
 
         from ui.dialogs.fileselection import FileSelectionDialog
@@ -121,8 +122,8 @@ class FileCustomisationMixin:
                 self.selected_files = sel_dialog.selected_files
                 ThemedMessageBox.information(
                     self,
-                    "Selection Confirmed",
-                    f"Selected {len(self.selected_files)} file(s) for custom download.\nPress OK at the bottom to start installing."
+                    tr("Selection Confirmed"),
+                    tr('Selected {0} file(s) for custom download.\nPress OK at the bottom to start installing.').format(len(self.selected_files),)
                 )
         finally:
             discard_keys_file(dump.keys_path)

@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -41,7 +42,7 @@ def _init_config_with_app(config_path: Path, app_id: str, comment: str) -> bool:
         new_entry = f"Plugins: yes\nAdditionalApps:\n  - {app_id}\n"
 
     if _atomic_write(config_path, new_entry):
-        logger.info(f"Created config file with Plugins: yes and AppID '{app_id}' in {config_path}")
+        logger.info(tr("Created config file with Plugins: yes and AppID '{0}' in {1}").format(app_id, config_path))
         return True
     return False
 
@@ -168,7 +169,7 @@ def replace_additional_app(config_path: Path, old_app_id: Union[str, int], new_a
         )
         match = pattern.search(sec_content)
         if not match:
-            logger.warning(f"AppID '{old_aid_str}' not found in AdditionalApps section of {config_path}")
+            logger.warning(tr("AppID '{0}' not found in AdditionalApps section of {1}").format(old_aid_str, config_path))
             return False
 
         # If new_comment not explicitly provided, preserve existing comment if any
@@ -217,7 +218,7 @@ def replace_additional_app(config_path: Path, old_app_id: Union[str, int], new_a
 
     if not editor.committed_successfully:
         return False
-    logger.info(f"Successfully replaced AppID '{old_aid_str}' with '{new_aid_str}' in {config_path}")
+    logger.info(tr("Successfully replaced AppID '{0}' with '{1}' in {2}").format(old_aid_str, new_aid_str, config_path))
     return True
 
 def get_additional_apps(config_path: Path) -> List[str]:

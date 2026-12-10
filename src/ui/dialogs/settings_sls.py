@@ -22,6 +22,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from utils.helpers import create_checkbox_setting
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ def get_local_sls_version() -> str:
     """Helper to detect local SLSsteam installation version."""
     paths = get_sls_paths()
     if not paths["detected"]:
-        return "Not Installed"
+        return tr("Not Installed")
     
     if os.path.exists(paths["version_file"]):
         try:
@@ -131,7 +132,7 @@ def is_headcrab_installed() -> bool:
 
 def run_headcrab_and_quit(dialog) -> bool:
     """Run Headcrab curl installer in terminal and gracefully quit ASSella."""
-    cmd = ["bash", "-c", "curl -fsSL headcrab.pages.dev | bash; echo; echo '--- Done. Press Enter to close ---'; read _"]
+    cmd = ["bash", "-c", tr("curl -fsSL headcrab.pages.dev | bash; echo; echo '--- Done. Press Enter to close ---'; read _")]
     launched = dialog._launch_terminal_command(cmd, os.path.expanduser("~"))
     if launched:
         from PyQt6.QtCore import QTimer
@@ -147,11 +148,8 @@ def run_headcrab(dialog, callback=None) -> None:
     verb = "re-run" if already else "install"
     reply = ThemedMessageBox.question(
         dialog,
-        "Run Headcrab",
-        f"This will {verb} Headcrab via:\n"
-        "  curl -fsSL headcrab.pages.dev | bash\n\n"
-        "A terminal window will open and ASSella will close so Headcrab can safely update SLSsteam without file conflicts.\n\n"
-        "Proceed?",
+        tr("Run Headcrab"),
+        tr('This will {0} Headcrab via:\n  curl -fsSL headcrab.pages.dev | bash\n\nA terminal window will open and ASSella will close so Headcrab can safely update SLSsteam without file conflicts.\n\nProceed?').format(verb,),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.Yes,
     )
@@ -199,15 +197,13 @@ def create_sls_tab(dialog) -> QWidget:
     settings_layout.setSpacing(12)
 
     # 1. Integration Card
-    int_card, int_layout = dialog._create_card_frame("SLS Settings")
+    int_card, int_layout = dialog._create_card_frame(tr('SLS Settings'))
 
     from utils.helpers import is_arm64, is_armada_os
     if is_arm64():
         os_name = "Armada OS" if is_armada_os() else "ARM64 Linux"
         arm_badge = QLabel(
-            f"ℹ️ <b>{os_name} (ARM64)</b>: SLSsteam is an x86_64 library injector and is not available "
-            "on ARM64. ASSella is running in <b>Standalone Mode</b> (Direct Depot Downloads, Local Manifest Management, "
-            "and Non-Steam Game launching)."
+            tr('ℹ️ <b>{0} (ARM64)</b>: SLSsteam is an x86_64 library injector and is not available on ARM64. ASSella is running in <b>Standalone Mode</b> (Direct Depot Downloads, Local Manifest Management, and Non-Steam Game launching).').format(os_name,)
         )
         arm_badge.setStyleSheet(
             "background-color: rgba(64, 150, 255, 0.15); border: 1px solid rgba(64, 150, 255, 0.4); "
@@ -221,7 +217,7 @@ def create_sls_tab(dialog) -> QWidget:
         dialog.sls_mode_checkbox = None
         if not is_arm64():
             linux_hint = QLabel(
-                "SLSsteam is enabled automatically for Steam library installs on Linux."
+                tr("SLSsteam is enabled automatically for Steam library installs on Linux.")
             )
             linux_hint.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt;")
             linux_hint.setWordWrap(True)
@@ -230,8 +226,8 @@ def create_sls_tab(dialog) -> QWidget:
         wrapper_name = "GreenLuma"
         wrapper_full = "GreenLuma Wrapper Mode"
         tooltip = (
-            "Integrate games with Steam using GreenLuma.\n"
-            "Games appear in your Steam library automatically."
+            tr("Integrate games with Steam using GreenLuma.\n"
+            "Games appear in your Steam library automatically.")
         )
         dialog.sls_mode_checkbox = create_checkbox_setting(
             wrapper_full, "slssteam_mode", False, dialog, tooltip
@@ -242,11 +238,11 @@ def create_sls_tab(dialog) -> QWidget:
         int_layout.addWidget(dialog.sls_mode_checkbox)
 
     dialog.experimental_acf_independent_checkbox = create_checkbox_setting(
-        "SLSsteam API",
+        tr('SLSsteam API'),
         "experimental_acf_independent",
         True,
         dialog,
-        "Use SLSsteam native API for installation/uninstallation with native ACF generation.",
+        tr('Use SLSsteam native API for installation/uninstallation with native ACF generation.'),
     )
     dialog.experimental_acf_independent_checkbox.stateChanged.connect(dialog._on_experimental_acf_toggled)
     int_layout.addWidget(dialog.experimental_acf_independent_checkbox)
@@ -258,11 +254,11 @@ def create_sls_tab(dialog) -> QWidget:
     current_all_online = bool(cfg_path.exists() and get_fake_appid(cfg_path, "0") is not None)
 
     dialog.all_games_online_checkbox = create_checkbox_setting(
-        "All games online",
+        tr('All games online'),
         "all_games_online",
         current_all_online,
         dialog,
-        "Uses 0: 480 in SLSsteam FakeAppIds to map all unowned games to Spacewar (480) for online networking features.",
+        tr('Uses 0: 480 in SLSsteam FakeAppIds to map all unowned games to Spacewar (480) for online networking features.'),
     )
     dialog.all_games_online_checkbox.setChecked(current_all_online)
     from utils.yaml_config_manager import is_slssteam_config_management_enabled as _is_cfg_mgmt
@@ -270,7 +266,7 @@ def create_sls_tab(dialog) -> QWidget:
     if not _cfg_ready:
         dialog.all_games_online_checkbox.setEnabled(False)
         dialog.all_games_online_checkbox.setToolTip(
-            "Requires SLSsteam config management and an existing config.yaml."
+            tr("Requires SLSsteam config management and an existing config.yaml.")
         )
 
     def _on_all_games_online_toggled(state):
@@ -289,11 +285,11 @@ def create_sls_tab(dialog) -> QWidget:
 
     # Enable EOSProxy by default
     dialog.enable_eosproxy_default_checkbox = create_checkbox_setting(
-        "Enable EOSProxy by default",
+        tr('Enable EOSProxy by default'),
         "enable_eosproxy_default",
         False,
         dialog,
-        "Automatically detect and apply the EOS proxy DLL to newly downloaded games that use Epic Online Services.",
+        tr('Automatically detect and apply the EOS proxy DLL to newly downloaded games that use Epic Online Services.'),
     )
     int_layout.addWidget(dialog.enable_eosproxy_default_checkbox)
 
@@ -311,9 +307,9 @@ def create_sls_tab(dialog) -> QWidget:
 
     settings_layout.addWidget(int_card)
     settings_layout.addStretch()
-    sls_subtabs.addTab(settings_widget, "Settings")
+    sls_subtabs.addTab(settings_widget, tr("Settings"))
     from ui.dialogs.settings_tabs.sls_advanced_tab import create_sls_advanced_tab
-    sls_subtabs.addTab(create_sls_advanced_tab(dialog), "Advanced")
+    sls_subtabs.addTab(create_sls_advanced_tab(dialog), tr("Advanced"))
 
     # ── Subtab 2: Tickets ──
     tickets_widget = QWidget()
@@ -322,7 +318,7 @@ def create_sls_tab(dialog) -> QWidget:
     tickets_layout.setSpacing(12)
 
     # 2. Generate & Share Tickets Card
-    ticket_card, ticket_layout = dialog._create_card_frame("Generate & Share Tickets")
+    ticket_card, ticket_layout = dialog._create_card_frame(tr('Generate & Share Tickets'))
     ticket_layout.setSpacing(8)
 
     # Dropdown Selection for Available Games with Tickets
@@ -335,26 +331,26 @@ def create_sls_tab(dialog) -> QWidget:
 
     available_games = get_available_ticket_games()
     if available_games:
-        game_combo.addItem("Select from detected tickets...", "")
+        game_combo.addItem(tr("Select from detected tickets..."), "")
         for g in available_games:
             game_combo.addItem(g.get("display", f"AppID {g.get('appid')}"), str(g.get("appid")))
     else:
-        game_combo.addItem("No tickets detected in Steam/SLS folder", "")
+        game_combo.addItem(tr("No tickets detected in Steam/SLS folder"), "")
 
     combo_row.addWidget(game_combo, 1)
 
-    refresh_btn = QPushButton("Refresh")
-    refresh_btn.setFixedWidth(70)
+    refresh_btn = QPushButton(tr("Refresh"))
+    refresh_btn.setFixedWidth(96)
 
     def _refresh_tickets():
         game_combo.clear()
         games = get_available_ticket_games()
         if games:
-            game_combo.addItem("Select from detected tickets...", "")
+            game_combo.addItem(tr("Select from detected tickets..."), "")
             for g in games:
                 game_combo.addItem(g.get("display", f"AppID {g.get('appid')}"), str(g.get("appid")))
         else:
-            game_combo.addItem("No tickets detected in Steam/SLS folder", "")
+            game_combo.addItem(tr("No tickets detected in Steam/SLS folder"), "")
 
     refresh_btn.clicked.connect(_refresh_tickets)
     combo_row.addWidget(refresh_btn)
@@ -365,7 +361,7 @@ def create_sls_tab(dialog) -> QWidget:
     app_export_lay.setSpacing(6)
 
     appid_input = QLineEdit()
-    appid_input.setPlaceholderText("Or enter custom AppID (e.g. 1086940)")
+    appid_input.setPlaceholderText(tr("Or enter custom AppID (e.g. 1086940)"))
     appid_input.setStyleSheet("""
         QLineEdit {
             background: rgba(255, 255, 255, 0.08);
@@ -384,55 +380,55 @@ def create_sls_tab(dialog) -> QWidget:
 
     game_combo.currentIndexChanged.connect(_on_game_selected)
 
-    export_single_btn = QPushButton("Export Selected Ticket")
+    export_single_btn = QPushButton(tr("Export Selected Ticket"))
     export_single_btn.setStyleSheet("font-weight: bold; background: rgba(255, 255, 255, 0.15); color: #FFFFFF; border-radius: 4px; padding: 6px 12px;")
 
     def _do_export_single():
         try:
             appid = appid_input.text().strip()
             if not appid or not appid.isdigit():
-                ThemedMessageBox.warning(dialog, "Invalid AppID", "Please select a game from dropdown or enter a valid numeric Steam AppID.")
+                ThemedMessageBox.warning(dialog, tr("Invalid AppID"), tr("Please select a game from dropdown or enter a valid numeric Steam AppID."))
                 return
-            save_path, _ = ThemedFileDialog.getSaveFileName(dialog, "Save Ownership Ticket YAML", f"ticket_{appid}.yaml", "YAML Files (*.yaml)")
+            save_path, _ = ThemedFileDialog.getSaveFileName(dialog, tr("Save Ownership Ticket YAML"), f"ticket_{appid}.yaml", "YAML Files (*.yaml)")
             if save_path:
                 ok, msg = export_ticket(appid, save_path)
                 if ok:
-                    ThemedMessageBox.information(dialog, "Ticket Exported", msg)
+                    ThemedMessageBox.information(dialog, tr("Ticket Exported"), msg)
                 else:
-                    ThemedMessageBox.critical(dialog, "Export Failed", msg)
+                    ThemedMessageBox.critical(dialog, tr("Export Failed"), msg)
         except Exception as err:
-            logger.error(f"Error exporting single ticket: {err}")
-            ThemedMessageBox.critical(dialog, "Export Error", f"Failed to export ticket: {err}")
+            logger.error(tr('Error exporting single ticket: {0}').format(err))
+            ThemedMessageBox.critical(dialog, tr("Export Error"), tr('Failed to export ticket: {0}').format(err,))
 
     export_single_btn.clicked.connect(lambda _c=False: _do_export_single())
     app_export_lay.addWidget(export_single_btn)
     ticket_layout.addLayout(app_export_lay)
 
     # Batch Export Row
-    batch_btn = QPushButton("Export All Available Tickets (Batch)")
+    batch_btn = QPushButton(tr("Export All Available Tickets (Batch)"))
     batch_btn.setStyleSheet("font-weight: bold; background: rgba(255, 255, 255, 0.12); color: #FFFFFF; border-radius: 4px; padding: 6px 12px;")
 
     def _do_export_all(_checked=False):
         try:
-            dest_dir = ThemedFileDialog.getExistingDirectory(dialog, "Select Output Directory for Ticket Batch Export")
+            dest_dir = ThemedFileDialog.getExistingDirectory(dialog, tr("Select Output Directory for Ticket Batch Export"))
             if dest_dir:
                 from utils.ticket_manager import export_all_tickets
                 ok, msg, count = export_all_tickets(dest_dir)
                 if ok:
-                    ThemedMessageBox.information(dialog, "Batch Export Complete", msg)
+                    ThemedMessageBox.information(dialog, tr("Batch Export Complete"), msg)
                 else:
-                    ThemedMessageBox.warning(dialog, "Batch Export", msg)
+                    ThemedMessageBox.warning(dialog, tr("Batch Export"), msg)
         except Exception as err:
-            logger.error(f"Error exporting all tickets: {err}")
-            ThemedMessageBox.critical(dialog, "Export Error", f"Failed batch export: {err}")
+            logger.error(tr('Error exporting all tickets: {0}').format(err))
+            ThemedMessageBox.critical(dialog, tr("Export Error"), tr('Failed batch export: {0}').format(err,))
 
     batch_btn.clicked.connect(lambda _c=False: _do_export_all())
     ticket_layout.addWidget(batch_btn)
 
     tickets_layout.addWidget(ticket_card)
     tickets_layout.addStretch()
-    sls_subtabs.addTab(tickets_widget, "Tickets")
+    sls_subtabs.addTab(tickets_widget, tr("Tickets"))
 
     layout.addWidget(sls_subtabs)
-    dialog.tab_widget.addTab(tab, "SLS")
+    dialog.tab_widget.addTab(tab, tr("SLS"))
     return tab

@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -96,11 +97,11 @@ def _status_presentation(summary: Dict[str, Any]) -> Tuple[str, str, str]:
         detail = err or f"Failed to unpack {failed} of {scanned} scanned executable(s)."
         return ("Steamless Failed", detail, "#F87171")
     if overall == "no_executables":
-        detail = err or "No eligible Windows executables (>= 30 KB) were found."
-        return ("No Suitable Executables Found", detail, "#FBBF24")
+        detail = err or tr("No eligible Windows executables (>= 30 KB) were found.")
+        return (tr("No Suitable Executables Found"), detail, "#FBBF24")
     return (
-        "No SteamStub DRM Found",
-        f"Evaluated {scanned} executable(s) — none required unpacking.",
+        tr("No SteamStub DRM Found"),
+        tr('Evaluated {0} executable(s) — none required unpacking.').format(scanned),
         "#93C5FD",
     )
 
@@ -121,7 +122,7 @@ class SteamlessResumeDialog(QDialog):
         appid: Optional[str] = None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("Steamless Complete")
+        self.setWindowTitle(tr("Steamless Complete"))
         self.setMinimumWidth(420)
         self.setWindowModality(
             Qt.WindowModality.WindowModal if parent is not None else Qt.WindowModality.ApplicationModal
@@ -145,7 +146,7 @@ class SteamlessResumeDialog(QDialog):
 
         self.layout = install_themed_frame(
             self,
-            "Steamless Complete",
+            tr("Steamless Complete"),
             margins=(16, 12, 16, 14),
             spacing=8,
         )
@@ -154,7 +155,7 @@ class SteamlessResumeDialog(QDialog):
         self._shrink_to_fit()
 
         logger.debug(
-            "SteamlessResumeDialog initialized: %s (appid=%s, scanned=%s, fixed=%s, clean=%s, failed=%s)",
+            tr("SteamlessResumeDialog initialized: %s (appid=%s, scanned=%s, fixed=%s, clean=%s, failed=%s)"),
             game_name,
             self._appid,
             self._summary.get("scanned_count", 0),
@@ -193,7 +194,7 @@ class SteamlessResumeDialog(QDialog):
         header_box.addWidget(self.game_name_label)
 
         if self._appid:
-            self.appid_label = QLabel(f"AppID: {self._appid}")
+            self.appid_label = QLabel(tr('AppID: {0}').format(self._appid,))
             self.appid_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             self.appid_label.setStyleSheet(
                 "font-size: 8.5pt; color: rgba(255, 255, 255, 0.58); background: transparent;"
@@ -316,7 +317,7 @@ class SteamlessResumeDialog(QDialog):
             empty_layout = QVBoxLayout(empty_card)
             empty_layout.setContentsMargins(10, 8, 10, 8)
             note = QLabel(
-                "All evaluated executables are already free of SteamStub DRM. No files were modified."
+                tr("All evaluated executables are already free of SteamStub DRM. No files were modified.")
             )
             note.setWordWrap(True)
             note.setStyleSheet(
@@ -327,7 +328,7 @@ class SteamlessResumeDialog(QDialog):
 
         if clean_items:
             count = len(clean_items)
-            self.clean_toggle_btn = QPushButton(f"▸ Show clean executables ({count})")
+            self.clean_toggle_btn = QPushButton(tr('▸ Show clean executables ({0})').format(count,))
             self.clean_toggle_btn.setCheckable(True)
             self.clean_toggle_btn.setChecked(False)
             self.clean_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -357,7 +358,7 @@ class SteamlessResumeDialog(QDialog):
             self.clean_container.setVisible(expanded)
         if self.clean_toggle_btn is not None:
             prefix = "▾ Hide" if expanded else "▸ Show"
-            self.clean_toggle_btn.setText(f"{prefix} clean executables ({count})")
+            self.clean_toggle_btn.setText(tr('{0} clean executables ({1})').format(prefix, count))
         self._shrink_to_fit()
 
     def _build_exe_list_widget(self, items: List[Dict[str, Any]], max_height: int) -> QWidget:
@@ -467,7 +468,7 @@ class SteamlessResumeDialog(QDialog):
         if status == "failed":
             err = entry.get("error") or "Unpacking failed"
             return err, "#FCA5A5"
-        return "No SteamStub DRM detected (code 1)", "rgba(255, 255, 255, 0.55)"
+        return tr("No SteamStub DRM detected (code 1)"), "rgba(255, 255, 255, 0.55)"
 
     def _create_footer(self) -> None:
         if self._logs:
@@ -493,7 +494,7 @@ class SteamlessResumeDialog(QDialog):
         footer_row.setSpacing(10)
 
         if self.log_view is not None:
-            self.log_toggle_btn = QPushButton("▸ Show raw log")
+            self.log_toggle_btn = QPushButton(tr("▸ Show raw log"))
             self.log_toggle_btn.setCheckable(True)
             self.log_toggle_btn.setChecked(False)
             self.log_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -512,7 +513,7 @@ class SteamlessResumeDialog(QDialog):
 
         footer_row.addStretch(1)
 
-        ok_btn = QPushButton("OK")
+        ok_btn = QPushButton(tr("OK"))
         ok_btn.setDefault(True)
         ok_btn.setMinimumWidth(88)
         ok_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -545,5 +546,5 @@ class SteamlessResumeDialog(QDialog):
         if self.log_view is not None:
             self.log_view.setVisible(expanded)
         if self.log_toggle_btn is not None:
-            self.log_toggle_btn.setText("▾ Hide raw log" if expanded else "▸ Show raw log")
+            self.log_toggle_btn.setText(tr("▾ Hide raw log") if expanded else tr("▸ Show raw log"))
         self._shrink_to_fit()

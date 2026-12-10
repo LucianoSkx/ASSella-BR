@@ -26,6 +26,7 @@ from ui.dialogs.themed_dialog import install_themed_frame
 
 from core.steam_helpers import get_steam_libraries, find_steam_install
 from utils.paths import is_valid_download_directory
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -61,10 +62,10 @@ class StorageMoveWorker(QThread):
 
             dest_install = dest_common / self.installdir_name
             if dest_install.exists():
-                self.finished_signal.emit(False, f"Destination folder already exists: {dest_install}")
+                self.finished_signal.emit(False, tr('Destination folder already exists: {0}').format(dest_install))
                 return
 
-            self.status_signal.emit(f"Moving game folder to {dest_install}...")
+            self.status_signal.emit(tr('Moving game folder to {0}...').format(dest_install))
             # Use shutil.move to handle cross-device copies cleanly
             shutil.move(self.src_install, str(dest_install))
 
@@ -76,7 +77,7 @@ class StorageMoveWorker(QThread):
 
             self.finished_signal.emit(True, str(dest_install))
         except Exception as e:
-            logger.error(f"[MoveStorage] Error during move: {e}", exc_info=True)
+            logger.error(tr('[MoveStorage] Error during move: {0}').format(e), exc_info=True)
             self.finished_signal.emit(False, str(e))
 
 
@@ -94,16 +95,16 @@ class MoveStorageDialog(QDialog):
         self.src_acf = game_data.get("appmanifest_path", "")
         self.worker: Optional[StorageMoveWorker] = None
 
-        self.setWindowTitle(f"Move Game Storage - {self.game_name}")
+        self.setWindowTitle(tr('Move Game Storage - {0}').format(self.game_name,))
         self.setFixedWidth(500)
 
         layout = install_themed_frame(self, margins=(20, 20, 20, 20), spacing=14)
 
-        title = QLabel(f"Move <b>{self.game_name}</b> to another drive")
+        title = QLabel(tr('Move <b>{0}</b> to another drive').format(self.game_name,))
         title.setStyleSheet("font-size: 11pt; font-weight: bold; color: #FFFFFF;")
         layout.addWidget(title)
 
-        curr_lbl = QLabel(f"Current Location:\n<span style='color: rgba(255,255,255,0.6);'>{self.src_install}</span>")
+        curr_lbl = QLabel(tr("Current Location:\n<span style='color: rgba(255,255,255,0.6);'>{0}</span>").format(self.src_install,))
         curr_lbl.setWordWrap(True)
         curr_lbl.setStyleSheet("font-size: 8.5pt;")
         layout.addWidget(curr_lbl)
@@ -118,7 +119,7 @@ class MoveStorageDialog(QDialog):
                 if real_p != real_src_lib and real_p not in self.target_libs:
                     self.target_libs.append(real_p)
 
-        target_lbl = QLabel("Select Target Steam Library:")
+        target_lbl = QLabel(tr("Select Target Steam Library:"))
         target_lbl.setStyleSheet(f"font-size: 9pt; font-weight: bold; color: {self.accent_color};")
         layout.addWidget(target_lbl)
 
@@ -189,7 +190,7 @@ class MoveStorageDialog(QDialog):
         btn_layout.setSpacing(10)
         btn_layout.addStretch()
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setFixedHeight(34)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setStyleSheet("""
@@ -208,7 +209,7 @@ class MoveStorageDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
 
-        self.move_btn = QPushButton("Move Game")
+        self.move_btn = QPushButton(tr("Move Game"))
         self.move_btn.setFixedHeight(34)
         self.move_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.move_btn.setStyleSheet(f"""
@@ -240,7 +241,7 @@ class MoveStorageDialog(QDialog):
     def _start_move(self):
         checked_id = self.btn_group.checkedId()
         if checked_id < 0 or checked_id >= len(self.target_libs):
-            ThemedMessageBox.warning(self, "No Storage Selected", "Please select a target storage library.")
+            ThemedMessageBox.warning(self, tr("No Storage Selected"), tr("Please select a target storage library."))
             return
 
         target_lib = self.target_libs[checked_id]
@@ -255,8 +256,8 @@ class MoveStorageDialog(QDialog):
             if game_size and free_bytes < (game_size + 1024**3):  # 1GB margin
                 ThemedMessageBox.warning(
                     self,
-                    "Insufficient Disk Space",
-                    f"Target drive only has {_format_bytes(free_bytes)} free, which may not be enough for this game ({_format_bytes(game_size)})."
+                    tr("Insufficient Disk Space"),
+                    tr('Target drive only has {0} free, which may not be enough for this game ({1}).').format(_format_bytes(free_bytes), _format_bytes(game_size))
                 )
                 return
         except Exception:
@@ -283,7 +284,7 @@ class MoveStorageDialog(QDialog):
         self.cancel_btn.setEnabled(True)
 
         if not success:
-            ThemedMessageBox.critical(self, "Move Failed", f"Failed to move game storage:\n\n{msg}")
+            ThemedMessageBox.critical(self, tr("Move Failed"), tr('Failed to move game storage:\n\n{0}').format(msg,))
             return
 
         new_install_path = msg
@@ -318,11 +319,11 @@ class MoveStorageDialog(QDialog):
                     lib[self.appid]["installdir"] = folder_name
                     save_plugin_library(lib)
             except Exception as e:
-                logger.warning(f"Could not update plugin_library.json installdir: {e}")
+                logger.warning(tr('Could not update plugin_library.json installdir: {0}').format(e))
 
         ThemedMessageBox.information(
             self,
-            "Move Complete",
-            f"Successfully moved '{self.game_name}' to:\n{target_lib}"
+            tr("Move Complete"),
+            tr("Successfully moved '{0}' to:\n{1}").format(self.game_name, target_lib)
         )
         self.accept()

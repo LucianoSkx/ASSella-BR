@@ -29,6 +29,7 @@ from ui.dialogs.themed_dialog import install_themed_frame
 from utils.color_utils import get_best_foreground_color
 from utils.paths import Paths
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger("ACCELA.manual_manifest")
 
@@ -76,7 +77,7 @@ class ManualManifestDialog(QDialog):
         self._last_loaded_depot = ""
         self._user_typed_build = False
 
-        self.setWindowTitle("Manual Manifest Override")
+        self.setWindowTitle(tr("Manual Manifest Override"))
         self.setFixedWidth(460)
 
         self._build_ui()
@@ -91,7 +92,7 @@ class ManualManifestDialog(QDialog):
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
 
-        title_lbl = QLabel("Manual Build & Manifest Override")
+        title_lbl = QLabel(tr("Manual Build & Manifest Override"))
         title_lbl.setStyleSheet("font-size: 11pt; font-weight: bold; color: #FFFFFF;")
         title_row.addWidget(title_lbl)
 
@@ -101,7 +102,7 @@ class ManualManifestDialog(QDialog):
         steamdb_btn.setFixedHeight(24)
         steamdb_btn.setMinimumWidth(84)
         steamdb_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        steamdb_btn.setToolTip("Open SteamDB Patch Notes in Browser")
+        steamdb_btn.setToolTip(tr("Open SteamDB Patch Notes in Browser"))
         icon_path = Paths.icon("steamdb-lockup.svg")
         if not icon_path.exists():
             icon_path = Paths.resource("steamdb-lockup.svg")
@@ -109,7 +110,7 @@ class ManualManifestDialog(QDialog):
             steamdb_btn.setIcon(QIcon(str(icon_path)))
             steamdb_btn.setIconSize(QSize(78, 16))
         else:
-            steamdb_btn.setText("SteamDB")
+            steamdb_btn.setText(tr("SteamDB"))
 
         steamdb_btn.setStyleSheet("""
             QPushButton {
@@ -156,7 +157,7 @@ class ManualManifestDialog(QDialog):
         # 1. Target Depot Field
         depot_section = QVBoxLayout()
         depot_section.setSpacing(4)
-        depot_lbl = QLabel("Target Depot:")
+        depot_lbl = QLabel(tr("Target Depot:"))
         depot_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.85);")
         depot_section.addWidget(depot_lbl)
 
@@ -186,7 +187,7 @@ class ManualManifestDialog(QDialog):
             self.depot_input = QLineEdit()
             self.depot_input.setFixedHeight(30)
             self.depot_input.setStyleSheet(input_style)
-            self.depot_input.setPlaceholderText("e.g. 2507001")
+            self.depot_input.setPlaceholderText(tr("e.g. 2507001"))
             self.depot_input.setText(self.default_depot_id or self.app_id)
             self.depot_input.textChanged.connect(self._on_depot_text_changed)
             self.depot_combo = None
@@ -197,14 +198,14 @@ class ManualManifestDialog(QDialog):
         # 2. Manifest ID Field (Required)
         mid_section = QVBoxLayout()
         mid_section.setSpacing(4)
-        mid_lbl = QLabel("Target Manifest ID:")
+        mid_lbl = QLabel(tr("Target Manifest ID:"))
         mid_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.85);")
         mid_section.addWidget(mid_lbl)
 
         self.manifest_input = QLineEdit()
         self.manifest_input.setFixedHeight(30)
         self.manifest_input.setStyleSheet(input_style)
-        self.manifest_input.setPlaceholderText("e.g. 4622465672933170056")
+        self.manifest_input.setPlaceholderText(tr("e.g. 4622465672933170056"))
         self.manifest_input.textChanged.connect(self._on_manifest_text_changed)
         mid_section.addWidget(self.manifest_input)
         layout.addLayout(mid_section)
@@ -212,14 +213,14 @@ class ManualManifestDialog(QDialog):
         # 3. Build ID Field (Optional)
         bid_section = QVBoxLayout()
         bid_section.setSpacing(4)
-        bid_lbl = QLabel("Build ID / Version Label (Optional):")
+        bid_lbl = QLabel(tr("Build ID / Version Label (Optional):"))
         bid_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.85);")
         bid_section.addWidget(bid_lbl)
 
         self.build_input = QLineEdit()
         self.build_input.setFixedHeight(30)
         self.build_input.setStyleSheet(input_style)
-        self.build_input.setPlaceholderText("e.g. 55251 or Custom")
+        self.build_input.setPlaceholderText(tr("e.g. 55251 or Custom"))
         self.build_input.textEdited.connect(self._on_build_text_edited)
         bid_section.addWidget(self.build_input)
         layout.addLayout(bid_section)
@@ -248,15 +249,15 @@ class ManualManifestDialog(QDialog):
                 self.build_input.setText(init_bid)
                 self._user_typed_build = True
             elif saved_mid and len(saved_mid) >= 6:
-                self.build_input.setText(f"M-{saved_mid[-6:]}")
+                self.build_input.setText(tr('M-{0}').format(saved_mid[-6:],))
             else:
-                self.build_input.setPlaceholderText(f"e.g. {init_bid or '55251'} or M-XXXXXX")
+                self.build_input.setPlaceholderText(tr('e.g. {0} or M-XXXXXX').format(init_bid or '55251',))
 
         # Bottom Button Row
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
 
-        cancel_btn = QPushButton("Cancel")
+        cancel_btn = QPushButton(tr("Cancel"))
         cancel_btn.setFixedHeight(32)
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         cancel_btn.setStyleSheet("""
@@ -275,7 +276,7 @@ class ManualManifestDialog(QDialog):
         cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(cancel_btn, 1)
 
-        apply_btn = QPushButton("Apply")
+        apply_btn = QPushButton(tr("Apply"))
         apply_btn.setFixedHeight(32)
         apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         text_color = get_best_foreground_color(self.accent_color, dark_color="#111318", light_color="#FFFFFF")
@@ -347,7 +348,7 @@ class ManualManifestDialog(QDialog):
         mid = text.strip()
         if not self._user_typed_build:
             if len(mid) >= 6:
-                self.build_input.setText(f"M-{mid[-6:]}")
+                self.build_input.setText(tr('M-{0}').format(mid[-6:],))
             else:
                 self.build_input.clear()
 
@@ -355,22 +356,21 @@ class ManualManifestDialog(QDialog):
         # Resolve depot ID (strictly pure digits)
         depot_id = self._get_current_depot_id()
         if not depot_id or not depot_id.isdigit():
-            ThemedMessageBox.warning(self, "Invalid Depot ID", "Please specify a valid numeric Depot ID.")
+            ThemedMessageBox.warning(self, tr("Invalid Depot ID"), tr("Please specify a valid numeric Depot ID."))
             return
 
         # Resolve manifest ID
         manifest_id = self.manifest_input.text().strip()
         if not manifest_id or not manifest_id.isdigit():
-            ThemedMessageBox.warning(self, "Invalid Manifest ID", "Please enter a valid numeric Steam Manifest ID.")
+            ThemedMessageBox.warning(self, tr("Invalid Manifest ID"), tr("Please enter a valid numeric Steam Manifest ID."))
             return
 
         # Verification safeguard: Steam Manifest IDs are 64-bit uints (~17-19 digits)
         if len(manifest_id) < 15 or len(manifest_id) > 20:
             res = ThemedMessageBox.question(
                 self,
-                "Unusual Manifest ID Length",
-                f"The entered Manifest ID '{manifest_id}' is {len(manifest_id)} digits long.\n"
-                "Steam Manifest IDs are typically 17 to 19 digits.\n\nDo you want to proceed anyway?",
+                tr("Unusual Manifest ID Length"),
+                tr("The entered Manifest ID '{0}' is {1} digits long.\nSteam Manifest IDs are typically 17 to 19 digits.\n\nDo you want to proceed anyway?").format(manifest_id, len(manifest_id)),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
             )
@@ -389,7 +389,7 @@ class ManualManifestDialog(QDialog):
                 if build_id:
                     self._settings.setValue(f"manual_manifest/{self.app_id}/last_build_id", str(build_id))
             except Exception as e:
-                logger.debug(f"[ManualManifest] Failed to persist settings: {e}")
+                logger.debug(tr('[ManualManifest] Failed to persist settings: {0}').format(e))
 
         self._selected_build_id = build_id
         self._selected_patch_depots = {

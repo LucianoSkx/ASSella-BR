@@ -27,6 +27,7 @@ State layout (in the ACCELA data dir):
     <base>/components/.state.json   {key: sha256} of what is currently installed
 """
 
+from utils.i18n import tr
 import hashlib
 import json
 import logging
@@ -88,8 +89,8 @@ def ensure_deps_root() -> Path:
     fallback = Path(get_base_path()) / "deps"
     if _is_writable_dir(fallback):
         logger.info(
-            "[ComponentManager] %s is not writable; using %s for optional "
-            "components instead.", current, fallback,
+            tr("[ComponentManager] %s is not writable; using %s for optional "
+            "components instead."), current, fallback,
         )
         Paths.DEPS = fallback
         return fallback
@@ -97,8 +98,7 @@ def ensure_deps_root() -> Path:
     # Nothing is writable. Leave Paths.DEPS alone; downloads will fail with a
     # clear error rather than silently going somewhere unreadable.
     logger.warning(
-        "[ComponentManager] No writable deps directory found (tried %s and %s); "
-        "optional components cannot be installed.", current, fallback,
+        tr('[ComponentManager] No writable deps directory found (tried %s and %s); optional components cannot be installed.'), current, fallback,
     )
     return current
 
@@ -164,9 +164,9 @@ def fetch_manifest() -> Optional[dict]:
         data = json.loads(raw.decode("utf-8"))
         if isinstance(data.get("components"), dict):
             return data
-        logger.warning("[ComponentManager] Manifest has no 'components' object")
+        logger.warning(tr("[ComponentManager] Manifest has no 'components' object"))
     except Exception as e:
-        logger.debug(f"[ComponentManager] Could not fetch component manifest: {e}")
+        logger.debug(tr('[ComponentManager] Could not fetch component manifest: {0}').format(e))
     return None
 
 
@@ -227,7 +227,7 @@ def get_status(key: str, manifest: Optional[dict] = None) -> Dict[str, object]:
     # Present but untracked: either it shipped in an older AppImage, or the
     # state file was lost. Hash it so we can still answer "is it current?".
     if on_disk and not installed_sha:
-        logger.debug(f"[ComponentManager] {key} present but untracked; adopting as unverified")
+        logger.debug(tr('[ComponentManager] {0} present but untracked; adopting as unverified').format(key))
         return {
             "key": key,
             "known": True,
@@ -285,14 +285,14 @@ def _safe_extract(tar: tarfile.TarFile, dest: Path, expected_root: str) -> None:
             continue
         parts = Path(member.name).parts
         if not parts or parts[0] != expected_root:
-            logger.warning(f"[ComponentManager] skipping unexpected member {member.name!r}")
+            logger.warning(tr('[ComponentManager] skipping unexpected member {0r}').format(member.name))
             continue
         if ".." in parts or member.name.startswith("/"):
-            logger.warning(f"[ComponentManager] skipping unsafe member {member.name!r}")
+            logger.warning(tr('[ComponentManager] skipping unsafe member {0r}').format(member.name))
             continue
         target = (dest / Path(*parts[1:])).resolve()
         if target != dest_resolved and dest_resolved not in target.parents:
-            logger.warning(f"[ComponentManager] member escapes destination: {member.name!r}")
+            logger.warning(tr('[ComponentManager] member escapes destination: {0r}').format(member.name))
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         src = tar.extractfile(member)
@@ -353,7 +353,7 @@ def download_component(
         # --- verify -------------------------------------------------------
         actual = _sha256_of(archive)
         if expected and actual != expected:
-            logger.error(f"[ComponentManager] {key} checksum mismatch")
+            logger.error(tr('[ComponentManager] {0} checksum mismatch').format(key))
             return False, "Checksum mismatch - download corrupted, not installed."
 
         # --- extract to staging ------------------------------------------
@@ -384,13 +384,13 @@ def download_component(
 
         mark_installed(key, actual)
         mb = (entry.get("size_bytes") or 0) / 1048576
-        logger.info(f"[ComponentManager] Installed {key} ({mb:.1f} MB)")
+        logger.info(tr('[ComponentManager] Installed {0} ({1:.1f} MB)').format(key, mb))
         return True, f"{entry.get('name', key)} installed ({mb:.1f} MB)."
 
     except urllib.error.URLError as e:
         return False, f"Download failed: {e}"
     except Exception as e:
-        logger.error(f"[ComponentManager] {key} install failed: {e}", exc_info=True)
+        logger.error(tr('[ComponentManager] {0} install failed: {1}').format(key, e), exc_info=True)
         return False, f"Install failed: {e}"
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
@@ -404,7 +404,7 @@ def remove_component(key: str) -> Tuple[bool, str]:
         return True, "Not installed."
     try:
         shutil.rmtree(install_dir)
-        logger.info(f"[ComponentManager] Removed {key}")
+        logger.info(tr('[ComponentManager] Removed {0}').format(key))
         return True, "Removed."
     except Exception as e:
         return False, f"Could not remove: {e}"

@@ -5,6 +5,7 @@ Provides categorized executable scanning (Root vs Subdirectory) with filtering
 for redistributables, uninstallers, and crash reporting tools.
 """
 
+from utils.i18n import tr
 from pathlib import Path
 from typing import Any, Dict, List, Tuple, Union
 
@@ -104,7 +105,7 @@ def scan_game_executables(
                     "is_root": True,
                 })
     except (PermissionError, OSError) as _silent_err:
-        logger.debug("[executable_scanner] scan_game_executables: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[executable_scanner] scan_game_executables: ignored %s"), _silent_err, exc_info=False)
 
     # 2. Subdirectory executables
     def _walk_subdirs(current_dir: Path, current_depth: int) -> None:
@@ -133,7 +134,7 @@ def scan_game_executables(
                         "is_root": False,
                     })
         except (PermissionError, OSError) as _silent_err:
-            logger.debug("[executable_scanner] scan_game_executables: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[executable_scanner] scan_game_executables: ignored %s"), _silent_err, exc_info=False)
 
     try:
         for entry in p.iterdir():
@@ -141,7 +142,7 @@ def scan_game_executables(
                 if entry.name.lower() not in IGNORED_DIR_NAMES:
                     _walk_subdirs(entry, 1)
     except (PermissionError, OSError) as _silent_err:
-        logger.debug("[executable_scanner] scan_game_executables: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[executable_scanner] scan_game_executables: ignored %s"), _silent_err, exc_info=False)
 
     root_exes.sort(key=lambda x: x["name"].lower())
     subdir_exes.sort(key=lambda x: x["relative_path"].lower())

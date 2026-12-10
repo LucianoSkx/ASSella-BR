@@ -27,6 +27,7 @@ from ui.dialogs.themed_dialog import install_themed_frame
 from PyQt6 import sip
 from ui.material_progress import MaterialSpinner
 from utils.qt_utils import clear_layout
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def init_builds_tab(dialog) -> None:
     loading_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
     loading_layout.setSpacing(10)
     dialog.builds_main_spinner = MaterialSpinner(loading_container, size=32, color=dialog.accent_color, thickness=3)
-    loading_lbl = QLabel("Fetching version history...")
+    loading_lbl = QLabel(tr("Fetching version history..."))
     loading_lbl.setStyleSheet("color: rgba(255,255,255,0.55); font-size: 8.5pt;")
     loading_layout.addWidget(dialog.builds_main_spinner, 0, Qt.AlignmentFlag.AlignCenter)
     loading_layout.addWidget(loading_lbl, 0, Qt.AlignmentFlag.AlignCenter)
@@ -99,14 +100,14 @@ def init_builds_tab(dialog) -> None:
     manual_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
     manual_layout.setSpacing(12)
 
-    manual_title = QLabel("Automated Patch History & Manifests")
+    manual_title = QLabel(tr("Automated Patch History & Manifests"))
     manual_title.setStyleSheet("font-size: 11pt; font-weight: bold; color: rgba(255, 255, 255, 0.9);")
     manual_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
     manual_layout.addWidget(manual_title)
 
     manual_sub = QLabel(
-        "SteamDB automated build history and manifest discovery requires a Cloudflare Turnstile solver (Byparr).\n"
-        "Choose how you want to configure your bypasser, or download a manifest manually:"
+        tr("SteamDB automated build history and manifest discovery requires a Cloudflare Turnstile solver (Byparr).\n"
+        "Choose how you want to configure your bypasser, or download a manifest manually:")
     )
     manual_sub.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.6); line-height: 1.4;")
     manual_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -155,7 +156,7 @@ def init_builds_tab(dialog) -> None:
         }
     """
 
-    btn_install_byparr = QPushButton("Install ASSella Byparr")
+    btn_install_byparr = QPushButton(tr("Install ASSella Byparr"))
     btn_install_byparr.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_install_byparr.setStyleSheet(download_style)
 
@@ -163,16 +164,16 @@ def init_builds_tab(dialog) -> None:
         try:
             from managers.cli_manager import open_cli_terminal
             open_cli_terminal(
-                "curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
-                "echo ''; echo 'Setup finished. Press Enter to close...'; read _"
+                tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
+                "echo ''; echo 'Setup finished. Press Enter to close...'; read _")
             )
         except Exception as _ex:
-            logger.warning(f"Could not open terminal for byparr setup: {_ex}")
+            logger.warning(tr('Could not open terminal for byparr setup: {0}').format(_ex))
 
     btn_install_byparr.clicked.connect(_on_install_byparr_clicked)
     setup_btn_row.addWidget(btn_install_byparr)
 
-    btn_custom_byparr = QPushButton("Connect Existing Bypasser")
+    btn_custom_byparr = QPushButton(tr("Connect Existing Bypasser"))
     btn_custom_byparr.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_custom_byparr.setStyleSheet(secondary_style)
 
@@ -185,7 +186,7 @@ def init_builds_tab(dialog) -> None:
     btn_custom_byparr.clicked.connect(_on_custom_byparr_clicked)
     setup_btn_row.addWidget(btn_custom_byparr)
 
-    manual_center_btn = QPushButton("Manual Rollback / Manifest")
+    manual_center_btn = QPushButton(tr("Manual Rollback / Manifest"))
     manual_center_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     manual_center_btn.setStyleSheet(secondary_style)
     manual_center_btn.clicked.connect(lambda: dialog._on_manual_rollback_clicked())
@@ -202,9 +203,9 @@ def init_builds_tab(dialog) -> None:
     bottom_row.setContentsMargins(0, 4, 0, 0)
     bottom_row.setSpacing(8)
 
-    dialog.builds_refresh_btn = QPushButton("⟳  Refresh")
-    dialog.builds_manual_btn = QPushButton("Manual")
-    dialog.builds_download_btn = QPushButton("Download Manifest")
+    dialog.builds_refresh_btn = QPushButton(tr("⟳  Refresh"))
+    dialog.builds_manual_btn = QPushButton(tr("Manual"))
+    dialog.builds_download_btn = QPushButton(tr("Download Manifest"))
     dialog.builds_download_btn.setEnabled(False)
 
     ghost_style = """
@@ -273,8 +274,15 @@ def strip_build_title(title: str, game_name: str) -> str:
 
 def make_build_card(dialog, idx: int, item: dict, current_bid: str, game_name: str) -> ClickableBuildCard:
     build_id = str(item.get("buildid", ""))
-    title = item.get("title", "Update")
+    title = item.get("title", tr("Update"))
     date_str = item.get("date", "")
+    for _en_month, _pt_month in (
+        ("January", "janeiro"), ("February", "fevereiro"), ("March", "março"),
+        ("April", "abril"), ("May", "maio"), ("June", "junho"),
+        ("July", "julho"), ("August", "agosto"), ("September", "setembro"),
+        ("October", "outubro"), ("November", "novembro"), ("December", "dezembro"),
+    ):
+        date_str = date_str.replace(_en_month, _pt_month)
     time_str = item.get("time", "")
     is_current = bool(build_id) and build_id == current_bid
 
@@ -353,7 +361,7 @@ def make_build_card(dialog, idx: int, item: dict, current_bid: str, game_name: s
     row1.addWidget(title_lbl, 1)
 
     if is_current:
-        badge = QLabel("Installed")
+        badge = QLabel(tr("Installed"))
         badge.setStyleSheet(f"""
             color: #FFFFFF;
             background-color: {tinted_bg};
@@ -484,11 +492,11 @@ def update_card_depots(dialog, card: QFrame, build_id: str, depots: dict) -> Non
                 color: rgba(255, 255, 255, 0.85);
             }
         """)
-        lbl.setToolTip(f"Depot: {did} ({os_badge})\nName: {det.get('name', dname)}\nManifest: {mid}")
+        lbl.setToolTip(tr('Depot: {0} ({1})\nName: {2}\nManifest: {3}').format(did, os_badge, det.get('name', dname), mid))
         card._depots_layout.addWidget(lbl)
 
     if len(d_items) > max_pills:
-        more_lbl = QLabel(f"+{len(d_items) - max_pills} more")
+        more_lbl = QLabel(tr('+{0} more').format(len(d_items) - max_pills,))
         more_lbl.setStyleSheet("""
             QLabel {
                 background-color: rgba(255, 255, 255, 0.03);
@@ -528,7 +536,7 @@ def _restore_refresh_btn(dialog) -> None:
         }
     """
     dialog.builds_refresh_btn.setStyleSheet(ghost_style)
-    dialog.builds_refresh_btn.setText("⟳  Refresh")
+    dialog.builds_refresh_btn.setText(tr("⟳  Refresh"))
     dialog.builds_refresh_btn.setEnabled(True)
     dialog.builds_refresh_btn.setToolTip("")
 
@@ -544,16 +552,16 @@ def fetch_steamdb_builds_async(dialog, manual: bool = False) -> None:
     if wait > 0:
         mins = int(wait // 60) + 1
         dialog.builds_refresh_btn.setToolTip(
-            f"SteamDB asked us to slow down. Showing cached builds; try again in about {mins} min."
+            tr('SteamDB asked us to slow down. Showing cached builds; try again in about {0} min.').format(mins,)
         )
         if dialog.builds_cards_layout.count() <= 1:
-            dialog.builds_error.emit(f"SteamDB rate limit reached. Try again in about {mins} min.")
+            dialog.builds_error.emit(tr('SteamDB rate limit reached. Try again in about {0} min.').format(mins))
         return
 
     dialog._builds_manual = bool(manual)
 
     dialog._fetching_byparr_deep = False
-    dialog.builds_refresh_btn.setText("⟳  Checking...")
+    dialog.builds_refresh_btn.setText(tr("⟳  Checking..."))
     dialog.builds_refresh_btn.setEnabled(False)
 
     if dialog.builds_cards_layout.count() <= 1:
@@ -569,11 +577,11 @@ def fetch_steamdb_builds_async(dialog, manual: bool = False) -> None:
                 else:
                     from core.steamdb_scraper import ByparrManager
                     if not ByparrManager.is_available():
-                        dialog.builds_error.emit("Cloudflare challenge encountered. Please configure Byparr or retry.")
+                        dialog.builds_error.emit(tr("Cloudflare challenge encountered. Please configure Byparr or retry."))
                     else:
-                        dialog.builds_error.emit("No build history found.")
+                        dialog.builds_error.emit(tr("No build history found."))
         except Exception as e:
-            logger.error(f"Failed to fetch builds for {dialog.appid}: {e}")
+            logger.error(tr('Failed to fetch builds for {0}: {1}').format(dialog.appid, e))
             if not sip.isdeleted(dialog):
                 dialog.builds_error.emit(str(e))
 
@@ -602,7 +610,7 @@ def on_builds_loaded(dialog, builds: list) -> None:
             dialog._fetching_byparr_deep = False
             _restore_refresh_btn(dialog)
             dialog.builds_refresh_btn.setToolTip(
-                "Showing the latest builds. Press Refresh to load the full build history."
+                tr("Showing the latest builds. Press Refresh to load the full build history.")
             )
         elif is_rss_fallback and has_byparr and not is_deep_fetching:
             dialog._fetching_byparr_deep = True
@@ -617,9 +625,9 @@ def on_builds_loaded(dialog, builds: list) -> None:
                 }
             """
             dialog.builds_refresh_btn.setStyleSheet(greyscale_style)
-            dialog.builds_refresh_btn.setText("⟳  Loading full history...")
+            dialog.builds_refresh_btn.setText(tr("⟳  Loading full history..."))
             dialog.builds_refresh_btn.setEnabled(False)
-            dialog.builds_refresh_btn.setToolTip("Only recent 10 builds loaded. Fetching full build history in background via Byparr...")
+            dialog.builds_refresh_btn.setToolTip(tr("Only recent 10 builds loaded. Fetching full build history in background via Byparr..."))
 
             def _byparr_worker():
                 try:
@@ -633,7 +641,7 @@ def on_builds_loaded(dialog, builds: list) -> None:
                             dialog.builds_loaded.emit(more_builds)
                             return
                 except Exception as e:
-                    logger.debug(f"[BuildsTab] Byparr background deep fetch error: {e}")
+                    logger.debug(tr('[BuildsTab] Byparr background deep fetch error: {0}').format(e))
                 finally:
                     from utils.main_thread import post_to_main_thread
 
@@ -672,12 +680,12 @@ def on_builds_error(dialog, err_msg: str) -> None:
     _restore_refresh_btn(dialog)
     if dialog.builds_cards_layout.count() > 1:
         dialog.builds_center_stack.setCurrentIndex(1)
-        dialog.builds_refresh_btn.setToolTip(f"Build history currently unavailable. Showing cached builds.\n(Error: {err_msg})")
+        dialog.builds_refresh_btn.setToolTip(tr('Build history currently unavailable. Showing cached builds.\n(Error: {0})').format(err_msg,))
         if hasattr(dialog, "builds_bottom_bar") and dialog.builds_bottom_bar:
             dialog.builds_bottom_bar.setVisible(True)
     else:
         dialog.builds_center_stack.setCurrentIndex(2)
-        dialog.builds_refresh_btn.setToolTip(f"Build history unavailable: {err_msg}")
+        dialog.builds_refresh_btn.setToolTip(tr('Build history unavailable: {0}').format(err_msg,))
         if hasattr(dialog, "builds_bottom_bar") and dialog.builds_bottom_bar:
             dialog.builds_bottom_bar.setVisible(has_byparr)
 
@@ -713,7 +721,7 @@ def populate_builds_cards(dialog, data: list) -> None:
     dialog._build_cards = []
     dialog._selected_build_idx = -1
     dialog.builds_download_btn.setEnabled(False)
-    dialog.builds_download_btn.setText("Download Manifest")
+    dialog.builds_download_btn.setText(tr("Download Manifest"))
 
     current_bid = dialog._get_installed_buildid()
     game_name = dialog.game_data.get("game_name", "")
@@ -760,7 +768,7 @@ def on_build_card_clicked(dialog, idx: int) -> None:
         apply_depot_to_download_btn(dialog, build_id, item["depots"])
         return
 
-    dialog.builds_download_btn.setText("Fetching Manifest...")
+    dialog.builds_download_btn.setText(tr("Fetching Manifest..."))
 
     def _depot_worker():
         try:
@@ -768,9 +776,9 @@ def on_build_card_clicked(dialog, idx: int) -> None:
             if not sip.isdeleted(dialog):
                 dialog.build_depots_loaded.emit(build_id, depots)
         except Exception as e:
-            logger.error(f"Failed to fetch depots for build {build_id}: {e}")
+            logger.error(tr('Failed to fetch depots for build {0}: {1}').format(build_id, e))
             if not sip.isdeleted(dialog):
-                dialog.build_depots_error.emit(f"Failed to resolve manifests for Build {build_id}.")
+                dialog.build_depots_error.emit(tr('Failed to resolve manifests for Build {0}.').format(build_id))
 
     threading.Thread(target=_depot_worker, daemon=True).start()
 
@@ -799,16 +807,16 @@ def apply_depot_to_download_btn(dialog, build_id: str, depots: dict) -> None:
     if sip.isdeleted(dialog):
         return
     action = get_build_action_label(dialog, build_id)
-    dialog.builds_download_btn.setText(f"{action} (Build {build_id})")
+    dialog.builds_download_btn.setText(tr('{0} (Build {1})').format(action, build_id))
     dialog.builds_download_btn.setEnabled(bool(depots))
 
 
 def on_build_depots_error(dialog, err_msg: str) -> None:
     if sip.isdeleted(dialog):
         return
-    logger.warning(f"[BuildsTab] Error resolving depots: {err_msg}")
+    logger.warning(tr('[BuildsTab] Error resolving depots: {0}').format(err_msg))
     if hasattr(dialog, "builds_download_btn"):
-        dialog.builds_download_btn.setText("Manifest Unavailable")
+        dialog.builds_download_btn.setText(tr("Manifest Unavailable"))
         dialog.builds_download_btn.setEnabled(False)
         dialog.builds_download_btn.setToolTip(err_msg)
 
@@ -818,7 +826,7 @@ class BuildDepotsSelectionDialog(QDialog):
 
     def __init__(self, parent, build_id: str, depots: dict, appid: str = "", accent_color: str = "#4A90E2"):
         super().__init__(parent)
-        self.setWindowTitle(f"Select Depots — Build {build_id}")
+        self.setWindowTitle(tr('Select Depots — Build {0}').format(build_id,))
         self.setMinimumWidth(540)
         self.accent_color = accent_color
         self.selected_depots: Dict[str, str] = {}
@@ -835,11 +843,11 @@ class BuildDepotsSelectionDialog(QDialog):
         layout = install_themed_frame(self, margins=(18, 18, 18, 18), spacing=12)
 
         # Header
-        title = QLabel(f"<b>Build {build_id} Depots</b>")
+        title = QLabel(tr('<b>Build {0} Depots</b>').format(build_id,))
         title.setStyleSheet("font-size: 11pt; color: #FFFFFF;")
         layout.addWidget(title)
 
-        desc = QLabel("Select which depots to download/rollback for this version:")
+        desc = QLabel(tr("Select which depots to download/rollback for this version:"))
         desc.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.6);")
         layout.addWidget(desc)
 
@@ -859,8 +867,8 @@ class BuildDepotsSelectionDialog(QDialog):
             os_badge = det.get("os_badge", "Content")
             dname = det.get("name", f"Depot {did}")
 
-            cb = QCheckBox(f"{os_badge} • Depot {did}: {dname}")
-            cb.setToolTip(f"Manifest: {mid}\nDepot: {did}\nName: {dname}")
+            cb = QCheckBox(tr('{0} • Depot {1}: {2}').format(os_badge, did, dname))
+            cb.setToolTip(tr('Manifest: {0}\nDepot: {1}\nName: {2}').format(mid, did, dname))
             cb.setChecked(True)
             self.checkboxes[str(did)] = (cb, str(mid))
             c_layout.addWidget(cb)
@@ -873,7 +881,7 @@ class BuildDepotsSelectionDialog(QDialog):
         btn_box = QHBoxLayout()
         btn_box.setSpacing(8)
 
-        select_all_btn = QPushButton("Select All")
+        select_all_btn = QPushButton(tr("Select All"))
         select_all_btn.setFixedHeight(32)
         select_all_btn.setStyleSheet("background-color: rgba(255, 255, 255, 0.08); border-radius: 5px; color: #FFFFFF; font-size: 8.5pt; padding: 0 10px;")
         select_all_btn.clicked.connect(self._select_all)
@@ -881,7 +889,7 @@ class BuildDepotsSelectionDialog(QDialog):
 
         btn_box.addStretch(1)
 
-        cancel_btn = QPushButton("Cancel")
+        cancel_btn = QPushButton(tr("Cancel"))
         cancel_btn.setFixedHeight(32)
         cancel_btn.setStyleSheet("background-color: rgba(255, 255, 255, 0.08); border-radius: 5px; color: #FFFFFF; font-size: 8.5pt; padding: 0 12px;")
         cancel_btn.clicked.connect(self.reject)
@@ -889,7 +897,7 @@ class BuildDepotsSelectionDialog(QDialog):
 
         from utils.color_utils import get_best_foreground_color
         fg_color = get_best_foreground_color(accent_color)
-        confirm_btn = QPushButton("Download Selected")
+        confirm_btn = QPushButton(tr("Download Selected"))
         confirm_btn.setFixedHeight(32)
         confirm_btn.setStyleSheet(f"background-color: {accent_color}; color: {fg_color}; font-weight: bold; border-radius: 5px; font-size: 8.5pt; padding: 0 14px;")
         confirm_btn.clicked.connect(self._confirm)
@@ -905,7 +913,7 @@ class BuildDepotsSelectionDialog(QDialog):
     def _confirm(self):
         self.selected_depots = {did: mid for did, (cb, mid) in self.checkboxes.items() if cb.isChecked()}
         if not self.selected_depots:
-            ThemedMessageBox.warning(self, "No Depots Selected", "Please select at least one depot to proceed.")
+            ThemedMessageBox.warning(self, tr("No Depots Selected"), tr("Please select at least one depot to proceed."))
             return
         self.accept()
 
@@ -918,7 +926,7 @@ def on_builds_download_clicked(dialog) -> None:
 
     depots = dialog._cached_build_depots.get(build_id) or item.get("depots", {})
     if not depots:
-        ThemedMessageBox.warning(dialog, "No Manifest", "No depot manifests found for this build.")
+        ThemedMessageBox.warning(dialog, tr("No Manifest"), tr("No depot manifests found for this build."))
         return
 
     # Filter depots respecting the user's platform visibility preferences
@@ -939,7 +947,7 @@ def on_builds_download_clicked(dialog) -> None:
         did = next(iter(valid_depots.keys()))
         mid = valid_depots[did].get("manifest_id")
         if not mid:
-            ThemedMessageBox.warning(dialog, "No Manifest ID", f"Could not find manifest ID for depot {did}.")
+            ThemedMessageBox.warning(dialog, tr("No Manifest ID"), tr('Could not find manifest ID for depot {0}.').format(did,))
             return
         dialog._trigger_rollback_job(str(did), str(build_id), str(mid), pin_build=should_pin)
         return

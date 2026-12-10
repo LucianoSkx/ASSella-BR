@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QSizePolicy,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,7 @@ class SearchItemWidget(QWidget):
         self.meta_row.setContentsMargins(0, 0, 0, 0)
 
         meta_font_size = "10px" if compact else "11px"
-        self.appid_lbl = QLabel(f"App ID: {app_id}")
+        self.appid_lbl = QLabel(tr('App ID: {0}').format(app_id,))
         self.appid_lbl.setStyleSheet(f"font-size: {meta_font_size}; color: rgba(255,255,255,0.50);")
         self.meta_row.addWidget(self.appid_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -107,12 +108,12 @@ class SearchItemWidget(QWidget):
         self.meta_row.addWidget(self.denuvo_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if in_library:
-            self.in_lib_lbl = QLabel("•  In Library")
+            self.in_lib_lbl = QLabel(tr("•  In Library"))
             self.in_lib_lbl.setStyleSheet(f"font-size: {meta_font_size}; color: #81C784; font-weight: bold;")
             self.meta_row.addWidget(self.in_lib_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if is_cached:
-            self.cached_lbl = QLabel("•  Cached")
+            self.cached_lbl = QLabel(tr("•  Cached"))
             self.cached_lbl.setStyleSheet(f"font-size: {meta_font_size}; color: #4FC3F7; font-weight: bold;")
             self.meta_row.addWidget(self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -127,7 +128,7 @@ class SearchItemWidget(QWidget):
     def set_cached(self, cached: bool = True):
         self.is_cached = cached
         if not hasattr(self, "cached_lbl"):
-            self.cached_lbl = QLabel("•  Cached")
+            self.cached_lbl = QLabel(tr("•  Cached"))
             self.cached_lbl.setStyleSheet("font-size: 11px; color: #4FC3F7; font-weight: bold;")
             self.meta_row.insertWidget(self.meta_row.count() - 1, self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
         self.cached_lbl.setVisible(cached)
@@ -155,7 +156,7 @@ def _set_image_on_widget(widget: QWidget, pixmap: QPixmap) -> None:
         if pixmap and not pixmap.isNull():
             widget.img_lbl.setPixmap(pixmap)
     except Exception as e:
-        logger.debug(f"[SearchWidgets] Could not apply image to {getattr(widget, 'app_id', '?')}: {e}")
+        logger.debug(tr('[SearchWidgets] Could not apply image to {0}: {1}').format(getattr(widget, 'app_id', '?'), e))
 
 
 def _apply_ratings_to_widget(
@@ -169,7 +170,7 @@ def _apply_ratings_to_widget(
         if sip.isdeleted(widget):
             return
     except Exception as e:
-        logger.debug(f"[SearchWidgets] Could not probe widget liveness: {e}")
+        logger.debug(tr('[SearchWidgets] Could not probe widget liveness: {0}').format(e))
 
     try:
         from core.ratings import get_denuvo_status, get_protondb_tier
@@ -217,7 +218,7 @@ def _apply_ratings_to_widget(
             widget._is_fetching_proton = False
             widget.proton_badge.hide()
     except Exception as e:
-        logger.debug(f"[SearchWidgets] Rating lookup failed for {getattr(widget, 'app_id', '?')}: {e}")
+        logger.debug(tr('[SearchWidgets] Rating lookup failed for {0}: {1}').format(getattr(widget, 'app_id', '?'), e))
 
 
 def _set_proton_fetching_on_widget(widget: QWidget, badge_padding: str = "1px 5px") -> None:
@@ -226,9 +227,9 @@ def _set_proton_fetching_on_widget(widget: QWidget, badge_padding: str = "1px 5p
         if sip.isdeleted(widget):
             return
     except Exception as e:
-        logger.debug(f"[SearchWidgets] Could not probe widget liveness: {e}")
+        logger.debug(tr('[SearchWidgets] Could not probe widget liveness: {0}').format(e))
     widget._is_fetching_proton = True
-    widget.proton_badge.setText("FETCHING...")
+    widget.proton_badge.setText(tr('FETCHING...'))
     widget.proton_badge.setStyleSheet(
         "color: #B0BEC5; background-color: rgba(255, 255, 255, 0.08); "
         "border: 1px solid rgba(255, 255, 255, 0.20); "
@@ -299,7 +300,7 @@ class SearchTileWidget(QWidget):
         self.meta_row.setContentsMargins(0, 0, 0, 0)
         self.meta_row.setSpacing(6)
 
-        self.appid_lbl = QLabel(f"App ID: {app_id}")
+        self.appid_lbl = QLabel(tr('App ID: {0}').format(app_id,))
         self.appid_lbl.setStyleSheet("font-size: 10px; color: rgba(255, 255, 255, 0.50);")
         self.meta_row.addWidget(self.appid_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -314,12 +315,12 @@ class SearchTileWidget(QWidget):
         self.meta_row.addWidget(self.denuvo_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if in_library:
-            self.in_lib_lbl = QLabel("• In Lib")
+            self.in_lib_lbl = QLabel(tr("• In Lib"))
             self.in_lib_lbl.setStyleSheet("font-size: 10px; color: #81C784; font-weight: bold;")
             self.meta_row.addWidget(self.in_lib_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if is_cached:
-            self.cached_lbl = QLabel("• Cached")
+            self.cached_lbl = QLabel(tr("• Cached"))
             self.cached_lbl.setStyleSheet("font-size: 10px; color: #4FC3F7; font-weight: bold;")
             self.meta_row.addWidget(self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -335,7 +336,7 @@ class SearchTileWidget(QWidget):
     def set_cached(self, cached: bool = True):
         self.is_cached = cached
         if not hasattr(self, "cached_lbl"):
-            self.cached_lbl = QLabel("• Cached")
+            self.cached_lbl = QLabel(tr("• Cached"))
             self.cached_lbl.setStyleSheet("font-size: 10px; color: #4FC3F7; font-weight: bold;")
             self.meta_row.insertWidget(self.meta_row.count() - 1, self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
         self.cached_lbl.setVisible(cached)
@@ -386,7 +387,7 @@ class SearchCompactWidget(QWidget):
         layout.addWidget(self.name_lbl, 1, Qt.AlignmentFlag.AlignVCenter)
 
         # App ID
-        self.appid_lbl = QLabel(f"App ID: {app_id}")
+        self.appid_lbl = QLabel(tr('App ID: {0}').format(app_id,))
         self.appid_lbl.setStyleSheet("font-size: 10px; color: rgba(255, 255, 255, 0.50); font-family: monospace;")
         layout.addWidget(self.appid_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -403,12 +404,12 @@ class SearchCompactWidget(QWidget):
         layout.addWidget(self.denuvo_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if in_library:
-            self.in_lib_lbl = QLabel("• In Library")
+            self.in_lib_lbl = QLabel(tr("• In Library"))
             self.in_lib_lbl.setStyleSheet("font-size: 10px; color: #81C784; font-weight: bold;")
             layout.addWidget(self.in_lib_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         if is_cached:
-            self.cached_lbl = QLabel("• Cached")
+            self.cached_lbl = QLabel(tr("• Cached"))
             self.cached_lbl.setStyleSheet("font-size: 10px; color: #4FC3F7; font-weight: bold;")
             layout.addWidget(self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -421,7 +422,7 @@ class SearchCompactWidget(QWidget):
     def set_cached(self, cached: bool = True):
         self.is_cached = cached
         if not hasattr(self, "cached_lbl"):
-            self.cached_lbl = QLabel("• Cached")
+            self.cached_lbl = QLabel(tr("• Cached"))
             self.cached_lbl.setStyleSheet("font-size: 10px; color: #4FC3F7; font-weight: bold;")
             self.layout().addWidget(self.cached_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
         self.cached_lbl.setVisible(cached)

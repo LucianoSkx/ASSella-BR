@@ -25,6 +25,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
 
 from ui.dialogs.library.widgets import GameItemWidget
+from utils.i18n import tr
 
 try:
     from core import morrenus_api
@@ -137,26 +138,26 @@ class LibraryActionsMixin:
 
         count = len(self._selected_appids)
 
-        act_select_all = QAction("Select All", menu)
+        act_select_all = QAction(tr("Select All"), menu)
         act_select_all.setIcon(QIcon(str(Paths.icon("check.svg"))))
         act_select_all.triggered.connect(self._on_select_all_action_clicked)
         menu.addAction(act_select_all)
 
         menu.addSeparator()
 
-        act_move_atom = QAction("Move to AT0-M", menu)
+        act_move_atom = QAction(tr("Move to AT0-M"), menu)
         act_move_atom.setIcon(QIcon(str(Paths.icon("archive.svg"))))
         act_move_atom.setEnabled(count > 0)
         act_move_atom.triggered.connect(self._on_move_to_atom_action_clicked)
         menu.addAction(act_move_atom)
 
-        act_update = QAction("Update Selected", menu)
+        act_update = QAction(tr("Update Selected"), menu)
         act_update.setIcon(QIcon(str(Paths.icon("refresh.svg"))))
         act_update.setEnabled(count > 0)
         act_update.triggered.connect(self._on_update_action_clicked)
         menu.addAction(act_update)
 
-        act_uninstall = QAction("Uninstall Selected", menu)
+        act_uninstall = QAction(tr("Uninstall Selected"), menu)
         act_uninstall.setIcon(QIcon(str(Paths.icon("delete_outline.svg"))))
         act_uninstall.setEnabled(count > 0)
         act_uninstall.triggered.connect(self._on_uninstall_action_clicked)
@@ -164,13 +165,13 @@ class LibraryActionsMixin:
 
         menu.addSeparator()
 
-        act_clear = QAction("Clear Selection", menu)
+        act_clear = QAction(tr("Clear Selection"), menu)
         act_clear.setIcon(QIcon(str(Paths.icon("restore.svg"))))
         act_clear.setEnabled(count > 0)
         act_clear.triggered.connect(self._on_clear_selection_clicked)
         menu.addAction(act_clear)
 
-        act_exit = QAction("Exit Multi-Select", menu)
+        act_exit = QAction(tr("Exit Multi-Select"), menu)
         act_exit.setIcon(QIcon(str(Paths.icon("close.svg"))))
         act_exit.triggered.connect(lambda: self._toggle_select_mode(False))
         menu.addAction(act_exit)
@@ -230,18 +231,18 @@ class LibraryActionsMixin:
         menu.addAction(act_select)
 
         if self._select_mode:
-            act_select_all = QAction("Select All", menu)
+            act_select_all = QAction(tr("Select All"), menu)
             act_select_all.setIcon(QIcon(str(Paths.icon("check.svg"))))
             act_select_all.triggered.connect(self._on_select_all_action_clicked)
             menu.addAction(act_select_all)
 
-        act_lua = QAction("Scan for LUA", menu)
-        act_lua.setToolTip("Scan for user-provided .lua files in the cached_luas folder")
+        act_lua = QAction(tr("Scan for LUA"), menu)
+        act_lua.setToolTip(tr("Scan for user-provided .lua files in the cached_luas folder"))
         act_lua.triggered.connect(self._on_scan_imports_clicked)
         menu.addAction(act_lua)
 
-        act_scan = QAction("Scan Steam Libraries", menu)
-        act_scan.setToolTip("Scan local Steam library folders for installed games")
+        act_scan = QAction(tr("Scan Steam Libraries"), menu)
+        act_scan.setToolTip(tr("Scan local Steam library folders for installed games"))
         act_scan.triggered.connect(self._scan_for_games)
         menu.addAction(act_scan)
 
@@ -276,11 +277,11 @@ class LibraryActionsMixin:
         count = len(self._selected_appids)
         if hasattr(self, "selection_fab") and self.selection_fab:
             if self._select_mode and count > 0:
-                self.selection_fab.setText(f"Actions ({count})  ▲")
+                self.selection_fab.setText(tr('Actions ({0})  ▲').format(count,))
             elif self._select_mode:
-                self.selection_fab.setText("Select  ▲")
+                self.selection_fab.setText(tr("Select  ▲"))
             else:
-                self.selection_fab.setText("options")
+                self.selection_fab.setText(tr("options"))
             self.selection_fab.setVisible(True)
             self._position_selection_fab()
 
@@ -380,7 +381,7 @@ class LibraryActionsMixin:
             if getattr(dlg, "removed", False):
                 name = game_data.get("game_name") or f"App {game_data.get('appid')}"
                 if hasattr(self, "info_label") and self.info_label:
-                    self.info_label.setText(f"[OK] Removed {name} from AdditionalApps")
+                    self.info_label.setText(tr('[OK] Removed {0} from AdditionalApps').format(name,))
                 self._refresh_game_list()
             elif getattr(dlg, "download_requested", False):
                 self._fetch_game_manifest(game_data)
@@ -417,7 +418,7 @@ class LibraryActionsMixin:
             self._steam_tab_loading_overlay.show_centered()
             QApplication.processEvents()
         except Exception as e:
-            logger.debug(f"[SteamTab] Could not show loading overlay: {e}")
+            logger.debug(tr('[SteamTab] Could not show loading overlay: {0}').format(e))
 
     def _dismiss_steam_loading_overlay(self) -> None:
         """Dismisses and cleans up the floating loading overlay if active."""
@@ -427,7 +428,7 @@ class LibraryActionsMixin:
                 overlay.close()
                 overlay.deleteLater()
             except (RuntimeError, AttributeError) as exc:
-                logger.debug(f"[SteamTab] Could not dismiss loading overlay: {exc}")
+                logger.debug(tr('[SteamTab] Could not dismiss loading overlay: {0}').format(exc))
             self._steam_tab_loading_overlay = None
 
     def _handle_steam_tab_game_clicked(self, game_data: dict) -> None:
@@ -443,7 +444,7 @@ class LibraryActionsMixin:
             return
 
         name = game_data.get("game_name", "this game")
-        self._show_steam_loading_overlay(f"Discovering DLCs for {name}...")
+        self._show_steam_loading_overlay(tr('Discovering DLCs for {0}...').format(name))
 
         def _bg_discover(allow_store: bool = False):
             try:
@@ -459,9 +460,9 @@ class LibraryActionsMixin:
                             sources=disc.sources,
                         )
                     except Exception as e_enr:
-                        logger.debug(f"[DLCDiscovery] Catalog name enrichment error: {e_enr}")
+                        logger.debug(tr('[DLCDiscovery] Catalog name enrichment error: {0}').format(e_enr))
             except Exception as exc:
-                logger.warning(f"[DLCDiscovery] Background DLC discovery error: {exc}", exc_info=True)
+                logger.warning(tr('[DLCDiscovery] Background DLC discovery error: {0}').format(exc), exc_info=True)
                 disc = None
 
             def _on_done():
@@ -491,16 +492,14 @@ class LibraryActionsMixin:
                 self._dismiss_steam_loading_overlay()
                 widen = ThemedMessageBox.question(
                     self,
-                    "No DLC List Found",
-                    f"Steam's package data lists no DLCs for {name}.\n\n"
-                    "Look the DLC list up on the Steam Store instead? "
-                    "That is a slower, wider list.",
+                    tr("No DLC List Found"),
+                    tr("Steam's package data lists no DLCs for {0}.\n\nLook the DLC list up on the Steam Store instead? That is a slower, wider list.").format(name,),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.No,
                 )
                 if widen != ThemedMessageBox.StandardButton.Yes:
                     return
-                self._show_steam_loading_overlay(f"Discovering DLCs for {name} (Store lookup)...")
+                self._show_steam_loading_overlay(tr('Discovering DLCs for {0} (Store lookup)...').format(name))
 
                 def _bg_store_discover():
                     try:
@@ -516,9 +515,9 @@ class LibraryActionsMixin:
                                     sources=disc.sources,
                                 )
                             except Exception as e_enr:
-                                logger.debug(f"[DLCDiscovery] Catalog name enrichment error: {e_enr}")
+                                logger.debug(tr('[DLCDiscovery] Catalog name enrichment error: {0}').format(e_enr))
                     except Exception as exc:
-                        logger.warning(f"[DLCDiscovery] Store DLC discovery error: {exc}", exc_info=True)
+                        logger.warning(tr('[DLCDiscovery] Store DLC discovery error: {0}').format(exc), exc_info=True)
                         disc = None
 
                     def _on_store_done():
@@ -542,8 +541,8 @@ class LibraryActionsMixin:
             self._dismiss_steam_loading_overlay()
             ThemedMessageBox.information(
                 self,
-                "No DLCs Detected",
-                f"No downloadable DLCs were detected for {name}."
+                tr("No DLCs Detected"),
+                tr('No downloadable DLCs were detected for {0}.').format(name,)
             )
             return
 
@@ -559,7 +558,7 @@ class LibraryActionsMixin:
         dlc_action = settings.value("at0m_default_dlc_action", "ask", type=str)
         if detected_mode:
             mode_choice = detected_mode
-            logger.info(f"DLC configuration for {name} ({appid}) automatically routed to existing mode: {mode_choice}")
+            logger.info(tr('DLC configuration for {0} ({1}) automatically routed to existing mode: {2}').format(name, appid, mode_choice))
         elif dlc_action in ("native", "assella"):
             mode_choice = dlc_action
         else:
@@ -572,7 +571,7 @@ class LibraryActionsMixin:
             from utils.plugin_games import can_use_atom_mode
             atom_ok, atom_reason = can_use_atom_mode()
             if not atom_ok:
-                logger.info(f"AT0-M DLC mode unavailable for {name} ({appid}): {atom_reason}")
+                logger.info(tr('AT0-M DLC mode unavailable for {0} ({1}): {2}').format(name, appid, atom_reason))
                 mode_choice = "ask"
 
         if mode_choice == "ask":
@@ -609,18 +608,16 @@ class LibraryActionsMixin:
                 if not dlc_count:
                     ThemedMessageBox.information(
                         self,
-                        "No DLCs Detected",
-                        f"No downloadable or depot-less DLCs were found for {name}.",
+                        tr("No DLCs Detected"),
+                        tr('No downloadable or depot-less DLCs were found for {0}.').format(name,),
                     )
                     return
 
                 if dlc_count <= 63:
                     answer = ThemedMessageBox.question(
                         self,
-                        "Depot-less DLCs Detected",
-                        f"<b>{name}</b> has <b>{dlc_count}</b> DLC(s), but none of them require downloading content files.\n\n"
-                        "SLSsteam will automatically unlock most depot-less games.\n\n"
-                        f"Would you like ASSella to register these {dlc_count} DLC(s) into SLSsteam AdditionalApps?",
+                        tr("Depot-less DLCs Detected"),
+                        tr('<b>{0}</b> has <b>{1}</b> DLC(s), but none of them require downloading content files.\n\nSLSsteam will automatically unlock most depot-less games.\n\nWould you like ASSella to register these {2} DLC(s) into SLSsteam AdditionalApps?').format(name, dlc_count, dlc_count),
                         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                         ThemedMessageBox.StandardButton.Yes,
                     )
@@ -657,14 +654,14 @@ class LibraryActionsMixin:
                         if chk_dlg.exec():
                             selected_dlcs = chk_dlg.get_selected_dlcs()
                             if not selected_dlcs:
-                                ThemedMessageBox.information(self, "Nothing Selected", f"No DLCs were selected for {name}.")
+                                ThemedMessageBox.information(self, tr("Nothing Selected"), tr('No DLCs were selected for {0}.').format(name,))
                                 return
                             sub_mode = "dlc_data" if len(selected_dlcs) >= 64 else "additional_apps"
                             self._register_depotless_dlcs_to_atom(appid, name, selected_dlcs, mode=sub_mode)
                     return
             else:
                 # Sized DLC depots exist -> launch AT0-M depot selection flow
-                self._show_steam_loading_overlay(f"Fetching manifest for {name}...")
+                self._show_steam_loading_overlay(tr('Fetching manifest for {0}...').format(name))
                 game_data_dlc = dict(game_data)
                 game_data_dlc["_dlc_only"] = True
                 game_data_dlc["_lock_dlc_only"] = True
@@ -679,18 +676,15 @@ class LibraryActionsMixin:
         if not discovery.has_sized_depots:
             answer = ThemedMessageBox.warning(
                 self,
-                "No Downloadable DLC Depots",
-                f"{name} lists {len(discovery.catalog)} DLC(s), but none of them "
-                "has a depot with real content to download.\n\n"
-                "You can still turn on DLC mode so they count as owned, without "
-                "downloading anything. Continue?",
+                tr("No Downloadable DLC Depots"),
+                tr('{0} lists {1} DLC(s), but none of them has a depot with real content to download.\n\nYou can still turn on DLC mode so they count as owned, without downloading anything. Continue?').format(name, len(discovery.catalog)),
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
             )
             if answer != ThemedMessageBox.StandardButton.Yes:
                 return
 
-        self._show_steam_loading_overlay(f"Fetching manifest for {name}...")
+        self._show_steam_loading_overlay(tr('Fetching manifest for {0}...').format(name))
         game_data_dlc = dict(game_data)
         game_data_dlc["_dlc_only"] = True
         game_data_dlc["_lock_dlc_only"] = True
@@ -710,14 +704,14 @@ class LibraryActionsMixin:
         parent_widget = self if isinstance(self, QWidget) else getattr(self, "main_window", None)
         config_path = get_user_config_path()
         if not config_path or not config_path.exists():
-            ThemedMessageBox.critical(parent_widget, "Config Error", "SLSsteam config.yaml could not be found.")
+            ThemedMessageBox.critical(parent_widget, tr("Config Error"), tr("SLSsteam config.yaml could not be found."))
             return False
 
         try:
             if mode == "dlc_data":
                 from utils.yaml.dlc import add_dlc_data_batch
                 if not add_dlc_data_batch(config_path, appid, dlc_dict):
-                    raise RuntimeError(f"Failed to write DlcData section into {config_path}")
+                    raise RuntimeError(tr('Failed to write DlcData section into {0}').format(config_path))
             else:
                 from utils.yaml.apps import add_additional_apps_batch
                 apps_list = [(did, dname) for did, dname in dlc_dict.items()]
@@ -743,20 +737,19 @@ class LibraryActionsMixin:
                 }
                 save_plugin_library(plib)
             except Exception as _plib_err:
-                logger.debug(f"[Library] Error recording depotless AT0-M DLC setup in plugin_library: {_plib_err}")
+                logger.debug(tr('[Library] Error recording depotless AT0-M DLC setup in plugin_library: {0}').format(_plib_err))
 
             target_section = "DlcData" if mode == "dlc_data" else "AdditionalApps"
             ThemedMessageBox.information(
                 parent_widget,
-                "DLCs Registered",
-                f"✓ Successfully registered {len(dlc_dict)} DLC(s) for '{name}' into SLSsteam {target_section}!\n\n"
-                "Please restart Steam now so Steam client can unlock and recognize your DLCs.",
+                tr("DLCs Registered"),
+                tr("✓ Successfully registered {0} DLC(s) for '{1}' into SLSsteam {2}!\n\nPlease restart Steam now so Steam client can unlock and recognize your DLCs.").format(len(dlc_dict), name, target_section),
             )
             return True
         except Exception as exc:
-            logger.error(f"[Library] Failed to register depot-less DLCs to AT0-M: {exc}", exc_info=True)
+            logger.error(tr('[Library] Failed to register depot-less DLCs to AT0-M: {0}').format(exc), exc_info=True)
             ThemedMessageBox.critical(
-                parent_widget, "Registration Error", f"Failed to register DLCs into SLSsteam config:\n\n{exc}"
+                parent_widget, tr("Registration Error"), tr('Failed to register DLCs into SLSsteam config:\n\n{0}').format(exc,)
             )
             return False
 
@@ -781,7 +774,7 @@ class LibraryActionsMixin:
             if depot_file.exists() and depot_file.stat().st_size > 0:
                 return "assella"
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking .depot file for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking .depot file for {0}: {1}').format(appid_str, e))
 
         # 2. Check AT0-M configuration in plugin_library:
         try:
@@ -791,7 +784,7 @@ class LibraryActionsMixin:
             if p_rec.get("is_atom") or p_rec.get("is_dlc_only") or p_rec.get("dlc_appids"):
                 return "native"
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking plugin_library for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking plugin_library for {0}: {1}').format(appid_str, e))
 
         # 3. Check the mode recorded when the game's DLCs were configured.
         #    ASSella's config-only path also writes DlcData, so DlcData alone
@@ -802,7 +795,7 @@ class LibraryActionsMixin:
             if rec_mode in ("assella", "native"):
                 return rec_mode
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking dlc_mode_source for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking dlc_mode_source for {0}: {1}').format(appid_str, e))
 
         # 4. Check SLSsteam DlcData (written by AT0-M and by ASSella config-only):
         try:
@@ -812,7 +805,7 @@ class LibraryActionsMixin:
                 if get_dlc_data(cfg_path, appid_str):
                     return "native"
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking SLSsteam DlcData for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking SLSsteam DlcData for {0}: {1}').format(appid_str, e))
 
         # 5. Check ASSella DLC-only mode setting:
         try:
@@ -820,7 +813,7 @@ class LibraryActionsMixin:
             if is_dlc_only_mode(appid_str):
                 return "assella"
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking is_dlc_only_mode for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking is_dlc_only_mode for {0}: {1}').format(appid_str, e))
 
         # 6. Fallback for depot-less DLCs already registered in AdditionalApps:
         # If there are NO sized content depots (depotless DLCs) and any DLC ID is in AdditionalApps:
@@ -836,7 +829,7 @@ class LibraryActionsMixin:
                         if any(dlc_id in add_apps for dlc_id in catalog_dlc_ids):
                             return "native"
         except Exception as e:
-            logger.debug(f"[DLCModeDetect] Error checking depotless AdditionalApps for {appid_str}: {e}")
+            logger.debug(tr('[DLCModeDetect] Error checking depotless AdditionalApps for {0}: {1}').format(appid_str, e))
 
         return None
 
@@ -855,7 +848,7 @@ class LibraryActionsMixin:
             try:
                 known.update(getter() or {})
             except Exception:
-                logger.debug("[Library] Could not read the dialog's DLC catalog", exc_info=True)
+                logger.debug(tr("[Library] Could not read the dialog's DLC catalog"), exc_info=True)
         for dlc_appid, dlc_name in (game_data.get("_dlc_catalog") or {}).items():
             dlc_appid = str(dlc_appid or "").strip()
             if dlc_appid.isdigit() and dlc_appid != appid_str:
@@ -882,8 +875,8 @@ class LibraryActionsMixin:
         if not catalog:
             ThemedMessageBox.information(
                 self,
-                "Nothing Selected",
-                f"No DLCs were selected for {name}, so nothing was changed.",
+                tr("Nothing Selected"),
+                tr('No DLCs were selected for {0}, so nothing was changed.').format(name,),
             )
             return False
 
@@ -893,16 +886,16 @@ class LibraryActionsMixin:
 
             config_path = get_user_config_path()
             if not config_path:
-                raise RuntimeError("SLSsteam config path could not be found")
+                raise RuntimeError(tr("SLSsteam config path could not be found"))
             add_dlc_data_batch(config_path, appid, catalog)
             # Remove base game AppID from AdditionalApps (DLC-only mode invariant)
             remove_additional_app(config_path, appid)
         except Exception as exc:
-            logger.warning("[Library] Could not save DLC mode for %s: %s", appid, exc)
+            logger.warning(tr('[Library] Could not save DLC mode for %s: %s'), appid, exc)
             ThemedMessageBox.warning(
                 self,
-                "Could Not Save DLC Mode",
-                f"The DLC list for {name} could not be written to the SLSsteam config.\n\n{exc}",
+                tr("Could Not Save DLC Mode"),
+                tr('The DLC list for {0} could not be written to the SLSsteam config.\n\n{1}').format(name, exc),
             )
             return False
 
@@ -914,9 +907,8 @@ class LibraryActionsMixin:
         get_settings().setValue(f"dlc_mode_source/{appid}", "assella")
         ThemedMessageBox.information(
             self,
-            "DLC Mode Saved",
-            f"DLC mode is on for {name}. {len(catalog)} DLC(s) will be treated as owned.\n\n"
-            "No download was queued because none of these DLCs has a downloadable depot.",
+            tr("DLC Mode Saved"),
+            tr('DLC mode is on for {0}. {1} DLC(s) will be treated as owned.\n\nNo download was queued because none of these DLCs has a downloadable depot.').format(name, len(catalog)),
         )
         return True
 
@@ -980,17 +972,16 @@ class LibraryActionsMixin:
         if not can_use:
             ThemedMessageBox.warning(
                 self._dialog_parent(),
-                "AT0-M Mode Unavailable",
-                f"AT0-M mode cannot be used yet:\n\n{reason}\n\n"
-                "Please configure SLSsteam and deploy plugin support in Settings -> AT0-M.",
+                tr("AT0-M Mode Unavailable"),
+                tr('AT0-M mode cannot be used yet:\n\n{0}\n\nPlease configure SLSsteam and deploy plugin support in Settings -> AT0-M.').format(reason,),
             )
             return
 
         if not self._selected_appids:
             ThemedMessageBox.information(
                 self._dialog_parent(),
-                "No Games Selected",
-                "Please select one or more games to move to AT0-M mode.",
+                tr("No Games Selected"),
+                tr("Please select one or more games to move to AT0-M mode."),
             )
             return
 
@@ -1051,7 +1042,7 @@ class LibraryActionsMixin:
                 or bool((g.get("metadata") or {}).get("pin_build"))
             )
             if is_pinned:
-                skipped_games.append((g, "Pinned Build / Manifest"))
+                skipped_games.append((g, tr("Pinned Build / Manifest")))
                 continue
 
             # 5. Local install check
@@ -1081,8 +1072,8 @@ class LibraryActionsMixin:
 
         # Execute migration with ThemedProgressDialog and BatchAtomMigrationWorker
         progress_dlg = ThemedProgressDialog(
-            f"Preparing to move {len(eligible_games)} game(s) to AT0-M...",
-            "Cancel",
+            tr('Preparing to move {0} game(s) to AT0-M...').format(len(eligible_games),),
+            tr("Cancel"),
             0,
             len(eligible_games),
             self._dialog_parent(),
@@ -1121,34 +1112,32 @@ class LibraryActionsMixin:
             self._refresh_game_list()
 
             n = len(migrated)
-            parts = [f"Moved {n} game{'s' if n != 1 else ''} to AT0-M."]
+            parts = [tr('Moved {0} game{1} to AT0-M.').format(n, 's' if n != 1 else '')]
             if failed:
                 failed_str = "\n".join(f"• {f['name']}: {f.get('reason', 'Failed')}" for f in failed[:8])
                 if len(failed) > 8:
                     failed_str += f"\n• ...and {len(failed) - 8} more."
-                parts.append(f"Not moved (still ASSella installs):\n{failed_str}")
+                parts.append(tr('Not moved (still ASSella installs):\n{0}').format(failed_str))
             if n:
-                parts.append("Next: restart Steam. It verifies the existing files and adds the games to your library.")
+                parts.append(tr("Next: restart Steam. It verifies the existing files and adds the games to your library."))
             (ThemedMessageBox.warning if failed else ThemedMessageBox.information)(
                 self._dialog_parent(),
-                "Move to AT0-M Finished" if failed else "Moved to AT0-M",
+                tr("Move to AT0-M Finished") if failed else tr("Moved to AT0-M"),
                 "\n\n".join(parts),
             )
 
             markers_retained = result.get("markers_retained", [])
             if markers_retained:
                 retained_str = "\n".join(
-                    f"• {m['name']}: {m.get('reason', 'marker kept for retry')}"
+                    tr('• {0}: {1}').format(m['name'], m.get('reason', tr('marker kept for retry')))
                     for m in markers_retained[:8]
                 )
                 if len(markers_retained) > 8:
                     retained_str += f"\n• ...and {len(markers_retained) - 8} more."
                 ThemedMessageBox.warning(
                     self._dialog_parent(),
-                    "ASSella Markers Left In Place",
-                    "Markers were retained where the migration did not finish safely, "
-                    "so those games can be retried:\n\n"
-                    f"{retained_str}",
+                    tr("ASSella Markers Left In Place"),
+                    tr('Markers were retained where the migration did not finish safely, so those games can be retried:\n\n{0}').format(retained_str,),
                 )
 
             if acf_pending:
@@ -1157,10 +1146,8 @@ class LibraryActionsMixin:
                     pending_str += f"\n• ...and {len(acf_pending) - 8} more."
                 ThemedMessageBox.warning(
                     self._dialog_parent(),
-                    "Steam Manifest Adoption Deferred",
-                    "Steam is running, so the appmanifest files were left untouched "
-                    "(Steam rewrites them on exit and would discard the change).\n\n"
-                    f"Close Steam and run the migration again for these games:\n{pending_str}",
+                    tr("Steam Manifest Adoption Deferred"),
+                    tr('Steam is running, so the appmanifest files were left untouched (Steam rewrites them on exit and would discard the change).\n\nClose Steam and run the migration again for these games:\n{0}').format(pending_str,),
                 )
 
             # Depots that were not mounted must be reported: the user asked
@@ -1175,12 +1162,12 @@ class LibraryActionsMixin:
             for m in migrated:
                 name = m.get("name") or m.get("appid", "")
                 if m.get("excluded_depots"):
-                    skipped.append((name, "no decryption key", list(m["excluded_depots"])))
+                    skipped.append((name, tr("no decryption key"), list(m["excluded_depots"])))
                 if m.get("unmounted_depots"):
-                    skipped.append((name, "not mounted by SLSsteam", list(m["unmounted_depots"])))
+                    skipped.append((name, tr("not mounted by SLSsteam"), list(m["unmounted_depots"])))
                 if m.get("excluded_out_of_scope"):
                     skipped.append(
-                        (name, "outside the selected depot scope", list(m["excluded_out_of_scope"]))
+                        (name, tr("outside the selected depot scope"), list(m["excluded_out_of_scope"]))
                     )
             if skipped:
                 lines = []
@@ -1191,10 +1178,8 @@ class LibraryActionsMixin:
                 skipped_str = "\n".join(lines)
                 ThemedMessageBox.warning(
                     self._dialog_parent(),
-                    "Depots Not Mounted",
-                    "Some depots of these games were not mounted in SLSsteam, so "
-                    "that content is not served for them:\n\n"
-                    f"{skipped_str}",
+                    tr("Depots Not Mounted"),
+                    tr('Some depots of these games were not mounted in SLSsteam, so that content is not served for them:\n\n{0}').format(skipped_str,),
                 )
 
         self._batch_atom_worker.progress.connect(_on_worker_progress)
@@ -1236,14 +1221,12 @@ class LibraryActionsMixin:
             game_names_str += f"\n\u2022 ...and {len(selected_games) - 10} more."
 
         confirm_msg = (
-            f"Are you sure you want to uninstall the following {len(selected_games)} games?\n\n"
-            f"{game_names_str}\n\n"
-            "This will delete all files in the game directories and their Steam .acf files!"
+            tr('Are you sure you want to uninstall the following {0} games?\n\n{1}\n\nThis will delete all files in the game directories and their Steam .acf files!').format(len(selected_games), game_names_str)
         )
 
         reply = ThemedMessageBox.question(
             self,
-            "Confirm Batch Uninstall",
+            tr("Confirm Batch Uninstall"),
             confirm_msg,
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No
@@ -1251,7 +1234,7 @@ class LibraryActionsMixin:
         if reply != ThemedMessageBox.StandardButton.Yes:
             return
 
-        progress = ThemedProgressDialog("Uninstalling games...", None, 0, len(selected_games), self)
+        progress = ThemedProgressDialog(tr("Uninstalling games..."), None, 0, len(selected_games), self)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.show()
 
@@ -1259,7 +1242,7 @@ class LibraryActionsMixin:
         failed_names = []
 
         for idx, game_data in enumerate(selected_games):
-            progress.setLabelText(f"Uninstalling {game_data.get('game_name', 'game')}...")
+            progress.setLabelText(tr('Uninstalling {0}...').format(game_data.get('game_name', 'game'),))
             progress.setValue(idx)
             QApplication.processEvents()
 
@@ -1288,15 +1271,14 @@ class LibraryActionsMixin:
                 failed_str += f"\n\u2022 ...and {len(failed_names) - 10} more."
             ThemedMessageBox.warning(
                 self,
-                "Uninstall Summary",
-                f"Successfully uninstalled {success_count} games.\n\n"
-                f"Failed to uninstall:\n{failed_str}"
+                tr("Uninstall Summary"),
+                tr('Successfully uninstalled {0} games.\n\nFailed to uninstall:\n{1}').format(success_count, failed_str)
             )
         else:
             ThemedMessageBox.information(
                 self,
-                "Uninstall Complete",
-                f"Successfully uninstalled all {success_count} selected games."
+                tr("Uninstall Complete"),
+                tr('Successfully uninstalled all {0} selected games.').format(success_count,)
             )
 
     def _on_queue_selected(self) -> None:
@@ -1322,8 +1304,8 @@ class LibraryActionsMixin:
 
         # Disable the button so it can't be double-clicked
         self.selection_fab.setEnabled(False)
-        self.selection_fab.setText("Queueing...")
-        self.info_label.setText(f"Queueing {len(selected_games)} game(s)...")
+        self.selection_fab.setText(tr('Queueing...'))
+        self.info_label.setText(tr('Queueing {0} game(s)...').format(len(selected_games),))
 
         # Exit select mode immediately
         self.select_mode_button.setChecked(False)
@@ -1343,14 +1325,14 @@ class LibraryActionsMixin:
         for i, game_data in enumerate(selected_games):
             appid = str(game_data.get("appid", "0"))
             if appid in ("0", "N/A", "unknown"):
-                logger.warning(f"Skipping batch queue for game with invalid appid: {game_data.get('game_name')}")
+                logger.warning(tr('Skipping batch queue for game with invalid appid: {0}').format(game_data.get('game_name')))
                 continue
             try:
                 success = self._enqueue_single_game(game_data)
                 if success:
                     queued_count += 1
             except Exception as e:
-                logger.error(f"Batch queue failed for {game_data.get('game_name')}: {e}", exc_info=True)
+                logger.error(tr('Batch queue failed for {0}: {1}').format(game_data.get('game_name'), e), exc_info=True)
 
         # Update UI back on main thread
         QMetaObject.invokeMethod(
@@ -1365,9 +1347,9 @@ class LibraryActionsMixin:
     def _on_enqueue_finished(self, queued_count: int, total: int) -> None:
         """Called on main thread after background enqueueing is done."""
         if queued_count > 0:
-            self.info_label.setText(f"\u2713 Queued {queued_count} of {total} game(s) \u2014 downloads starting.")
+            self.info_label.setText(tr('✓ Queued {0} of {1} game(s) — downloads starting.').format(queued_count, total))
         else:
-            self.info_label.setText("Nothing queued. Check App IDs are valid.")
+            self.info_label.setText(tr("Nothing queued. Check App IDs are valid."))
 
     def _resolve_depot_selection(
         self,
@@ -1411,9 +1393,9 @@ class LibraryActionsMixin:
                     available = set(depots) | set((parsed_data.get("missing_depots_info") or {}).keys())
                     selected_depots = [d for d in cached_selected if d in available]
                     should_prompt = False
-                    logger.info(f"Smart selection active. Reusing cached depots for {appid}: {selected_depots}")
+                    logger.info(tr('Smart selection active. Reusing cached depots for {0}: {1}').format(appid, selected_depots))
             except Exception as e:
-                logger.warning(f"Error parsing cached depot selection: {e}")
+                logger.warning(tr('Error parsing cached depot selection: {0}').format(e))
 
         if not cached_selected and isinstance(installed_depots, list) and not is_dlc_only:
             cached_selected = [str(d) for d in installed_depots]
@@ -1468,7 +1450,7 @@ class LibraryActionsMixin:
                 # Download manifest
                 fpath, error = _api.download_manifest(appid, branch=branch)
                 if error or not fpath:
-                    logger.warning(f"Batch queue: manifest download failed for {name} (branch={branch}): {error}")
+                    logger.warning(tr('Batch queue: manifest download failed for {0} (branch={1}): {2}').format(name, branch, error))
                     return False
                 local_path = str(fpath)
                 settings.setValue(f"manifest_is_fresh/{appid}", True)
@@ -1546,7 +1528,7 @@ class LibraryActionsMixin:
                         metadata["library_path"] = storage_holder[0]
 
                 if not selected_depots:
-                    logger.info(f"Batch queue: user cancelled depot selection for {name}")
+                    logger.info(tr('Batch queue: user cancelled depot selection for {0}').format(name))
                     return False
 
                 metadata["selected_depots_list"] = selected_depots
@@ -1560,14 +1542,14 @@ class LibraryActionsMixin:
                         })
                     )
                 except Exception as e:
-                    logger.warning(f"Failed to cache depot selection: {e}")
+                    logger.warning(tr('Failed to cache depot selection: {0}').format(e))
 
             self.main_window.job_queue.add_job(local_path, metadata)
-            logger.info(f"Batch queued: {name} (appid={appid})")
+            logger.info(tr('Batch queued: {0} (appid={1})').format(name, appid))
             return True
 
         except Exception as e:
-            logger.error(f"Batch queue failed for {game_data.get('game_name')}: {e}", exc_info=True)
+            logger.error(tr('Batch queue failed for {0}: {1}').format(game_data.get('game_name'), e), exc_info=True)
             return False
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -1606,13 +1588,13 @@ class LibraryActionsMixin:
                 }}
                 """
             )
-            dlc_action = QAction("Download DLCs", self)
+            dlc_action = QAction(tr("Download DLCs"), self)
             dlc_action.triggered.connect(lambda: self._handle_steam_tab_game_clicked(game_data))
             menu.addAction(dlc_action)
 
             install_path = game_data.get("install_path")
             if install_path and os.path.isdir(install_path):
-                open_folder_action = QAction("Open Install Folder", self)
+                open_folder_action = QAction(tr("Open Install Folder"), self)
                 open_folder_action.triggered.connect(lambda: self._open_install_folder(install_path))
                 menu.addAction(open_folder_action)
 
@@ -1642,13 +1624,13 @@ class LibraryActionsMixin:
             or game_data.get("source") in ("Vapor", "at0-m", "AT0-M")
         )
 
-        verify_action = QAction("Verify Game Files", self)
+        verify_action = QAction(tr("Verify Game Files"), self)
         verify_action.triggered.connect(lambda: self._fetch_game_manifest(dict(game_data, _is_verify=True), is_verify=True))
         if is_vapor_mode:
             verify_action.setEnabled(False)
         menu.addAction(verify_action)
 
-        open_folder_action = QAction("Open Install Folder", self)
+        open_folder_action = QAction(tr("Open Install Folder"), self)
         install_path = game_data.get("install_path")
         if not install_path or not os.path.isdir(install_path):
             if is_vapor_mode or game_data.get("is_atom"):
@@ -1660,13 +1642,13 @@ class LibraryActionsMixin:
         open_folder_action.triggered.connect(lambda: self._open_folder(game_data.get("install_path") or install_path))
         menu.addAction(open_folder_action)
 
-        reset_depots_action = QAction("Reset Depot Selection", self)
+        reset_depots_action = QAction(tr("Reset Depot Selection"), self)
         reset_depots_action.triggered.connect(lambda: self._reset_depot_selection(game_data))
         if is_vapor_mode:
             reset_depots_action.setEnabled(False)
         menu.addAction(reset_depots_action)
 
-        uninstall_action = QAction("Uninstall Game", self)
+        uninstall_action = QAction(tr("Uninstall Game"), self)
         uninstall_action.triggered.connect(lambda: self._uninstall_game(game_data, None, {}))
         if is_vapor_mode:
             uninstall_action.setEnabled(False)
@@ -1686,7 +1668,7 @@ class LibraryActionsMixin:
             else:
                 subprocess.call(["xdg-open", path])
         except OSError as e:
-            logger.warning(f"[Library] Could not open the game folder: {e}")
+            logger.warning(tr('[Library] Could not open the game folder: {0}').format(e))
 
     def _confirm_action(self, title: str, message: str) -> bool:
         reply = ThemedMessageBox.question(
@@ -1722,7 +1704,7 @@ class LibraryActionsMixin:
                     if prec and prec.get("dlc_only"):
                         is_dlc_only = True
                 except Exception as e:
-                    logger.debug(f"[LibraryActions] Could not check plugin game for DLC-only mode: {e}")
+                    logger.debug(tr('[LibraryActions] Could not check plugin game for DLC-only mode: {0}').format(e))
 
         c_data = opts.get("compat", False)
         c_saves = opts.get("saves", False)
@@ -1753,7 +1735,7 @@ class LibraryActionsMixin:
                 game_data["_resolved_compatdata"] = dlg.compatdata_path
 
             if c_wipe_sls_only:
-                progress_title = "Removing integrations..."
+                progress_title = tr("Removing integrations...")
             elif is_dlc_only:
                 progress_title = "Uninstalling DLC..."
             else:
@@ -1769,7 +1751,7 @@ class LibraryActionsMixin:
                     if atom_info:
                         install_path = atom_info.get("common_path") or atom_info.get("install_path")
                 except Exception as e:
-                    logger.debug(f"[LibraryActions] Could not resolve AT0-M install info: {e}")
+                    logger.debug(tr('[LibraryActions] Could not resolve AT0-M install info: {0}').format(e))
 
             compatdata_path = None
             if platform.system() == "Linux" and appid and appid not in ("0", "N/A", "unknown"):
@@ -1781,26 +1763,18 @@ class LibraryActionsMixin:
                             compatdata_path = cp
                             break
                 except Exception as e:
-                    logger.debug(f"[LibraryActions] Error checking compatdata: {e}")
+                    logger.debug(tr('[LibraryActions] Error checking compatdata: {0}').format(e))
 
-            confirm_title = "Take away my sins"
+            confirm_title = tr("Take away my sins")
             confirm_msg = (
-                f"Are you sure you want to remove SLS integrations for '{game_name}'?\n\n"
-                "[Will Be Removed]\n"
-                "• SLSsteam configuration entries (AdditionalApps, Depots, DecryptionKeys)\n"
-                "• AT0-M plugin library registration\n"
-                "• ASSella markers (.assella, .DepotDownloader) and tracking metadata\n"
-                "• Injected proxy DLLs (EOS & Goldberg restored to genuine binaries)\n\n"
-                "[Will Be Preserved]\n"
-                f"• Game directory: {install_path or 'Intact'} (100% intact)\n"
-                "• Steam app manifest: Adopted natively (StateFlags=6)\n"
+                tr("Are you sure you want to remove SLS integrations for '{0}'?\n\n[Will Be Removed]\n• SLSsteam configuration entries (AdditionalApps, Depots, DecryptionKeys)\n• AT0-M plugin library registration\n• ASSella markers (.assella, .DepotDownloader) and tracking metadata\n• Injected proxy DLLs (EOS & Goldberg restored to genuine binaries)\n\n[Will Be Preserved]\n• Game directory: {1} (100% intact)\n• Steam app manifest: Adopted natively (StateFlags=6)\n").format(game_name, install_path or tr('Intact'))
             )
             if compatdata_path:
-                confirm_msg += f"• Proton prefix (Windows saves): {compatdata_path}\n"
+                confirm_msg += tr('• Proton prefix (Windows saves): {0}\n').format(compatdata_path)
             else:
-                confirm_msg += "• Proton prefix: Intact / not modified\n"
-            confirm_msg += "• Steam Cloud saves & achievements (intact)\n"
-            progress_title = "Removing integrations..."
+                confirm_msg += tr("• Proton prefix: Intact / not modified\n")
+            confirm_msg += tr("• Steam Cloud saves & achievements (intact)\n")
+            progress_title = tr("Removing integrations...")
 
             if not opts.get("skip_confirm"):
                 reply = ThemedMessageBox.question(
@@ -1888,17 +1862,17 @@ class LibraryActionsMixin:
                 summary = getattr(self.game_manager, "last_uninstall_summary", None)
             ThemedMessageBox.information(
                 parent,
-                "Uninstall Complete",
+                tr("Uninstall Complete"),
                 summary or "Operation completed successfully."
             )
             if self._details_dialog:
                 try:
                     self._details_dialog.accept()
                 except RuntimeError as e:
-                    logger.debug(f"[Library] Could not close the details dialog: {e}")
+                    logger.debug(tr('[Library] Could not close the details dialog: {0}').format(e))
             self._refresh_game_list()
         else:
-            ThemedMessageBox.critical(parent, "Error", f"Failed: {error}")
+            ThemedMessageBox.critical(parent, tr("Error"), tr('Failed: {0}').format(error,))
 
     last_wipe_summary = None
 
@@ -1919,7 +1893,7 @@ class LibraryActionsMixin:
                 if atom_info:
                     install_path = atom_info.get("common_path") or atom_info.get("install_path") or ""
             except Exception as e:
-                logger.debug(f"Could not resolve AT0-M install info in wipe_sls_only: {e}")
+                logger.debug(tr('Could not resolve AT0-M install info in wipe_sls_only: {0}').format(e))
 
         # 1. Discover all associated DLC AppIDs and Depot IDs
         target_ids = {appid} if appid and appid not in ("0", "N/A", "unknown") else set()
@@ -1936,7 +1910,7 @@ class LibraryActionsMixin:
                         if str(d_id).strip().isdigit():
                             dlc_ids.add(str(d_id).strip())
         except Exception as e:
-            logger.debug(f"Could not read DlcData for AppID {appid}: {e}")
+            logger.debug(tr('Could not read DlcData for AppID {0}: {1}').format(appid, e))
 
         try:
             from utils.dlc_helpers import get_all_dlcs_for_app
@@ -1947,7 +1921,7 @@ class LibraryActionsMixin:
                     if did.isdigit():
                         dlc_ids.add(did)
         except Exception as e:
-            logger.debug(f"Could not fetch known DLCs for AppID {appid}: {e}")
+            logger.debug(tr('Could not fetch known DLCs for AppID {0}: {1}').format(appid, e))
 
         try:
             from utils.helpers import get_base_path
@@ -1958,7 +1932,7 @@ class LibraryActionsMixin:
                     if parts and parts[0].strip().isdigit():
                         depot_ids.add(parts[0].strip())
         except Exception as e:
-            logger.debug(f"Could not read depot IDs from {appid}.depot: {e}")
+            logger.debug(tr('Could not read depot IDs from {0}.depot: {1}').format(appid, e))
 
         target_ids.update(dlc_ids)
         target_ids.update(depot_ids)
@@ -2008,11 +1982,11 @@ class LibraryActionsMixin:
                             sec,
                             pattern,
                             f"Removed {tid} from {sec}",
-                            f"Failed to remove {tid} from {sec}: {{e}}",
+                            tr('Failed to remove {0} from {1}: {{e}}').format(tid, sec),
                         )
 
                 logger.info(
-                    f"I bought the game: Removed AppID {appid} and related IDs {target_ids} from SLS config"
+                    tr('I bought the game: Removed AppID {0} and related IDs {1} from SLS config').format(appid, target_ids)
                 )
 
             # Unregister from AT0-M plugin library
@@ -2021,16 +1995,16 @@ class LibraryActionsMixin:
                     from utils.plugin_games import unregister_plugin_game
                     unregister_plugin_game(appid)
                 except Exception as e:
-                    logger.debug(f"Failed to unregister plugin game {appid} in wipe_sls_only: {e}")
+                    logger.debug(tr('Failed to unregister plugin game {0} in wipe_sls_only: {1}').format(appid, e))
 
             # Notify SLSsteam of config updates without dispatching uninstall commands to Steam client
             try:
                 from utils.sls_bridge import SLSBridge
                 SLSBridge.notify_reload()
             except Exception as notify_err:
-                logger.debug(f"SLS reload notification error in wipe_sls_only: {notify_err}")
+                logger.debug(tr('SLS reload notification error in wipe_sls_only: {0}').format(notify_err))
         except Exception as e:
-            logger.error(f"Error cleaning SLS config for {appid}: {e}", exc_info=True)
+            logger.error(tr('Error cleaning SLS config for {0}: {1}').format(appid, e), exc_info=True)
             errors.append(f"SLS config: {e}")
 
         # Prime existing appmanifest ACF file for Steam native adoption if present
@@ -2048,9 +2022,9 @@ class LibraryActionsMixin:
                     if acf_path.is_file():
                         set_acf_state_flags(acf_path, 6)
                         acf_adopted = True
-                        logger.info(f"I bought the game: Set StateFlags=6 on {acf_path} for Steam adoption")
+                        logger.info(tr('I bought the game: Set StateFlags=6 on {0} for Steam adoption').format(acf_path))
             except Exception as acf_err:
-                logger.debug(f"Failed to prime ACF for {appid} in wipe_sls_only: {acf_err}")
+                logger.debug(tr('Failed to prime ACF for {0} in wipe_sls_only: {1}').format(appid, acf_err))
 
         # On Windows, clean GreenLuma AppList files if wrapper mode is enabled
         if platform.system() == "Windows" and appid and appid.isdigit():
@@ -2070,11 +2044,11 @@ class LibraryActionsMixin:
                                             c = f.read().strip()
                                         if c in target_ids:
                                             os.remove(fpath)
-                                            logger.info(f"I bought the game: Removed GreenLuma AppList file {fpath}")
+                                            logger.info(tr('I bought the game: Removed GreenLuma AppList file {0}').format(fpath))
                                     except Exception as f_err:
-                                        logger.debug(f"Failed removing GreenLuma file {fpath}: {f_err}")
+                                        logger.debug(tr('Failed removing GreenLuma file {0}: {1}').format(fpath, f_err))
             except Exception as gl_err:
-                logger.debug(f"GreenLuma AppList cleanup failed in wipe_sls_only: {gl_err}")
+                logger.debug(tr('GreenLuma AppList cleanup failed in wipe_sls_only: {0}').format(gl_err))
 
         # 3. Restore original EOS binaries and remove EOS proxy (if applied)
         if install_path and os.path.isdir(install_path):
@@ -2083,9 +2057,9 @@ class LibraryActionsMixin:
                 status = EOSDetector.get_proxy_status(install_path)
                 if status in ("active", "stale"):
                     EOSDetector.remove_proxy(install_path)
-                    logger.info(f"I bought the game: Removed EOS proxy and restored original DLL in {install_path}")
+                    logger.info(tr('I bought the game: Removed EOS proxy and restored original DLL in {0}').format(install_path))
             except Exception as e:
-                logger.error(f"Error removing EOS proxy for {appid}: {e}", exc_info=True)
+                logger.error(tr('Error removing EOS proxy for {0}: {1}').format(appid, e), exc_info=True)
                 errors.append(f"EOS proxy: {e}")
 
         # 4. Restore Goldberg emulator backups (if applied)
@@ -2102,7 +2076,7 @@ class LibraryActionsMixin:
                                 try:
                                     os.remove(aid_txt)
                                 except Exception as e:
-                                    logger.debug(f"[Library] Could not remove {aid_txt}: {e}")
+                                    logger.debug(tr('[Library] Could not remove {0}: {1}').format(aid_txt, e))
                             for fname in files:
                                 if fname.lower().endswith((".dll.valve", ".so.valve")):
                                     orig_name = fname[:-6]
@@ -2112,14 +2086,14 @@ class LibraryActionsMixin:
                                         try:
                                             os.remove(orig_path)
                                         except Exception as e:
-                                            logger.debug(f"[Library] Could not remove {orig_path}: {e}")
+                                            logger.debug(tr('[Library] Could not remove {0}: {1}').format(orig_path, e))
                                     try:
                                         os.rename(bak_path, orig_path)
-                                        logger.info(f"I bought the game: Restored Goldberg backup {orig_name} in {root}")
+                                        logger.info(tr('I bought the game: Restored Goldberg backup {0} in {1}').format(orig_name, root))
                                     except Exception as r_err:
-                                        logger.warning(f"Failed to restore {bak_path}: {r_err}")
+                                        logger.warning(tr('Failed to restore {0}: {1}').format(bak_path, r_err))
             except Exception as gb_err:
-                logger.error(f"Error restoring Goldberg backups for {appid}: {gb_err}")
+                logger.error(tr('Error restoring Goldberg backups for {0}: {1}').format(appid, gb_err))
                 errors.append(f"Goldberg restore: {gb_err}")
 
         # 5. Remove .DepotDownloader, .assella and legacy marker folders (leave game files intact)
@@ -2132,9 +2106,9 @@ class LibraryActionsMixin:
                             shutil.rmtree(marker_path)
                         else:
                             os.remove(marker_path)
-                        logger.info(f"I bought the game: Removed {marker_name} from {install_path}")
+                        logger.info(tr('I bought the game: Removed {0} from {1}').format(marker_name, install_path))
                     except Exception as e:
-                        logger.error(f"Error removing {marker_name}: {e}")
+                        logger.error(tr('Error removing {0}: {1}').format(marker_name, e))
                         errors.append(f"{marker_name}: {e}")
 
         # 6. Remove .depot tracking file and custom depot definitions
@@ -2142,12 +2116,12 @@ class LibraryActionsMixin:
             depot_file = Path(get_base_path()) / "depots" / f"{appid}.depot"
             if depot_file.exists():
                 depot_file.unlink()
-                logger.info(f"I bought the game: Removed depot file {depot_file}")
+                logger.info(tr('I bought the game: Removed depot file {0}').format(depot_file))
             custom_depot = Path(get_base_path()) / "depots" / f"{appid}_custom.json"
             if custom_depot.exists():
                 custom_depot.unlink()
         except Exception as e:
-            logger.error(f"Error removing depot files for {appid}: {e}")
+            logger.error(tr('Error removing depot files for {0}: {1}').format(appid, e))
             errors.append(f".depot tracking: {e}")
 
         # 7. Clear QSettings branch, build, and manifest cache keys
@@ -2171,7 +2145,7 @@ class LibraryActionsMixin:
                 ):
                     settings.remove(key)
         except Exception as _set_err:
-            logger.debug(f"Failed to clear settings keys for appid {appid}: {_set_err}")
+            logger.debug(tr('Failed to clear settings keys for appid {0}: {1}').format(appid, _set_err))
 
         # 8. Clear update status cache for the game and its target IDs
         try:
@@ -2181,7 +2155,7 @@ class LibraryActionsMixin:
                 usc.clear_status(str(tid))
             usc.save()
         except Exception as _usc_err:
-            logger.debug(f"Failed to clear update status cache in wipe_sls_only: {_usc_err}")
+            logger.debug(tr('Failed to clear update status cache in wipe_sls_only: {0}').format(_usc_err))
 
         compatdata_path = None
         if platform.system() == "Linux" and appid and appid not in ("0", "N/A", "unknown"):
@@ -2193,36 +2167,36 @@ class LibraryActionsMixin:
                         compatdata_path = cp
                         break
             except Exception as e:
-                logger.debug(f"Error checking compatdata in wipe_sls_only: {e}")
+                logger.debug(tr('Error checking compatdata in wipe_sls_only: {0}').format(e))
 
         summary_lines = [
-            f"Cleaned integrations for '{game_data.get('game_name', appid)}'.",
+            tr("Cleaned integrations for '{0}'.").format(game_data.get('game_name', appid)),
             "",
-            "[Cleaned]",
-            "• SLSsteam configuration entries",
-            "• AT0-M plugin library registration",
-            "• ASSella & DepotDownloader markers",
-            f"• Depot tracking metadata ({appid}.depot)",
+            tr("[Cleaned]"),
+            tr("• SLSsteam configuration entries"),
+            tr("• AT0-M plugin library registration"),
+            tr("• ASSella & DepotDownloader markers"),
+            tr('• Depot tracking metadata ({0}.depot)').format(appid),
         ]
         if platform.system() == "Windows":
-            summary_lines.append("• GreenLuma AppList entries (if present)")
+            summary_lines.append(tr("• GreenLuma AppList entries (if present)"))
         summary_lines.extend([
             "",
-            "[Preserved & Adopted]",
-            f"• Game directory: {install_path or 'Intact'} (100% intact)",
+            tr("[Preserved & Adopted]"),
+            tr('• Game directory: {0} (100% intact)').format(install_path or tr('Intact')),
         ])
         if acf_adopted:
-            summary_lines.append("• Steam app manifest: Primed for native verification (StateFlags=6)")
+            summary_lines.append(tr("• Steam app manifest: Primed for native verification (StateFlags=6)"))
         else:
-            summary_lines.append("• Steam app manifest: Steam will discover existing files upon install")
+            summary_lines.append(tr("• Steam app manifest: Steam will discover existing files upon install"))
         if compatdata_path:
-            summary_lines.append(f"• Proton prefix (Windows saves): {compatdata_path} (intact)")
+            summary_lines.append(tr('• Proton prefix (Windows saves): {0} (intact)').format(compatdata_path))
         else:
-            summary_lines.append("• Proton prefix: Intact / not modified")
+            summary_lines.append(tr("• Proton prefix: Intact / not modified"))
         summary_lines.extend([
-            "• Local & Steam Cloud saves (intact)",
+            tr("• Local & Steam Cloud saves (intact)"),
             "",
-            "Please restart Steam so your legitimate purchase can verify and adopt the installed files.",
+            tr("Please restart Steam so your legitimate purchase can verify and adopt the installed files."),
         ])
         LibraryActionsMixin.last_wipe_summary = "\n".join(summary_lines)
 
@@ -2266,36 +2240,34 @@ class LibraryActionsMixin:
             if dlg.choice == ACTION_DELETE_ACF:
                 try:
                     os.remove(acf)
-                    logger.info(f"[Library] Deleted ACF manifest {acf} for {appid} (AT0-M mode)")
+                    logger.info(tr('[Library] Deleted ACF manifest {0} for {1} (AT0-M mode)').format(acf, appid))
                     ThemedMessageBox.information(
                         self,
-                        "Manifest Removed",
-                        f"Deleted {os.path.basename(acf)}.\n\n"
-                        "Please restart Steam now so Steam client can cleanly discover and adopt the installed files."
+                        tr("Manifest Removed"),
+                        tr('Deleted {0}.\n\nPlease restart Steam now so Steam client can cleanly discover and adopt the installed files.').format(os.path.basename(acf),)
                     )
                     if hasattr(self, "game_manager") and self.game_manager:
                         try:
                             self.game_manager.scan_steam_libraries_async()
                         except Exception as e:
-                            logger.debug(f"[Library] Steam library rescan request failed: {e}")
+                            logger.debug(tr('[Library] Steam library rescan request failed: {0}').format(e))
                 except Exception as e:
-                    logger.warning(f"Could not remove manifest file {acf}: {e}")
-                    ThemedMessageBox.critical(self, "Error", f"Could not remove manifest file {acf}:\n{e}")
+                    logger.warning(tr('Could not remove manifest file {0}: {1}').format(acf, e))
+                    ThemedMessageBox.critical(self, tr("Error"), tr('Could not remove manifest file {0}:\n{1}').format(acf, e))
                 return
 
             elif dlg.choice == ACTION_MARK_UPDATE:
                 from utils.steam_acf import set_acf_state_flags
                 ok = set_acf_state_flags(acf, 6)
                 if ok:
-                    logger.info(f"[Library] Set StateFlags=6 on ACF {acf} for {appid} (AT0-M mode)")
+                    logger.info(tr('[Library] Set StateFlags=6 on ACF {0} for {1} (AT0-M mode)').format(acf, appid))
                     ThemedMessageBox.information(
                         self,
-                        "Installation Set to Update",
-                        f"Set state to update required (StateFlags=6) for {game_data.get('game_name', appid)}.\n\n"
-                        "Steam will now show an update available to verify and adopt existing files. Please restart Steam."
+                        tr("Installation Set to Update"),
+                        tr('Set state to update required (StateFlags=6) for {0}.\n\nSteam will now show an update available to verify and adopt existing files. Please restart Steam.').format(game_data.get('game_name', appid),)
                     )
                 else:
-                    logger.warning(f"Could not set StateFlags on manifest file {acf}")
+                    logger.warning(tr('Could not set StateFlags on manifest file {0}').format(acf))
                 return
         # First try: repair the ACF in-place if it exists and is broken (ASSella mode)
         elif acf_existed:
@@ -2314,40 +2286,39 @@ class LibraryActionsMixin:
                     acf, appid, depot_ids, game_data
                 )
                 if status == "written":
-                    logger.info(f"[Library] In-place ACF repair succeeded for {appid}")
+                    logger.info(tr('[Library] In-place ACF repair succeeded for {0}').format(appid))
                     ThemedMessageBox.information(
-                        self, "Done",
-                        f"Installation repaired for {game_data.get('game_name', appid)}. "
-                        "Steam should now recognize it as fully installed."
+                        self, tr("Done"),
+                        tr('Installation repaired for {0}. Steam should now recognize it as fully installed.').format(game_data.get('game_name', appid),)
                     )
                     if hasattr(self, "game_manager") and self.game_manager:
                         try:
                             self.game_manager.scan_steam_libraries_async()
                         except Exception as e:
-                            logger.debug(f"[Library] Steam library rescan request failed: {e}")
+                            logger.debug(tr('[Library] Steam library rescan request failed: {0}').format(e))
                     return
                 elif status == "skipped":
                     # ACF is already valid — nothing to do
                     ThemedMessageBox.information(
-                        self, "Done",
-                        f"{game_data.get('game_name', appid)} ACF looks healthy — nothing to fix."
+                        self, tr("Done"),
+                        tr('{0} ACF looks healthy — nothing to fix.').format(game_data.get('game_name', appid),)
                     )
                     return
             except Exception as e:
-                logger.warning(f"[Library] In-place ACF repair failed for {appid}: {e}")
+                logger.warning(tr('[Library] In-place ACF repair failed for {0}: {1}').format(appid, e))
 
             # If in-place repair didn't work, ask user before deleting
             if not self._confirm_action(
-                "Confirm", "Remove manifest file? Steam will re-verify files."
+                tr("Confirm"), tr("Remove manifest file? Steam will re-verify files.")
             ):
                 return
             try:
                 os.remove(acf)
             except Exception as e:
-                logger.warning(f"Could not remove manifest file {acf}: {e}")
+                logger.warning(tr('Could not remove manifest file {0}: {1}').format(acf, e))
         else:
             if not self._confirm_action(
-                "Confirm", "Manifest file is missing. Repair installation and register with Steam?"
+                tr("Confirm"), tr("Manifest file is missing. Repair installation and register with Steam?")
             ):
                 return
 
@@ -2360,7 +2331,7 @@ class LibraryActionsMixin:
                         from core.native_steam.native_steam_handoff import sync_manifests_to_depotcache
                         sync_manifests_to_depotcache(appid, path)
                     except Exception as s_err:
-                        logger.debug(f"Depotcache sync during fix for {appid}: {s_err}")
+                        logger.debug(tr('Depotcache sync during fix for {0}: {1}').format(appid, s_err))
                     install_via_sls(
                         appid=appid,
                         game_name=game_data.get("game_name", ""),
@@ -2377,7 +2348,7 @@ class LibraryActionsMixin:
                 else:
                     patch_acf_via_sls(appid, library_path=path)
             except Exception as sls_err:
-                logger.warning(f"SLS install error during fix for {appid}: {sls_err}")
+                logger.warning(tr('SLS install error during fix for {0}: {1}').format(appid, sls_err))
 
         # Fallback: regenerate ACF if manifest still missing after failed repair (only for non-AT0-M games)
         if not is_at0m and not os.path.exists(acf):
@@ -2388,7 +2359,7 @@ class LibraryActionsMixin:
                     from core.steam_api import get_depot_info_from_api
                     info = get_depot_info_from_api(appid)
                 except Exception as e:
-                    logger.debug(f"[Library] Could not look up depot info for {appid}: {e}")
+                    logger.debug(tr('[Library] Could not look up depot info for {0}: {1}').format(appid, e))
                 target_info = info or game_data
                 write_acf_file(
                     path,
@@ -2397,23 +2368,23 @@ class LibraryActionsMixin:
                     include_depots=True,
                     logger=logger,
                 )
-                logger.info(f"Fallback ACF generated during fix for {appid}")
+                logger.info(tr('Fallback ACF generated during fix for {0}').format(appid))
             except Exception as acf_err:
-                logger.warning(f"Fallback ACF generation failed during fix for {appid}: {acf_err}")
+                logger.warning(tr('Fallback ACF generation failed during fix for {0}: {1}').format(appid, acf_err))
 
         ThemedMessageBox.information(
             self,
-            "Done",
-            "Installation repaired. Steam will verify game files."
+            tr("Done"),
+            tr("Installation repaired. Steam will verify game files.")
             if not acf_existed
-            else "Manifest removed. Steam will re-verify files.",
+            else tr("Manifest removed. Steam will re-verify files."),
         )
 
         if hasattr(self, "game_manager") and self.game_manager:
             try:
                 self.game_manager.scan_steam_libraries_async()
             except Exception as e:
-                logger.debug(f"[Library] Steam library rescan request failed: {e}")
+                logger.debug(tr('[Library] Steam library rescan request failed: {0}').format(e))
 
     @staticmethod
     def _is_goldberg_applied(game_dir: str) -> bool:
@@ -2458,7 +2429,7 @@ class LibraryActionsMixin:
                                 parsed_data = zip_task.run(str(fpath))
                                 desc = parsed_data.get("depots", {}).get(d_id, {}).get("desc", "")
                             except Exception as e:
-                                logger.debug(f"[Library] Could not read the manifest description for depot {d_id}: {e}")
+                                logger.debug(tr('[Library] Could not read the manifest description for depot {0}: {1}').format(d_id, e))
                     
                     if desc:
                         desc_clean = re.sub(r"\s*-\s*Depot\s*" + re.escape(d_id), "", desc, flags=re.IGNORECASE).strip()
@@ -2467,11 +2438,11 @@ class LibraryActionsMixin:
                         depot_names.append(d_id)
                 
                 names_str = ", ".join(depot_names)
-                self.depot_status_lbl.setText(f"Status: {len(selected)} depot(s) manually chosen:\n{names_str}")
+                self.depot_status_lbl.setText(tr('Status: {0} depot(s) manually chosen:\n{1}').format(len(selected), names_str))
             except Exception:
-                self.depot_status_lbl.setText("Status: Error reading saved selection.")
+                self.depot_status_lbl.setText(tr("Status: Error reading saved selection."))
         else:
-            self.depot_status_lbl.setText("Status: Default (automatic download of all depots).")
+            self.depot_status_lbl.setText(tr("Status: Default (automatic download of all depots)."))
 
     def _reset_depot_selection(self, game_data: dict) -> None:
         appid = str(game_data.get("appid", ""))
@@ -2480,16 +2451,16 @@ class LibraryActionsMixin:
         
         self.settings.remove(f"depot_selection/{appid}")
         self._update_depot_status_label(appid)
-        ThemedMessageBox.information(self, "Reset Successful", "Depot selection has been reset to default.")
+        ThemedMessageBox.information(self, tr("Reset Successful"), tr("Depot selection has been reset to default."))
 
     def _configure_depots(self, game_data: dict) -> None:
         appid = str(game_data.get("appid", "0"))
         if appid in ("0", "N/A", "unknown"):
-            ThemedMessageBox.warning(self, "Error", "Invalid App ID.")
+            ThemedMessageBox.warning(self, tr("Error"), tr("Invalid App ID."))
             return
 
         if not morrenus_api:
-            ThemedMessageBox.critical(self, "Error", "API module missing.")
+            ThemedMessageBox.critical(self, tr("Error"), tr("API module missing."))
             return
 
         name = game_data.get("game_name", "Unknown")
@@ -2501,7 +2472,7 @@ class LibraryActionsMixin:
         else:
             from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
             self._download_progress_dialog = ThemedProgressDialog(
-                f"Downloading manifest for {name}...", "Cancel", 0, 0, self
+                tr('Downloading manifest for {0}...').format(name,), tr("Cancel"), 0, 0, self
             )
             self._download_progress_dialog.show()
 
@@ -2512,7 +2483,7 @@ class LibraryActionsMixin:
         from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
         from utils.main_thread import post_to_main_thread
         name = game_data.get("game_name", "Game")
-        progress = ThemedProgressDialog(f"Loading depots for {name}...", None, 0, 0, self._dialog_parent())
+        progress = ThemedProgressDialog(tr('Loading depots for {0}...').format(name,), None, 0, 0, self._dialog_parent())
         progress.show()
 
         def _parse_worker():
@@ -2521,14 +2492,14 @@ class LibraryActionsMixin:
                 zip_task = ProcessZipTask()
                 return zip_task.run(filepath)
             except Exception as e:
-                logger.error(f"[Library] Error parsing zip {filepath}: {e}", exc_info=True)
+                logger.error(tr('[Library] Error parsing zip {0}: {1}').format(filepath, e), exc_info=True)
                 return None
 
         def _on_parse_done(future):
             try:
                 parsed_data = future.result()
             except Exception as e:
-                logger.error(f"[Library] Worker failed parsing zip: {e}", exc_info=True)
+                logger.error(tr('[Library] Worker failed parsing zip: {0}').format(e), exc_info=True)
                 parsed_data = None
             post_to_main_thread(self._open_depot_dialog_after_parse, parsed_data, game_data, progress)
 
@@ -2540,10 +2511,10 @@ class LibraryActionsMixin:
             if progress:
                 progress.close()
         except Exception as _silent_err:
-            logger.debug("[actions] _open_depot_dialog_after_parse: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[actions] _open_depot_dialog_after_parse: ignored %s"), _silent_err, exc_info=False)
 
         if not parsed_data or not parsed_data.get("depots"):
-            ThemedMessageBox.warning(self, "No Depots Found", "Could not parse depots for this game.")
+            ThemedMessageBox.warning(self, tr("No Depots Found"), tr("Could not parse depots for this game."))
             return
 
         try:
@@ -2559,7 +2530,7 @@ class LibraryActionsMixin:
                         data = json.loads(saved_val)
                         selected_depots = data.get("selected", [])
                     except Exception as e:
-                        logger.debug(f"[Library] Could not read the saved depot selection: {e}")
+                        logger.debug(tr('[Library] Could not read the saved depot selection: {0}').format(e))
 
                 depot_dialog = DepotSelectionDialog(
                     parsed_data["appid"],
@@ -2587,7 +2558,7 @@ class LibraryActionsMixin:
                             for c_did in chosen:
                                 db.clear_missing_hubcap_depot(appid, str(c_did))
                         except Exception as e:
-                            logger.debug(f"[Library] Could not clear recovered-depot records for {appid}: {e}")
+                            logger.debug(tr('[Library] Could not clear recovered-depot records for {0}: {1}').format(appid, e))
                         all_available_keys = list(depot_dialog.depots.keys()) if hasattr(depot_dialog, "depots") else list(depots.keys())
                         all_depots_dict = depot_dialog.depots if hasattr(depot_dialog, "depots") else depots
                         self.settings.setValue(
@@ -2622,15 +2593,15 @@ class LibraryActionsMixin:
                                     app_token=rec.get("token") or (game_data.get("app_token") or game_data.get("token") if game_data else None),
                                 )
                             except Exception as _e:
-                                logger.warning(f"Could not sync AT0-M depots after selection: {_e}")
+                                logger.warning(tr('Could not sync AT0-M depots after selection: {0}').format(_e))
 
                         self._update_depot_status_label(appid)
-                        ThemedMessageBox.information(self, "Success", "Depot selection saved successfully.")
+                        ThemedMessageBox.information(self, tr("Success"), tr("Depot selection saved successfully."))
                     else:
-                        ThemedMessageBox.warning(self, "Warning", "No depots selected. Depot selection not saved.")
+                        ThemedMessageBox.warning(self, tr("Warning"), tr("No depots selected. Depot selection not saved."))
         except Exception as e:
-            logger.error(f"Failed to show depot selection dialog: {e}", exc_info=True)
-            ThemedMessageBox.critical(self, "Error", f"Failed to load depots: {e}")
+            logger.error(tr('Failed to show depot selection dialog: {0}').format(e), exc_info=True)
+            ThemedMessageBox.critical(self, tr("Error"), tr('Failed to load depots: {0}').format(e,))
 
     # ─────────────────────────────────────────────────────────────────────────
     # 5. Manifest Fetch, Smart Update & Job Submissions
@@ -2646,7 +2617,7 @@ class LibraryActionsMixin:
         if not hasattr(self, "gb_btn"):
             return
 
-        self.gb_btn.setText("Remove Goldberg" if is_applied else "Apply Goldberg")
+        self.gb_btn.setText(tr("Remove Goldberg") if is_applied else tr("Apply Goldberg"))
         self.gb_btn.setEnabled(True)
 
         if is_applied:
@@ -2670,29 +2641,29 @@ class LibraryActionsMixin:
                     from ui.dialogs.game_details.info_tab import update_validate_button
                     update_validate_button(target_dlg)
                 except Exception as _e:
-                    logger.debug(f"Could not reset dialog button: {_e}")
+                    logger.debug(tr('Could not reset dialog button: {0}').format(_e))
 
         api_key = self.settings.value("morrenus_api_key", "", type=str).strip()
         if not api_key:
             _reset_btn()
-            ThemedMessageBox.critical(self, "API Key Missing", "Please configure your Hubcap API key in Settings before downloading updates/manifests.")
+            ThemedMessageBox.critical(self, tr("API Key Missing"), tr("Please configure your Hubcap API key in Settings before downloading updates/manifests."))
             return
         if not morrenus_api:
             _reset_btn()
-            ThemedMessageBox.critical(self, "Error", "API module missing.")
+            ThemedMessageBox.critical(self, tr("Error"), tr("API module missing."))
             return
 
         app_id = str(game_data.get("appid"))
         if app_id in ("0", "N/A", "unknown"):
             _reset_btn()
-            ThemedMessageBox.critical(self, "Error", f"Invalid AppID: {app_id}")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Invalid AppID: {0}').format(app_id,))
             return
 
         if not hasattr(self, "_active_fetches"):
             self._active_fetches = set()
         if app_id in self._active_fetches:
             _reset_btn()
-            logger.warning(f"Fetch/update already in progress for AppID {app_id}, ignoring duplicate request.")
+            logger.warning(tr('Fetch/update already in progress for AppID {0}, ignoring duplicate request.').format(app_id))
             return
         self._active_fetches.add(app_id)
 
@@ -2701,7 +2672,7 @@ class LibraryActionsMixin:
 
         if not branch:
             branch = morrenus_api.get_selected_branch(app_id)
-        logger.info(f"Fetching manifest for {name} ({app_id}) on branch '{branch}'")
+        logger.info(tr("Fetching manifest for {0} ({1}) on branch '{2}'").format(name, app_id, branch))
 
         game_data = dict(game_data)
         game_data["branch"] = branch
@@ -2757,7 +2728,7 @@ class LibraryActionsMixin:
                             game_data["_recommended_build_id"] = rec_bid
                             game_data["_rec_depots"] = rec.get("depots", [])
                             game_data["_rec_overrides"] = rec.get("manifest_overrides", {})
-                            logger.info(f"[LibraryActions] User chose recommended build {rec_bid} for {name} ({app_id})")
+                            logger.info(tr('[LibraryActions] User chose recommended build {0} for {1} ({2})').format(rec_bid, name, app_id))
                         elif action == ACTION_BROWSE:
                             from ui.dialogs.build_selection_dialog import BuildSelectionDialog
                             dlg = BuildSelectionDialog(
@@ -2780,14 +2751,14 @@ class LibraryActionsMixin:
                                 _reset_btn()
                                 return
                         elif action == ACTION_LATEST:
-                            logger.info(f"[LibraryActions] User chose latest manifest build for {name} ({app_id})")
+                            logger.info(tr('[LibraryActions] User chose latest manifest build for {0} ({1})').format(name, app_id))
                         else:
                             if hasattr(self, "_active_fetches"):
                                 self._active_fetches.discard(app_id)
                             _reset_btn()
                             return
             except Exception as _rec_err:
-                logger.warning(f"[LibraryActions] Error checking voices recommendation: {_rec_err}")
+                logger.warning(tr('[LibraryActions] Error checking voices recommendation: {0}').format(_rec_err))
 
         # Local zip path (for Verify or Rollback)
         fpath = morrenus_api.get_manifest_zip_path(app_id, branch)
@@ -2813,13 +2784,12 @@ class LibraryActionsMixin:
 
                     if recovered_dids:
                         logger.info(
-                            f"[DepotDiscovery] Hubcap has recovered {len(recovered_dids)} previously missing depot(s) "
-                            f"for App {app_id}: {recovered_dids}. Forcing fresh manifest download."
+                            tr('[DepotDiscovery] Hubcap has recovered {0} previously missing depot(s) for App {1}: {2}. Forcing fresh manifest download.').format(len(recovered_dids), app_id, recovered_dids)
                         )
                         has_recovered_missing = True
                         game_data["_recovered_depot_ids"] = recovered_dids
             except Exception as _disc_err:
-                logger.debug(f"[DepotDiscovery] Error checking recovered depots for {app_id}: {_disc_err}")
+                logger.debug(tr('[DepotDiscovery] Error checking recovered depots for {0}: {1}').format(app_id, _disc_err))
 
         # Check if local build is older than remote branch build
         branch_bid = str(self.settings.value(f"last_checked_branch_buildid/{app_id}", "")).strip()
@@ -2850,7 +2820,7 @@ class LibraryActionsMixin:
             local_path = str(fpath)
 
         if local_path and not download_only:
-            logger.info(f"Using local manifest zip for verify/rollback: {local_path}")
+            logger.info(tr('Using local manifest zip for verify/rollback: {0}').format(local_path))
             if hasattr(self, "_active_fetches"):
                 self._active_fetches.discard(app_id)
             self._submit_job(local_path, game_data, dialog)
@@ -2863,22 +2833,20 @@ class LibraryActionsMixin:
                 from managers.depot_key_manager import DepotKeyManager
                 dkm = DepotKeyManager()
                 if dkm.has_depot_keys(app_id):
-                    logger.info(f"[Smart Update] Routing {name} ({app_id}) branch '{branch}' through SmartUpdateTask")
+                    logger.info(tr("[Smart Update] Routing {0} ({1}) branch '{2}' through SmartUpdateTask").format(name, app_id, branch))
                     self._handle_smart_update(app_id, name, game_data, dialog, branch=branch)
                     return
                 else:
                     logger.warning(
-                        f"[Smart Update] {name} ({app_id}): no cached keys — "
-                        "falling back to classic path. Run a full manifest fetch to enable Smart Mode."
+                        tr('[Smart Update] {0} ({1}): no cached keys — falling back to classic path. Run a full manifest fetch to enable Smart Mode.').format(name, app_id)
                     )
                     QTimer.singleShot(0, lambda: ThemedMessageBox.information(
                         self,
-                        "Smart Update Mode",
-                        f"Smart Update Mode is enabled but {name} has no cached depot keys yet.\n\n"
-                        "Using classic fetch. Smart Mode will activate automatically after the first successful fetch."
+                        tr("Smart Update Mode"),
+                        tr('Smart Update Mode is enabled but {0} has no cached depot keys yet.\n\nUsing classic fetch. Smart Mode will activate automatically after the first successful fetch.').format(name,)
                     ))
             except Exception as _smart_err:
-                logger.error(f"[Smart Update] Smart mode routing error for {app_id}: {_smart_err}")
+                logger.error(tr('[Smart Update] Smart mode routing error for {0}: {1}').format(app_id, _smart_err))
 
         if not local_path:
             if download_only:
@@ -2903,13 +2871,13 @@ class LibraryActionsMixin:
                 if hasattr(dialog, "_update_validate_button_state"):
                     dialog._update_validate_button_state()
         except Exception as e:
-            logger.debug(f"[Library] Could not reset the validate button: {e}")
+            logger.debug(tr('[Library] Could not reset the validate button: {0}').format(e))
 
     def _use_local_verify_bundle(self, app_id: str, game_data: dict, dialog, local_zip: str) -> None:
         """Submit the local bundle for verification (fetch marked complete)."""
         if hasattr(self, "_active_fetches"):
             self._active_fetches.discard(str(app_id))
-        logger.info(f"[VerifyFlow] Verifying against local bundle: {local_zip}")
+        logger.info(tr('[VerifyFlow] Verifying against local bundle: {0}').format(local_zip))
         self._submit_job(local_zip, game_data, dialog)
 
     def _run_verify_resolution(self, app_id: str, branch: str, name: str,
@@ -2925,7 +2893,7 @@ class LibraryActionsMixin:
             try:
                 outcome = self._resolve_verify_outcome(app_id, branch, game_data, fpath)
             except Exception as e:
-                logger.error(f"[VerifyFlow] Resolution failed for AppID {app_id}: {e}", exc_info=True)
+                logger.error(tr('[VerifyFlow] Resolution failed for AppID {0}: {1}').format(app_id, e), exc_info=True)
                 outcome = ("error", str(e))
             try:
                 QMetaObject.invokeMethod(
@@ -2936,11 +2904,11 @@ class LibraryActionsMixin:
                         outcome, app_id, branch, name, game_data, dialog, fpath)),
                 )
             except Exception as e:
-                logger.error(f"[VerifyFlow] Failed to marshal resolution result: {e}")
+                logger.error(tr('[VerifyFlow] Failed to marshal resolution result: {0}').format(e))
                 try:
                     self._cancel_verify_fetch(app_id, dialog)
                 except Exception as e:
-                    logger.debug(f"[VerifyFlow] Could not cancel the fetch while handling an error: {e}")
+                    logger.debug(tr('[VerifyFlow] Could not cancel the fetch while handling an error: {0}').format(e))
 
         self.executor.submit(_work)
         return True
@@ -2983,14 +2951,14 @@ class LibraryActionsMixin:
         live_gids = _vf.resolve_live_gids(live_depots, branch)
 
         if decision == _vf.LOCAL_CURRENT:
-            logger.info(f"[VerifyFlow] Local bundle 100% matches live PICS for AppID {app_id}; 0 fetch.")
+            logger.info(tr('[VerifyFlow] Local bundle 100% matches live PICS for AppID {0}; 0 fetch.').format(app_id))
             return ("local", local_zip, live_gids)
 
         if decision == _vf.PROVIDER_REFRESH:
             names = ", ".join(
                 f"{e.get('name') or e['depot_id']} [{e['depot_id']}]" for e in refreshable
             )
-            logger.info(f"[VerifyFlow] Refreshing {len(refreshable)} stale depot(s) via provider: {names}")
+            logger.info(tr('[VerifyFlow] Refreshing {0} stale depot(s) via provider: {1}').format(len(refreshable), names))
             _, failed = _vf.refresh_via_provider(app_id, branch, local_zip, refreshable)
             return ("refreshed", local_zip, failed, live_gids)
 
@@ -3005,7 +2973,7 @@ class LibraryActionsMixin:
         try:
             kind = outcome[0] if outcome else "error"
             if kind == "download_full":
-                logger.info(f"[VerifyFlow] No local bundle for AppID {app_id}; fetching full manifest.")
+                logger.info(tr('[VerifyFlow] No local bundle for AppID {0}; fetching full manifest.').format(app_id))
                 self._handle_download_manifest(app_id, name, game_data, dialog, branch=branch)
             elif kind == "offline":
                 _, local_zip = outcome
@@ -3028,20 +2996,20 @@ class LibraryActionsMixin:
                 self._verify_hubcap_choice(app_id, branch, name, game_data, dialog,
                                            local_zip, refreshable, hubcap_needed, live_gids)
             else:
-                logger.error(f"[VerifyFlow] Resolution error for AppID {app_id}: {outcome[1] if len(outcome) > 1 else '?'}")
+                logger.error(tr('[VerifyFlow] Resolution error for AppID {0}: {1}').format(app_id, outcome[1] if len(outcome) > 1 else '?'))
                 try:
-                    ThemedMessageBox.warning(self, "Verify Failed",
-                                        f"Could not resolve manifests for '{name}':\n{outcome[1] if len(outcome) > 1 else 'unknown error'}")
+                    ThemedMessageBox.warning(self, tr("Verify Failed"),
+                                        tr("Could not resolve manifests for '{0}':\n{1}").format(name, outcome[1] if len(outcome) > 1 else 'unknown error'))
                 except Exception as e:
-                    logger.debug(f"[VerifyFlow] Could not show the resolution error: {e}")
+                    logger.debug(tr('[VerifyFlow] Could not show the resolution error: {0}').format(e))
                 self._cancel_verify_fetch(app_id, dialog)
         except Exception as e:
             # Dialog may have been closed while resolving; never strand the fetch.
-            logger.debug(f"[VerifyFlow] Resolution continuation failed: {e}")
+            logger.debug(tr('[VerifyFlow] Resolution continuation failed: {0}').format(e))
             try:
                 self._cancel_verify_fetch(app_id, dialog)
             except Exception as e:
-                logger.debug(f"[VerifyFlow] Could not cancel the fetch after a resolution failure: {e}")
+                logger.debug(tr('[VerifyFlow] Could not cancel the fetch after a resolution failure: {0}').format(e))
 
     def _verify_refresh_failed_notice(self, app_id: str, game_data: dict,
                                         dialog, local_zip: str,
@@ -3050,16 +3018,12 @@ class LibraryActionsMixin:
         """Main thread: latest manifests unreachable for some depots."""
         failed_ids = [str(d) for d, _ in failed]
         failed_desc = ", ".join(f"{did} ({err})" for did, err in failed)
-        logger.warning(f"[VerifyFlow] Provider refresh failed for: {failed_desc}")
+        logger.warning(tr('[VerifyFlow] Provider refresh failed for: {0}').format(failed_desc))
         action = ThemedMessageBox.choices(
             self,
-            "Latest Manifests Unreachable",
-            "ASSella could not fetch the latest manifests for "
-            f"{len(failed)} depot(s) ({', '.join(failed_ids)}) "
-            "from Steam CDN or Hubcap.\n\n"
-            "You can verify against your local manifests instead, but files "
-            "in those depots will be checked against the older version.",
-            [("Verify With Local", "local"), ("Cancel", "cancel")],
+            tr("Latest Manifests Unreachable"),
+            tr('ASSella could not fetch the latest manifests for {0} depot(s) ({1}) from Steam CDN or Hubcap.\n\nYou can verify against your local manifests instead, but files in those depots will be checked against the older version.').format(len(failed), ', '.join(failed_ids)),
+            [(tr("Verify With Local"), "local"), ("Cancel", "cancel")],
             default="local",
             severity="warning",
         )
@@ -3072,7 +3036,7 @@ class LibraryActionsMixin:
             }
             self._use_local_verify_bundle(app_id, game_data, dialog, local_zip)
         else:
-            logger.info(f"[VerifyFlow] User cancelled verify for AppID {app_id} after refresh failure")
+            logger.info(tr('[VerifyFlow] User cancelled verify for AppID {0} after refresh failure').format(app_id))
             self._cancel_verify_fetch(app_id, dialog)
 
     def _verify_hubcap_choice(self, app_id: str, branch: str, name: str,
@@ -3089,28 +3053,24 @@ class LibraryActionsMixin:
         new_desc = ", ".join(f"{n or d} [{d}]" for d, _, n in hubcap_needed)
         clicked = ThemedMessageBox.choices(
             self,
-            "New Depots Need Hubcap Fetch",
-            f"'{name}' has {len(hubcap_needed)} new depot(s) since your last fetch: "
-            f"{new_desc}.\n\n"
-            "Their encryption keys are only available via a full Hubcap bundle "
-            "download (uses daily Hubcap quota).\n\n"
-            "How do you want to verify?",
+            tr("New Depots Need Hubcap Fetch"),
+            tr("'{0}' has {1} new depot(s) since your last fetch: {2}.\n\nTheir encryption keys are only available via a full Hubcap bundle download (uses daily Hubcap quota).\n\nHow do you want to verify?").format(name, len(hubcap_needed), new_desc),
             [
-                ("Download && Verify", "fetch"),
-                ("Verify Without New Depots", "without"),
+                (tr("Download && Verify"), "fetch"),
+                (tr("Verify Without New Depots"), "without"),
                 ("Cancel", "cancel"),
             ],
             default="fetch",
             severity="question",
         )
         if clicked == "fetch":
-            logger.info(f"[VerifyFlow] User approved Hubcap full fetch for AppID {app_id}")
+            logger.info(tr('[VerifyFlow] User approved Hubcap full fetch for AppID {0}').format(app_id))
             # Stash live GIDs: the stage-2 live check then guards the Hubcap
             # bundle against ingestion lag before it is used for verification.
             game_data["_verify_live_gids"] = dict(live_gids or {})
             self._handle_download_manifest(app_id, name, game_data, dialog, branch=branch)
         elif clicked == "without":
-            logger.info(f"[VerifyFlow] Verifying AppID {app_id} without {len(hubcap_needed)} new depot(s)")
+            logger.info(tr('[VerifyFlow] Verifying AppID {0} without {1} new depot(s)').format(app_id, len(hubcap_needed)))
             game_data["_verify_live_gids"] = dict(live_gids or {})
             if refreshable:
                 self._verify_without_new_async(app_id, branch, game_data, dialog,
@@ -3118,7 +3078,7 @@ class LibraryActionsMixin:
             else:
                 self._use_local_verify_bundle(app_id, game_data, dialog, local_zip)
         else:
-            logger.info(f"[VerifyFlow] User cancelled verify for AppID {app_id} at Hubcap choice")
+            logger.info(tr('[VerifyFlow] User cancelled verify for AppID {0} at Hubcap choice').format(app_id))
             self._cancel_verify_fetch(app_id, dialog)
 
     def _verify_without_new_async(self, app_id: str, branch: str, game_data: dict,
@@ -3130,7 +3090,7 @@ class LibraryActionsMixin:
                 from core import verify_flow as _vf
                 _vf.refresh_via_provider(app_id, branch, local_zip, refreshable)
             except Exception as e:
-                logger.debug(f"[VerifyFlow] Best-effort refresh failed: {e}")
+                logger.debug(tr('[VerifyFlow] Best-effort refresh failed: {0}').format(e))
             try:
                 QMetaObject.invokeMethod(
                     self,
@@ -3140,11 +3100,11 @@ class LibraryActionsMixin:
                         app_id, game_data, dialog, local_zip)),
                 )
             except Exception as e:
-                logger.debug(f"[VerifyFlow] Marshal after best-effort refresh failed: {e}")
+                logger.debug(tr('[VerifyFlow] Marshal after best-effort refresh failed: {0}').format(e))
                 try:
                     self._cancel_verify_fetch(app_id, dialog)
                 except Exception as e:
-                    logger.debug(f"[VerifyFlow] Could not cancel the fetch after a refresh failure: {e}")
+                    logger.debug(tr('[VerifyFlow] Could not cancel the fetch after a refresh failure: {0}').format(e))
 
         self.executor.submit(_work)
 
@@ -3153,28 +3113,28 @@ class LibraryActionsMixin:
         """Steam PICS and steamcmd both failed: Retry / local / Cancel."""
         clicked = ThemedMessageBox.choices(
             self,
-            "Steam Servers Unreachable",
-            "Could not reach Steam PICS or SteamCMD to check for manifest updates, "
+            tr("Steam Servers Unreachable"),
+            tr("Could not reach Steam PICS or SteamCMD to check for manifest updates, "
             "so ASSella cannot confirm your local manifests are the latest.\n\n"
             "You can retry, verify against your local manifests (files are "
-            "checked against the cached version), or cancel.",
+            "checked against the cached version), or cancel."),
             [
-                ("Retry", "retry"),
-                ("Use Local Manifests", "local"),
+                (tr("Retry"), "retry"),
+                (tr("Use Local Manifests"), "local"),
                 ("Cancel", "cancel"),
             ],
             default="local",
             severity="warning",
         )
         if clicked == "retry":
-            logger.info(f"[VerifyFlow] Retrying live lookup for AppID {app_id}")
+            logger.info(tr('[VerifyFlow] Retrying live lookup for AppID {0}').format(app_id))
             return self._run_verify_resolution(app_id, branch, name, game_data, dialog, fpath)
         if clicked == "local":
-            logger.warning(f"[VerifyFlow] Offline verify for AppID {app_id} using possibly-stale local bundle")
+            logger.warning(tr('[VerifyFlow] Offline verify for AppID {0} using possibly-stale local bundle').format(app_id))
             game_data["_verify_offline_accepted"] = True
             self._use_local_verify_bundle(app_id, game_data, dialog, local_zip)
         else:
-            logger.info(f"[VerifyFlow] User cancelled offline verify for AppID {app_id}")
+            logger.info(tr('[VerifyFlow] User cancelled offline verify for AppID {0}').format(app_id))
             self._cancel_verify_fetch(app_id, dialog)
         return True
 
@@ -3183,7 +3143,7 @@ class LibraryActionsMixin:
         from core.tasks.smart_update_task import SmartUpdateTask
         from utils.task_runner import TaskRunner
 
-        logger.info(f"[Smart Update] Starting SmartUpdateTask for {name} ({app_id})")
+        logger.info(tr('[Smart Update] Starting SmartUpdateTask for {0} ({1})').format(name, app_id))
 
         task = SmartUpdateTask(app_id, name, branch=branch)
         runner = TaskRunner(self)
@@ -3193,7 +3153,7 @@ class LibraryActionsMixin:
         self._smart_runners.append(runner)
 
         def on_smart_finished(assembled_game_data: dict):
-            logger.info(f"[Smart Update] SmartUpdateTask finished for {name} ({app_id}) — submitting job")
+            logger.info(tr('[Smart Update] SmartUpdateTask finished for {0} ({1}) — submitting job').format(name, app_id))
             merged = dict(game_data)
             merged.update(assembled_game_data)
             tmp_path = assembled_game_data.get("zip_path") or str(morrenus_api.get_manifest_zip_path(app_id, branch))
@@ -3205,14 +3165,14 @@ class LibraryActionsMixin:
                 self._smart_runners.remove(runner)
 
         def on_needs_full_zip(reason: str):
-            logger.warning(f"[Smart Update] {name} ({app_id}) needs full zip: {reason}")
+            logger.warning(tr('[Smart Update] {0} ({1}) needs full zip: {2}').format(name, app_id, reason))
             self._handle_download_manifest(app_id, name, game_data, dialog, branch=branch)
             if runner in self._smart_runners:
                 self._smart_runners.remove(runner)
 
         def on_error(err_msg: str):
-            logger.error(f"[Smart Update] Error for {name} ({app_id}): {err_msg}")
-            ThemedMessageBox.warning(self, "Smart Update Failed", f"Smart update failed for {name}:\n{err_msg}\n\nFalling back to classic fetch.")
+            logger.error(tr('[Smart Update] Error for {0} ({1}): {2}').format(name, app_id, err_msg))
+            ThemedMessageBox.warning(self, tr("Smart Update Failed"), tr('Smart update failed for {0}:\n{1}\n\nFalling back to classic fetch.').format(name, err_msg))
             self._handle_download_manifest(app_id, name, game_data, dialog, branch=branch)
             if runner in self._smart_runners:
                 self._smart_runners.remove(runner)
@@ -3227,7 +3187,7 @@ class LibraryActionsMixin:
     def _handle_download_manifest(self, app_id, name, game_data, dialog, branch: str = None) -> None:
         """Logic separated to flatten nesting in fetch_game_manifest."""
         if not morrenus_api:
-            ThemedMessageBox.critical(self, "Error", "API module missing.")
+            ThemedMessageBox.critical(self, tr("Error"), tr("API module missing."))
             return
 
         if not branch:
@@ -3240,12 +3200,12 @@ class LibraryActionsMixin:
 
         if has_steam_overlay:
             if getattr(self, "_steam_tab_loading_overlay", None):
-                self._steam_tab_loading_overlay.set_label(f"Downloading manifest for {name}...")
+                self._steam_tab_loading_overlay.set_label(tr('Downloading manifest for {0}...').format(name))
             self._download_progress_dialog = None
         elif not download_only and not is_verify and not has_dialog_spinner:
             from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
             self._download_progress_dialog = ThemedProgressDialog(
-                f"Downloading {name}...", "Cancel", 0, 0, self
+                tr('Downloading {0}...').format(name,), tr("Cancel"), 0, 0, self
             )
             self._download_progress_dialog.show()
         else:
@@ -3290,9 +3250,9 @@ class LibraryActionsMixin:
             else:
                 self._dismiss_steam_loading_overlay()
                 if not download_only:
-                    ThemedMessageBox.critical(self, "Error", f"Failed to download manifest: {error}")
+                    ThemedMessageBox.critical(self, tr("Error"), tr('Failed to download manifest: {0}').format(error,))
                 else:
-                    logger.error(f"Background manifest download failed: {error}")
+                    logger.error(tr('Background manifest download failed: {0}').format(error))
             return
 
         if fpath:
@@ -3307,18 +3267,18 @@ class LibraryActionsMixin:
                     from core.tasks.process_zip_task import ProcessZipTask
                     zip_task = ProcessZipTask()
                     zip_task.run(fpath)
-                    logger.info(f"Refetch complete: parsed zip and imported keys/token for appid {appid}")
+                    logger.info(tr('Refetch complete: parsed zip and imported keys/token for appid {0}').format(appid))
                 except Exception as e:
-                    logger.error(f"Failed to parse zip and import keys/token for appid {appid}: {e}")
+                    logger.error(tr('Failed to parse zip and import keys/token for appid {0}: {1}').format(appid, e))
                 
                 name = game_data.get("game_name", f"App {appid}")
-                ThemedMessageBox.information(self, "Refetch Manifest", f"Refetched manifest zip successfully for {name}!")
+                ThemedMessageBox.information(self, tr("Refetch Manifest"), tr('Refetched manifest zip successfully for {0}!').format(name,))
             
             if not download_only:
                 try:
                     self._submit_job(fpath, game_data, self._details_dialog)
                 except RuntimeError as e:
-                    logger.debug(f"[Library] Could not submit the manifest job: {e}")
+                    logger.debug(tr('[Library] Could not submit the manifest job: {0}').format(e))
             elif download_only and self._details_dialog:
                 try:
                     if hasattr(self._details_dialog, "validate_btn") and self._details_dialog.validate_btn:
@@ -3326,15 +3286,15 @@ class LibraryActionsMixin:
                         self._details_dialog.validate_btn.setEnabled(True)
                     self._details_dialog._update_validate_button()
                 except RuntimeError as e:
-                    logger.debug(f"[Library] Could not reset the validate button: {e}")
+                    logger.debug(tr('[Library] Could not reset the validate button: {0}').format(e))
         else:
             self._dismiss_steam_loading_overlay()
             if not download_only:
-                ThemedMessageBox.critical(self, "Error", f"Failed: {error}")
+                ThemedMessageBox.critical(self, tr("Error"), tr('Failed: {0}').format(error,))
             else:
                 name = game_data.get("game_name", f"App {game_data.get('appid')}")
-                ThemedMessageBox.critical(self, "Refetch Manifest Error", f"Failed to refetch manifest for {name}:\n{error}")
-                logger.error(f"Background manifest download failed for appid {game_data.get('appid')}: {error}")
+                ThemedMessageBox.critical(self, tr("Refetch Manifest Error"), tr('Failed to refetch manifest for {0}:\n{1}').format(name, error))
+                logger.error(tr('Background manifest download failed for appid {0}: {1}').format(game_data.get('appid'), error))
             if self._details_dialog:
                 try:
                     if hasattr(self._details_dialog, "validate_btn") and self._details_dialog.validate_btn:
@@ -3342,19 +3302,19 @@ class LibraryActionsMixin:
                         self._details_dialog.validate_btn.setEnabled(True)
                     self._details_dialog._update_validate_button()
                 except RuntimeError as e:
-                    logger.debug(f"[Library] Could not reset the validate button: {e}")
+                    logger.debug(tr('[Library] Could not reset the validate button: {0}').format(e))
 
     def _check_hubcap_status_first(self, app_id: str, game_data: dict, dialog: QDialog) -> None:
         """Runs the Stage 1 pre-download Hubcap status check asynchronously."""
         from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
-        check_progress = ThemedProgressDialog("Checking Hubcap status...", None, 0, 0, self)
+        check_progress = ThemedProgressDialog(tr("Checking Hubcap status..."), None, 0, 0, self)
         check_progress.show()
 
         def _check_in_background():
             try:
                 res = morrenus_api.get_manifest_status(app_id)
             except Exception as e:
-                logger.error(f"Error checking Hubcap status in background: {e}")
+                logger.error(tr('Error checking Hubcap status in background: {0}').format(e))
                 res = {"error": str(e)}
             self.hubcap_status_check_complete.emit(res, game_data, dialog, check_progress)
 
@@ -3366,7 +3326,7 @@ class LibraryActionsMixin:
             try:
                 check_progress.close()
             except Exception as e:
-                logger.debug(f"[Library] Could not close the hubcap progress dialog: {e}")
+                logger.debug(tr('[Library] Could not close the hubcap progress dialog: {0}').format(e))
 
         app_id = str(game_data.get("appid"))
         name = game_data.get("game_name", "Unknown")
@@ -3376,7 +3336,7 @@ class LibraryActionsMixin:
         is_error = "error" in result if isinstance(result, dict) else True
 
         if is_error:
-            logger.warning(f"Hubcap status check returned error or invalid result for {app_id}: {result}")
+            logger.warning(tr('Hubcap status check returned error or invalid result for {0}: {1}').format(app_id, result))
             self._handle_download_manifest(app_id, name, game_data, dialog)
             return
 
@@ -3392,27 +3352,26 @@ class LibraryActionsMixin:
 
         if needs_update or update_in_progress or is_timestamp_stale:
             msg = (
-                f"Hubcap reports that its manifest for '{name}' is currently outdated/stale.\n\n"
-                "If you proceed, you might download the old version instead of the latest Steam update.\n\n"
+                tr("Hubcap reports that its manifest for '{0}' is currently outdated/stale.\n\nIf you proceed, you might download the old version instead of the latest Steam update.\n\n").format(name)
             )
             if update_in_progress:
-                msg += "Hubcap is currently processing/fetching the update. Please try again in a few minutes.\n\n"
+                msg += tr("Hubcap is currently processing/fetching the update. Please try again in a few minutes.\n\n")
             elif is_timestamp_stale:
-                msg += f"Refined Update Check: {timestamp_reason}\n\n"
+                msg += tr('Refined Update Check: {0}\n\n').format(timestamp_reason)
             else:
-                msg += "Hubcap is aware of the new Steam update, but has not ingested the new manifest yet.\n\n"
+                msg += tr("Hubcap is aware of the new Steam update, but has not ingested the new manifest yet.\n\n")
 
-            msg += "Do you want to continue anyway?"
+            msg += tr("Do you want to continue anyway?")
             
             btn = ThemedMessageBox.warning(
                 self, 
-                "Hubcap Manifest Not Ready", 
+                tr("Hubcap Manifest Not Ready"), 
                 msg, 
                 ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No
             )
             if btn != ThemedMessageBox.StandardButton.Yes:
-                logger.info("User cancelled download due to stale Hubcap manifest")
+                logger.info(tr("User cancelled download due to stale Hubcap manifest"))
                 if hasattr(self, "_active_fetches"):
                     self._active_fetches.discard(app_id)
                 return
@@ -3426,14 +3385,14 @@ class LibraryActionsMixin:
         has_steam_overlay = bool(getattr(self, "_steam_tab_loading_overlay", None)) or bool(game_data.get("_dlc_only"))
 
         if game_data.get("_smart_update"):
-            logger.info(f"[Smart Update] _submit_job: using pre-assembled game_data, skipping zip parse for AppID {game_data.get('appid')}")
+            logger.info(tr('[Smart Update] _submit_job: using pre-assembled game_data, skipping zip parse for AppID {0}').format(game_data.get('appid')))
             if has_steam_overlay:
                 if getattr(self, "_steam_tab_loading_overlay", None):
                     self._steam_tab_loading_overlay.set_label("Applying manifest...")
                 parse_progress = None
             elif not has_dialog_spinner and not is_verify:
                 from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
-                parse_progress = ThemedProgressDialog("Applying manifest...", None, 0, 0, self)
+                parse_progress = ThemedProgressDialog(tr("Applying manifest..."), None, 0, 0, self)
                 parse_progress.show()
             else:
                 parse_progress = None
@@ -3446,7 +3405,7 @@ class LibraryActionsMixin:
             parse_progress = None
         elif not has_dialog_spinner and not is_verify:
             from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
-            parse_progress = ThemedProgressDialog("Reading manifest...", None, 0, 0, self)
+            parse_progress = ThemedProgressDialog(tr("Reading manifest..."), None, 0, 0, self)
             parse_progress.show()
         else:
             parse_progress = None
@@ -3457,7 +3416,7 @@ class LibraryActionsMixin:
                 zip_task = ProcessZipTask()
                 parsed = zip_task.run(filepath)
             except Exception as e:
-                logger.warning(f"Failed to pre-parse zip for depot selection: {e}", exc_info=True)
+                logger.warning(tr('Failed to pre-parse zip for depot selection: {0}').format(e), exc_info=True)
                 parsed = None
             self.zip_parse_complete.emit(parsed, filepath, game_data, dialog, parse_progress)
 
@@ -3475,11 +3434,11 @@ class LibraryActionsMixin:
             try:
                 parse_progress.close()
             except Exception as e:
-                logger.debug(f"[Library] Could not close the parse progress dialog: {e}")
+                logger.debug(tr('[Library] Could not close the parse progress dialog: {0}').format(e))
 
         if not parsed_data:
             self._dismiss_steam_loading_overlay()
-            logger.warning(f"Failed to parse manifest for {appid}")
+            logger.warning(tr('Failed to parse manifest for {0}').format(appid))
             if dialog and hasattr(dialog, "validate_btn") and dialog.validate_btn:
                 dialog.validate_btn.set_loading(False)
                 dialog.validate_btn.setEnabled(True)
@@ -3506,7 +3465,7 @@ class LibraryActionsMixin:
         if parsed_data:
             is_smart = parsed_data.get("_smart_update") or game_data.get("_smart_update")
             if is_smart:
-                logger.info(f"[Smart Update] Skipping Stage 2 manifest verification for AppID {game_data.get('appid')} (trust PICS)")
+                logger.info(tr('[Smart Update] Skipping Stage 2 manifest verification for AppID {0} (trust PICS)').format(game_data.get('appid')))
             else:
                 from utils.manifest_verifier import verify_extracted_zip_manifest
                 appid = str(game_data.get("appid"))
@@ -3535,31 +3494,27 @@ class LibraryActionsMixin:
                         if _stale:
                             should_warn = True
                             warning_reason = (
-                                "Used manifests are stale vs live Steam for "
-                                f"{len(_stale)} depot(s): {', '.join(_stale[:8])}"
+                                tr('Used manifests are stale vs live Steam for {0} depot(s): {1}').format(len(_stale), ', '.join(_stale[:8]))
                                 + ("…" if len(_stale) > 8 else "")
-                                + ". Hubcap may not have ingested the latest Steam update yet."
+                                + tr(". Hubcap may not have ingested the latest Steam update yet.")
                             )
-                            logger.warning(f"[VerifyFlow] AppID {appid}: live-GID mismatch — {warning_reason}")
+                            logger.warning(tr('[VerifyFlow] AppID {0}: live-GID mismatch — {1}').format(appid, warning_reason))
                         else:
                             should_warn = False
 
                 if should_warn:
                     msg = (
-                        f"ASSella detected that the manifest is older than the latest Steam version.\n\n"
-                        f"Reason: {warning_reason}\n\n"
-                        "This usually means Hubcap has not yet ingested the latest Steam update.\n\n"
-                        "Do you want to continue with this version anyway?"
+                        tr('ASSella detected that the manifest is older than the latest Steam version.\n\nReason: {0}\n\nThis usually means Hubcap has not yet ingested the latest Steam update.\n\nDo you want to continue with this version anyway?').format(warning_reason)
                     )
                     btn = ThemedMessageBox.warning(
                         self,
-                        "Manifest Outdated",
+                        tr("Manifest Outdated"),
                         msg,
                         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                         ThemedMessageBox.StandardButton.No
                     )
                     if btn != ThemedMessageBox.StandardButton.Yes:
-                        logger.info("User aborted task due to post-download manifest mismatch")
+                        logger.info(tr("User aborted task due to post-download manifest mismatch"))
                         if hasattr(self, "_active_fetches"):
                             self._active_fetches.discard(appid)
                         if dialog and hasattr(dialog, "validate_btn") and dialog.validate_btn:
@@ -3626,11 +3581,11 @@ class LibraryActionsMixin:
                         try:
                             dialog.accept()
                         except RuntimeError as _silent_err:
-                            logger.debug("[actions] _on_zip_parse_complete: ignored %s", _silent_err, exc_info=False)
+                            logger.debug(tr("[actions] _on_zip_parse_complete: ignored %s"), _silent_err, exc_info=False)
                     try:
                         self.accept()
                     except RuntimeError as _silent_err:
-                        logger.debug("[actions] _on_zip_parse_complete: ignored %s", _silent_err, exc_info=False)
+                        logger.debug(tr("[actions] _on_zip_parse_complete: ignored %s"), _silent_err, exc_info=False)
                     return
 
                 depot_dialog = DepotSelectionDialog(
@@ -3668,7 +3623,7 @@ class LibraryActionsMixin:
                             else:
                                 patch_depots = SteamDBScraper().get_patch_depots(rec_bid) or {}
                         except Exception as _e:
-                            logger.warning(f"Failed to resolve SteamDB depots for {rec_bid}: {_e}")
+                            logger.warning(tr('Failed to resolve SteamDB depots for {0}: {1}').format(rec_bid, _e))
                     depot_dialog._apply_build_selection(rec_bid, patch_depots)
 
                 if depot_dialog.exec():
@@ -3682,7 +3637,7 @@ class LibraryActionsMixin:
                             from utils.library_choice import remember_library
 
                             remember_library(selected_storage, settings)
-                            logger.info(f"[LibraryActions] Remembered default storage library: {selected_storage}")
+                            logger.info(tr('[LibraryActions] Remembered default storage library: {0}').format(selected_storage))
 
                     if hasattr(depot_dialog, "is_build_pinned") and depot_dialog.is_build_pinned():
                         pinned_bid = depot_dialog.get_selected_build()
@@ -3692,7 +3647,7 @@ class LibraryActionsMixin:
                         metadata["is_rollback"] = True
                         if appid:
                             settings.setValue(f"pin_build/{appid}", True)
-                            logger.info(f"Pinned build {pinned_bid} for AppID {appid} in library actions")
+                            logger.info(tr('Pinned build {0} for AppID {1} in library actions').format(pinned_bid, appid))
 
                     wrote_config = getattr(depot_dialog, "get_config_written", None)
                     already_saved = bool(wrote_config()) if callable(wrote_config) else False
@@ -3733,7 +3688,7 @@ class LibraryActionsMixin:
                     for s_did in selected_depots:
                         db.clear_missing_hubcap_depot(appid, str(s_did))
                 except Exception as e:
-                    logger.debug(f"[Library] Could not clear recovered-depot records for {appid}: {e}")
+                    logger.debug(tr('[Library] Could not clear recovered-depot records for {0}: {1}').format(appid, e))
                 all_available_keys = list(depot_dialog.depots.keys()) if ('depot_dialog' in locals() and hasattr(depot_dialog, "depots")) else list(depots.keys())
                 all_depots_dict = depot_dialog.depots if ('depot_dialog' in locals() and hasattr(depot_dialog, "depots")) else depots
                 try:
@@ -3746,13 +3701,13 @@ class LibraryActionsMixin:
                         })
                     )
                 except Exception as e:
-                    logger.warning(f"Failed to cache depot selection: {e}")
+                    logger.warning(tr('Failed to cache depot selection: {0}').format(e))
             else:
                 self._dismiss_steam_loading_overlay()
                 if config_only_saved:
-                    logger.info("DLC mode saved for %s without a download.", appid)
+                    logger.info(tr("DLC mode saved for %s without a download."), appid)
                 else:
-                    logger.info("User cancelled depot selection.")
+                    logger.info(tr("User cancelled depot selection."))
                 if hasattr(self, "_active_fetches"):
                     self._active_fetches.discard(appid)
                 if dialog and hasattr(dialog, "validate_btn") and dialog.validate_btn:
@@ -3769,18 +3724,18 @@ class LibraryActionsMixin:
         # If AT0-M DLC mode was chosen or registered, do NOT submit to ASSella download queue
         is_atom_dlc = bool(game_data.get("_is_atom_dlc"))
         if is_atom_dlc or ('depot_dialog' in locals() and getattr(depot_dialog, "_atom_registered", False)):
-            logger.info("AT0-M DLC registration completed for AppID %s; skipping downloader job queue.", appid)
+            logger.info(tr("AT0-M DLC registration completed for AppID %s; skipping downloader job queue."), appid)
             if hasattr(self, "_active_fetches"):
                 self._active_fetches.discard(appid)
             if dialog:
                 try:
                     dialog.accept()
                 except RuntimeError as e:
-                    logger.debug(f"[Library] Could not close the details dialog: {e}")
+                    logger.debug(tr('[Library] Could not close the details dialog: {0}').format(e))
             try:
                 self.accept()
             except RuntimeError as e:
-                logger.debug(f"[Library] Could not close the dialog: {e}")
+                logger.debug(tr('[Library] Could not close the dialog: {0}').format(e))
             return
 
         self.main_window.job_queue.add_job(filepath, metadata)
@@ -3788,8 +3743,8 @@ class LibraryActionsMixin:
             try:
                 dialog.accept()
             except RuntimeError as e:
-                logger.debug(f"[Library] Could not close the details dialog: {e}")
+                logger.debug(tr('[Library] Could not close the details dialog: {0}').format(e))
         try:
             self.accept()
         except RuntimeError as e:
-            logger.debug(f"[Library] Could not close the dialog: {e}")
+            logger.debug(tr('[Library] Could not close the dialog: {0}').format(e))

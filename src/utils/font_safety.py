@@ -21,6 +21,7 @@ Two layers:
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import hashlib
 import json
 import logging
@@ -102,7 +103,7 @@ def _fingerprint() -> str:
                     try:
                         h.update(f"{child.name}:{child.stat().st_mtime_ns}".encode())
                     except OSError as _silent_err:
-                        logger.debug("[font_safety] _fingerprint: ignored %s", _silent_err, exc_info=False)
+                        logger.debug(tr("[font_safety] _fingerprint: ignored %s"), _silent_err, exc_info=False)
         except OSError:
             h.update(f"{d}:-".encode())
     try:
@@ -110,7 +111,7 @@ def _fingerprint() -> str:
 
         h.update(QApplication.font().family().encode())
     except Exception as _silent_err:
-        logger.debug("[font_safety] _fingerprint: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[font_safety] _fingerprint: ignored %s"), _silent_err, exc_info=False)
     return h.hexdigest()
 
 
@@ -155,17 +156,17 @@ def _run_probe(family: str) -> Optional[bool]:
             env=env, capture_output=True, text=True, timeout=PROBE_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
-        logger.debug("[FontSafety] probe timed out")
+        logger.debug(tr("[FontSafety] probe timed out"))
         return None
     except Exception as e:
-        logger.debug(f"[FontSafety] probe could not run: {e}")
+        logger.debug(tr('[FontSafety] probe could not run: {0}').format(e))
         return None
     if r.returncode < 0:  # killed by a signal (SIGSEGV, SIGABRT)
-        logger.warning(f"[FontSafety] font fallback probe crashed (signal {-r.returncode})")
+        logger.warning(tr('[FontSafety] font fallback probe crashed (signal {0})').format(-r.returncode))
         return True
     if r.returncode == 0 and "ok" in r.stdout:
         return False
-    logger.debug(f"[FontSafety] probe exited {r.returncode}: {r.stderr.strip()[-300:]}")
+    logger.debug(tr('[FontSafety] probe exited {0}: {1}').format(r.returncode, r.stderr.strip()[-300:]))
     return None
 
 
@@ -192,9 +193,7 @@ def enable_safe_mode(app=None, reason: str = "") -> None:
         return
     if not _safe_mode:
         logger.warning(
-            "[FontSafety] Safe font mode on: this system's font fallback crashes "
-            f"({reason or 'probe'}). Characters the UI font lacks show as boxes. "
-            "Rebuilding the font cache usually fixes it: fc-cache -rv"
+            tr("[FontSafety] Safe font mode on: this system's font fallback crashes ({0}). Characters the UI font lacks show as boxes. Rebuilding the font cache usually fixes it: fc-cache -rv").format(reason or 'probe')
         )
     _safe_mode = True
     _apply_no_merging(app)
@@ -203,7 +202,7 @@ def enable_safe_mode(app=None, reason: str = "") -> None:
         try:
             app.fontChanged.connect(lambda _f: _apply_no_merging(app) if _safe_mode else None)
         except Exception as _silent_err:
-            logger.debug("[font_safety] enable_safe_mode: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[font_safety] enable_safe_mode: ignored %s"), _silent_err, exc_info=False)
 
 
 def init(app, settings=None) -> None:
@@ -237,7 +236,7 @@ def init(app, settings=None) -> None:
 
                 get_settings().setValue(SETTING_RESULT, json.dumps({"fp": fp, "broken": broken}))
             except Exception as _silent_err:
-                logger.debug("[font_safety] init: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[font_safety] init: ignored %s"), _silent_err, exc_info=False)
         if broken:
             from utils.main_thread import post_to_main_thread
 

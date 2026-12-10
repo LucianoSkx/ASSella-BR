@@ -792,6 +792,74 @@
             margin: 20px auto;
         }
     </style>
+<script>
+window.ASSELLA_LANG = "__ASSELLA_LANG__";
+const __PT = {
+    "ASSella Remote Control": "Controle Remoto do ASSella",
+    "Check Updates": "Verificar atualizações",
+    "Update All": "Atualizar tudo",
+    "My Library": "Minha biblioteca",
+    "Find New Games": "Encontrar jogos novos",
+    "Recently Installed": "Instalados recentemente",
+    "Has Update First": "Com atualização primeiro",
+    "Name (A-Z)": "Nome (A-Z)",
+    "Name (Z-A)": "Nome (Z-A)",
+    "Size (Smallest)": "Tamanho (menor)",
+    "Size (Largest)": "Tamanho (maior)",
+    "No games found": "Nenhum jogo encontrado",
+    "Make sure Steam libraries are scanned and ASSella is running correctly.": "Verifique se as bibliotecas do Steam foram escaneadas e se o ASSella está funcionando corretamente.",
+    "Search Store": "Buscar na loja",
+    "Search Hubcap database": "Buscar no banco de dados do Hubcap",
+    "Type a query above to search for new game manifests to download.": "Digite uma busca acima para procurar novos manifestos de jogos para baixar.",
+    "Game Name": "Nome do jogo",
+    "Stage Label": "Rótulo da etapa",
+    "Select Depots": "Selecionar depots",
+    "Update Selected": "Atualizar selecionados",
+    "Search library...": "Buscar na biblioteca...",
+    "Search Hubcap database for new games...": "Buscar jogos novos no banco de dados do Hubcap...",
+    "Download": "Baixar",
+    "Update": "Atualizar",
+    "Re-download": "Baixar novamente",
+    "No store games found": "Nenhum jogo da loja encontrado",
+    "Search failed": "Falha na busca",
+    "An error occurred while connecting to the Hubcap API.": "Ocorreu um erro ao conectar à API do Hubcap.",
+    "Checking...": "Verificando...",
+    "Loading manifest...": "Carregando manifesto...",
+    "Queuing...": "Enfileirando...",
+    "Searching...": "Buscando...",
+    "All updates queued successfully": "Todas as atualizações enfileiradas com sucesso",
+    "Download queued successfully": "Download enfileirado com sucesso",
+    "Error loading game library": "Erro ao carregar a biblioteca",
+    "Failed to check updates": "Falha ao verificar atualizações",
+    "Failed to load depots": "Falha ao carregar depots",
+    "Failed to load library": "Falha ao carregar a biblioteca",
+    "Failed to prepare download": "Falha ao preparar o download",
+    "Failed to queue download": "Falha ao enfileirar o download",
+    "Failed to queue updates": "Falha ao enfileirar atualizações",
+    "Failed to search store": "Falha ao buscar na loja",
+    "Please enter a search query": "Informe um termo de busca",
+    "Please select at least one depot": "Selecione pelo menos um depot",
+    "Status fetch failed": "Falha ao obter o status",
+    "Update check started": "Verificação de atualizações iniciada",
+    "Queue:": "Fila:",
+    "Queue: 0": "Fila: 0",
+    "game selected": "jogo selecionado",
+    "games selected": "jogos selecionados",
+    "Queuing %n% update job(s)...": "Enfileirando %n% tarefa(s) de atualização...",
+    "Successfully queued %n% update(s)": "%n% atualização(ões) enfileiradas com sucesso",
+    "Message text": "Texto da mensagem"
+};
+function __isPt(){ const l=(window.ASSELLA_LANG||navigator.language||'').toLowerCase(); return l.startsWith('pt'); }
+function t(s){ return __isPt() ? (__PT[s] || s) : s; }
+document.addEventListener('DOMContentLoaded', function(){
+  if(!__isPt()) return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const n of nodes){ const k = n.nodeValue.trim(); if(__PT[k]) n.nodeValue = n.nodeValue.replace(k, __PT[k]); }
+  document.querySelectorAll('[placeholder]').forEach(el => { const k = el.getAttribute('placeholder').trim(); if(__PT[k]) el.setAttribute('placeholder', __PT[k]); });
+});
+</script>
 </head>
 <body>
 
@@ -1002,13 +1070,13 @@
         async function fetchLibrary() {
             try {
                 const response = await apiFetch('/api/library');
-                if (!response.ok) throw new Error('Failed to load library');
+                if (!response.ok) throw new Error(t('Failed to load library'));
                 libraryData = await response.json();
                 sortAndRenderLibrary();
                 updateUpdateAllButton();
             } catch (err) {
                 console.error(err);
-                showToast('Error loading game library', 'error');
+                showToast(t('Error loading game library'), 'error');
             }
         }
 
@@ -1076,11 +1144,11 @@
 
                 let btnHtml = '';
                 if (g.update_status === 'update_available') {
-                    btnHtml = `<button class="update-btn accent" onclick="updateGame('${appid}', this)">Update</button>`;
+                    btnHtml = `<button class="update-btn accent" onclick="updateGame('${appid}', this)">${t('Update')}</button>`;
                 } else if (g.update_status === 'up_to_date') {
-                    btnHtml = `<button class="update-btn" onclick="updateGame('${appid}', this)">Re-download</button>`;
+                    btnHtml = `<button class="update-btn" onclick="updateGame('${appid}', this)">${t('Re-download')}</button>`;
                 } else if (g.update_status === 'cannot_determine') {
-                    btnHtml = `<button class="update-btn" onclick="updateGame('${appid}', this)">Download</button>`;
+                    btnHtml = `<button class="update-btn" onclick="updateGame('${appid}', this)">${t('Download')}</button>`;
                 }
                 
                 return `
@@ -1129,7 +1197,7 @@
             const count = selectedAppIds.size;
             
             if (count > 0) {
-                info.textContent = `${count} game${count > 1 ? 's' : ''} selected`;
+                info.textContent = `${count} ${t(count > 1 ? 'games selected' : 'game selected')}`;
                 bar.classList.add('active');
             } else {
                 bar.classList.remove('active');
@@ -1140,7 +1208,7 @@
             const appids = Array.from(selectedAppIds);
             if (appids.length === 0) return;
             
-            showToast(`Queuing ${appids.length} update job(s)...`);
+            showToast(t('Queuing %n% update job(s)...').replace('%n%', appids.length));
             clearSelection();
             
             let successCount = 0;
@@ -1169,11 +1237,11 @@
             }
             
             if (successCount > 0) {
-                showToast(`Successfully queued ${successCount} update(s)`, 'success');
+                showToast(t('Successfully queued %n% update(s)').replace('%n%', successCount), 'success');
                 startPolling(2000);
                 setTimeout(fetchLibrary, 1000);
             } else {
-                showToast('Failed to queue updates', 'error');
+                showToast(t('Failed to queue updates'), 'error');
             }
         }
 
@@ -1204,12 +1272,12 @@
             
             const query = queryInput.value.trim();
             if (!query) {
-                showToast('Please enter a search query', 'error');
+                showToast(t('Please enter a search query'), 'error');
                 return;
             }
             
             searchBtn.disabled = true;
-            searchBtn.textContent = 'Searching...';
+            searchBtn.textContent = t('Searching...');
             
             try {
                 const response = await apiFetch(`/api/search?q=${encodeURIComponent(query)}`);
@@ -1220,7 +1288,7 @@
                     storeView.style.display = 'none';
                     storeEmpty.style.display = 'flex';
                     storeEmpty.innerHTML = `
-                        <div class="empty-state-title">No store games found</div>
+                        <div class="empty-state-title">${t('No store games found')}</div>
                         <div class="empty-state-desc">Try another keyword. Make sure your Hubcap API key is set up and valid.</div>
                     `;
                     return;
@@ -1252,16 +1320,16 @@
                     `;
                 }).join('');
             } catch (err) {
-                showToast('Failed to search store', 'error');
+                showToast(t('Failed to search store'), 'error');
                 storeView.style.display = 'none';
                 storeEmpty.style.display = 'flex';
                 storeEmpty.innerHTML = `
-                    <div class="empty-state-title">Search failed</div>
-                    <div class="empty-state-desc">An error occurred while connecting to the Hubcap API.</div>
+                    <div class="empty-state-title">${t('Search failed')}</div>
+                    <div class="empty-state-desc">${t('An error occurred while connecting to the Hubcap API.')}</div>
                 `;
             } finally {
                 searchBtn.disabled = false;
-                searchBtn.textContent = 'Search Store';
+                searchBtn.textContent = t('Search Store');
             }
         }
 
@@ -1269,10 +1337,10 @@
             const btn = document.getElementById('update-all-btn');
             const count = libraryData.filter(g => g.update_status === 'update_available').length;
             if (count > 0) {
-                btn.textContent = `Update All (${count})`;
+                btn.textContent = `${t('Update All')} (${count})`;
                 btn.disabled = false;
             } else {
-                btn.textContent = 'Update All';
+                btn.textContent = t('Update All');
                 btn.disabled = true;
             }
         }
@@ -1280,13 +1348,13 @@
         async function fetchStatus() {
             try {
                 const response = await apiFetch('/api/status');
-                if (!response.ok) throw new Error('Status fetch failed');
+                if (!response.ok) throw new Error(t('Status fetch failed'));
                 const status = await response.json();
                 
                 const dock = document.getElementById('bottom-dock');
                 const queueBadge = document.getElementById('queue-badge');
                 
-                queueBadge.textContent = `Queue: ${status.queue.length}`;
+                queueBadge.textContent = `${t('Queue:')} ${status.queue.length}`;
                 
                 if (status.is_processing && status.active_job) {
                     dock.classList.add('active');
@@ -1332,23 +1400,23 @@
         async function checkUpdates() {
             const btn = document.getElementById('check-updates-btn');
             btn.disabled = true;
-            btn.textContent = 'Checking...';
+            btn.textContent = t('Checking...');
             
             try {
                 const response = await apiFetch('/api/check-updates', { method: 'POST' });
                 if (!response.ok) throw new Error();
-                showToast('Update check started');
+                showToast(t('Update check started'));
                 
                 startPolling(2000);
                 
                 setTimeout(fetchLibrary, 1500);
                 setTimeout(fetchLibrary, 4000);
             } catch (err) {
-                showToast('Failed to check updates', 'error');
+                showToast(t('Failed to check updates'), 'error');
             } finally {
                 setTimeout(() => {
                     btn.disabled = false;
-                    btn.textContent = 'Check Updates';
+                    btn.textContent = t('Check Updates');
                 }, 3000);
             }
         }
@@ -1364,7 +1432,7 @@
             const body = document.getElementById('modal-body');
             const confirmBtn = document.getElementById('modal-confirm-btn');
             
-            title.textContent = 'Loading manifest...';
+            title.textContent = t('Loading manifest...');
             body.innerHTML = '<div class="loader-spinner"></div>';
             confirmBtn.disabled = true;
             modal.classList.add('active');
@@ -1373,7 +1441,7 @@
                 const response = await apiFetch(`/api/prepare-download?appid=${encodeURIComponent(safeAppId(appid))}`, { method: 'POST' });
                 if (!response.ok) {
                     const errObj = await response.json();
-                    throw new Error(errObj.error || 'Failed to prepare download');
+                    throw new Error(errObj.error || t('Failed to prepare download'));
                 }
                 
                 activePrepData = await response.json();
@@ -1400,7 +1468,7 @@
                     }
                 }
                 
-                title.textContent = `Select Depots - ${activePrepData.game_name}`;
+                title.textContent = `${t('Select Depots')} - ${activePrepData.game_name}`;
                 
                 if (activePrepData.depots.length === 0) {
                     body.innerHTML = '<div class="empty-state-desc">No depots found in manifest.</div>';
@@ -1427,7 +1495,7 @@
                 confirmBtn.textContent = 'Download';
             } catch (err) {
                 console.error(err);
-                showToast(err.message || 'Failed to load depots', 'error');
+                showToast(err.message || t('Failed to load depots'), 'error');
                 closeModal();
             }
         }
@@ -1443,8 +1511,8 @@
                 })
             });
             
-            if (!response.ok) throw new Error('Failed to queue download');
-            showToast('Download queued successfully', 'success');
+            if (!response.ok) throw new Error(t('Failed to queue download'));
+            showToast(t('Download queued successfully'), 'success');
             
             startPolling(2000);
             setTimeout(fetchLibrary, 1000);
@@ -1459,19 +1527,19 @@
             });
             
             if (selectedDepots.length === 0) {
-                showToast('Please select at least one depot', 'error');
+                showToast(t('Please select at least one depot'), 'error');
                 return;
             }
             
             const confirmBtn = document.getElementById('modal-confirm-btn');
             confirmBtn.disabled = true;
-            confirmBtn.textContent = 'Queuing...';
+            confirmBtn.textContent = t('Queuing...');
             
             try {
                 await submitDownload(activePrepData.appid, activePrepData.local_path, selectedDepots);
                 closeModal();
             } catch (err) {
-                showToast('Failed to queue download', 'error');
+                showToast(t('Failed to queue download'), 'error');
                 confirmBtn.disabled = false;
                 confirmBtn.textContent = 'Download';
             }
@@ -1484,12 +1552,12 @@
             try {
                 const response = await apiFetch('/api/update-all', { method: 'POST' });
                 if (!response.ok) throw new Error();
-                showToast('All updates queued successfully', 'success');
+                showToast(t('All updates queued successfully'), 'success');
                 
                 startPolling(2000);
                 setTimeout(fetchLibrary, 1000);
             } catch (err) {
-                showToast('Failed to queue updates', 'error');
+                showToast(t('Failed to queue updates'), 'error');
                 btn.disabled = false;
             }
         }

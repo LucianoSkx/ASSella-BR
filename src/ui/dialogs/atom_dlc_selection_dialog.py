@@ -65,6 +65,7 @@ from utils.yaml_config_manager import (
     remove_additional_app,
     remove_dlc_data,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -138,7 +139,7 @@ class AtomDlcSelectionDialog(QDialog):
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
 
-        titlebar = DialogTitleBar(self, f"AT0-M DLC Setup — {self.game_name}", can_minimize=False, can_maximize=False)
+        titlebar = DialogTitleBar(self, tr('AT0-M DLC Setup — {0}').format(self.game_name,), can_minimize=False, can_maximize=False)
         card_layout.addWidget(titlebar)
 
         scroll = QScrollArea()
@@ -158,9 +159,7 @@ class AtomDlcSelectionDialog(QDialog):
 
         # Subtitle banner
         sub_lbl = QLabel(
-            f"Select which DLCs to unlock and register for <b>{self.game_name}</b> ({self.app_id}) in AT0-M.<br/>"
-            "<span style='color: rgba(255, 255, 255, 0.55); font-size: 8pt;'>"
-            "Items suspected to be owned on Steam start unchecked and ask for confirmation before enabling.</span>"
+            tr("Select which DLCs to unlock and register for <b>{0}</b> ({1}) in AT0-M.<br/><span style='color: rgba(255, 255, 255, 0.55); font-size: 8pt;'>Items suspected to be owned on Steam start unchecked and ask for confirmation before enabling.</span>").format(self.game_name, self.app_id)
         )
         sub_lbl.setWordWrap(True)
         sub_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 8.5pt; line-height: 1.4;")
@@ -169,8 +168,8 @@ class AtomDlcSelectionDialog(QDialog):
         ac = self.accent_color
 
         # ── Section 1: AdditionalApps (DLC AppIDs & Names) ──
-        self.layout.addWidget(section_title("AppIDs & Licenses (AdditionalApps)", ac))
-        self.apps_table = _make_table(["AppID", "DLC Name", "Register"], ac)
+        self.layout.addWidget(section_title(tr("AppIDs & Licenses (AdditionalApps)"), ac))
+        self.apps_table = _make_table(["AppID", tr("DLC Name"), "Register"], ac)
         self.apps_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.apps_table.setColumnWidth(0, 110)
         self.apps_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -179,14 +178,14 @@ class AtomDlcSelectionDialog(QDialog):
         self.layout.addWidget(self.apps_table)
 
         self.apps_bulk_bar, self.apps_bulk_toggle = _make_bulk_toggle_bar(
-            "DLC AppIDs", lambda chk: self._on_bulk_toggle_apps(chk)
+            tr("DLC AppIDs"), lambda chk: self._on_bulk_toggle_apps(chk)
         )
         self.apps_bulk_toggle.setReadOnly(False)
         self.layout.addWidget(self.apps_bulk_bar)
 
         # ── Section 2: AdditionalDepots (DLC Depots) ──
-        self.layout.addWidget(section_title("Depots Registered (AdditionalDepots)", ac))
-        self.depots_table = _make_table(["Depot ID", "Depot Name", "Register"], ac)
+        self.layout.addWidget(section_title(tr("Depots Registered (AdditionalDepots)"), ac))
+        self.depots_table = _make_table(["Depot ID", tr("Depot Name"), "Register"], ac)
         self.depots_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.depots_table.setColumnWidth(0, 110)
         self.depots_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -195,14 +194,14 @@ class AtomDlcSelectionDialog(QDialog):
         self.layout.addWidget(self.depots_table)
 
         self.depots_bulk_bar, self.depots_bulk_toggle = _make_bulk_toggle_bar(
-            "Depots", lambda chk: self._on_bulk_toggle_depots(chk)
+            tr("Depots"), lambda chk: self._on_bulk_toggle_depots(chk)
         )
         self.depots_bulk_toggle.setReadOnly(False)
         self.layout.addWidget(self.depots_bulk_bar)
 
         # ── Section 3: DecryptionKeys (Keys) ──
-        self.layout.addWidget(section_title("AES Decryption Keys (DecryptionKeys)", ac))
-        self.keys_table = _make_table(["Target ID", "AES Key", "Register"], ac)
+        self.layout.addWidget(section_title(tr("AES Decryption Keys (DecryptionKeys)"), ac))
+        self.keys_table = _make_table([tr("Target ID"), tr("AES Key"), "Register"], ac)
         self.keys_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.keys_table.setColumnWidth(0, 110)
         self.keys_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -211,7 +210,7 @@ class AtomDlcSelectionDialog(QDialog):
         self.layout.addWidget(self.keys_table)
 
         self.keys_bulk_bar, self.keys_bulk_toggle = _make_bulk_toggle_bar(
-            "Keys", lambda chk: self._on_bulk_toggle_keys(chk)
+            tr("Keys"), lambda chk: self._on_bulk_toggle_keys(chk)
         )
         self.keys_bulk_toggle.setReadOnly(False)
         self.layout.addWidget(self.keys_bulk_bar)
@@ -232,7 +231,7 @@ class AtomDlcSelectionDialog(QDialog):
         bar_lay.addWidget(self.summary_lbl)
         bar_lay.addStretch()
 
-        btn_cancel = QPushButton("Cancel")
+        btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setFixedSize(80, 32)
         btn_cancel.setStyleSheet("""
@@ -253,7 +252,7 @@ class AtomDlcSelectionDialog(QDialog):
 
         from utils.color_utils import get_best_foreground_color
         btn_fg = get_best_foreground_color(self.accent_color)
-        self.register_btn = QPushButton("Register to AT0-M")
+        self.register_btn = QPushButton(tr("Register to AT0-M"))
         self.register_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.register_btn.setFixedHeight(32)
         self.register_btn.setStyleSheet(f"""
@@ -294,7 +293,7 @@ class AtomDlcSelectionDialog(QDialog):
         try:
             steam_owned = get_owned_dlcs_from_steam(self.app_id)
         except Exception as e:
-            logger.debug(f"[AtomDLC] Could not read Steam ticket ownership: {e}")
+            logger.debug(tr('[AtomDLC] Could not read Steam ticket ownership: {0}').format(e))
             steam_owned = set()
 
         # All catalog DLCs
@@ -382,7 +381,7 @@ class AtomDlcSelectionDialog(QDialog):
                 "in_live": (did in live_depots),
                 "is_missing": did in missing_depot_ids,
                 "missing_status": missing_info.get(did, {}).get("status", "unknown") if did in missing_depot_ids else None,
-                "missing_tag": missing_info.get(did, {}).get("tag", "[No Key]") if did in missing_depot_ids else None,
+                "missing_tag": missing_info.get(did, {}).get("tag", tr('[No Key]')) if did in missing_depot_ids else None,
                 "key": manifest_keys.get(did, "") or getattr(cd, "key", ""),
             }
 
@@ -404,7 +403,7 @@ class AtomDlcSelectionDialog(QDialog):
             dname = dinfo.get("name") or dinfo.get("desc") or f"Depot {did_str}"
             is_miss = did_str in missing_depot_ids
             m_stat = missing_info.get(did_str, {}).get("status", "unknown") if is_miss else None
-            m_tag = missing_info.get(did_str, {}).get("tag", "[No Key]") if is_miss else None
+            m_tag = missing_info.get(did_str, {}).get("tag", tr('[No Key]')) if is_miss else None
             k_val = dinfo.get("key") or manifest_keys.get(did_str, "")
 
             depots_map.setdefault(did_str, {
@@ -432,7 +431,7 @@ class AtomDlcSelectionDialog(QDialog):
                 "in_live": (did in live_keys),
                 "is_missing": is_miss,
                 "missing_status": dinfo.get("missing_status"),
-                "missing_tag": dinfo.get("missing_tag", "[No Key]"),
+                "missing_tag": dinfo.get("missing_tag", tr('[No Key]')),
             }
 
         return {
@@ -463,10 +462,10 @@ class AtomDlcSelectionDialog(QDialog):
             id_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             if is_owned:
                 id_item.setForeground(darker_grey)
-                tip = f"{dlc_name} ({dlc_id})\nOwned on Steam (toggle ON to override with warning)"
+                tip = tr('{0} ({1})\nOwned on Steam (toggle ON to override with warning)').format(dlc_name, dlc_id)
                 id_item.setToolTip(tip)
 
-                name_item = QTableWidgetItem(f"{dlc_name} (Owned)")
+                name_item = QTableWidgetItem(tr('{0} (Owned)').format(dlc_name,))
                 name_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 name_font = name_item.font()
                 name_font.setItalic(True)
@@ -480,7 +479,7 @@ class AtomDlcSelectionDialog(QDialog):
 
             toggle = MiniSwitchToggle(checked=initial_checked, read_only=False, greyscaled=False)
             if is_owned:
-                toggle.setToolTip("Suspected owned on Steam — warns before enabling")
+                toggle.setToolTip(tr("Suspected owned on Steam — warns before enabling"))
             self.desired_apps[dlc_id] = initial_checked
 
             def _make_app_cb(aid: str, owned_flag: bool, sw: MiniSwitchToggle):
@@ -545,15 +544,15 @@ class AtomDlcSelectionDialog(QDialog):
 
                 toggle = MiniSwitchToggle(checked=False, read_only=True, greyscaled=False)
                 toggle.setEnabled(False)
-                toggle.setToolTip("Depot decryption key is missing from Hubcap.")
+                toggle.setToolTip(tr("Depot decryption key is missing from Hubcap."))
             else:
                 initial_checked = bool(dinfo.get("in_live")) if is_owned else True
                 if is_owned:
                     id_item.setForeground(darker_grey)
-                    tip = f"Depot {did} ({dinfo['name']})\nOwned on Steam (toggle ON to override with warning)"
+                    tip = tr('Depot {0} ({1})\nOwned on Steam (toggle ON to override with warning)').format(did, dinfo['name'])
                     id_item.setToolTip(tip)
 
-                    desc_item = QTableWidgetItem(f"{dinfo['name']} (Owned)")
+                    desc_item = QTableWidgetItem(tr('{0} (Owned)').format(dinfo['name'],))
                     desc_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     desc_font = desc_item.font()
                     desc_font.setItalic(True)
@@ -567,7 +566,7 @@ class AtomDlcSelectionDialog(QDialog):
 
                 toggle = MiniSwitchToggle(checked=initial_checked, read_only=False, greyscaled=False)
                 if is_owned:
-                    toggle.setToolTip("Suspected owned on Steam — warns before enabling")
+                    toggle.setToolTip(tr("Suspected owned on Steam — warns before enabling"))
                 self.desired_depots[did] = initial_checked
 
                 def _make_depot_cb(depot_id: str, owned_flag: bool, sw: MiniSwitchToggle):
@@ -610,14 +609,14 @@ class AtomDlcSelectionDialog(QDialog):
                 font.setItalic(True)
                 id_item.setFont(font)
 
-                key_text = kinfo.get("missing_tag", "[No Key]")
+                key_text = kinfo.get("missing_tag", tr('[No Key]'))
                 key_item = QTableWidgetItem(key_text)
                 key_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 key_item.setForeground(QColor(130, 130, 130))
                 font_k = key_item.font()
                 font_k.setItalic(True)
                 key_item.setFont(font_k)
-                key_item.setToolTip("No AES decryption key available.")
+                key_item.setToolTip(tr("No AES decryption key available."))
 
                 toggle = MiniSwitchToggle(checked=False, read_only=True, greyscaled=False)
                 toggle.setEnabled(False)
@@ -627,10 +626,10 @@ class AtomDlcSelectionDialog(QDialog):
                 initial_checked = bool(kinfo.get("in_live")) if is_owned else True
                 if is_owned:
                     id_item.setForeground(darker_grey)
-                    tip = f"AES Key for {kinfo.get('desc', kid)}\nOwned on Steam (toggle ON to override with warning)"
+                    tip = tr('AES Key for {0}\nOwned on Steam (toggle ON to override with warning)').format(kinfo.get('desc', kid))
                     id_item.setToolTip(tip)
 
-                    key_item = QTableWidgetItem(f"{short_key} (Owned)")
+                    key_item = QTableWidgetItem(tr('{0} (Owned)').format(short_key,))
                     key_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     key_font = key_item.font()
                     key_font.setItalic(True)
@@ -640,11 +639,11 @@ class AtomDlcSelectionDialog(QDialog):
                 else:
                     key_item = QTableWidgetItem(short_key)
                     key_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-                    key_item.setToolTip(f"AES Key for {kinfo.get('desc', kid)}")
+                    key_item.setToolTip(tr('AES Key for {0}').format(kinfo.get('desc', kid),))
 
                 toggle = MiniSwitchToggle(checked=initial_checked, read_only=False, greyscaled=False)
                 if is_owned:
-                    toggle.setToolTip("Suspected owned on Steam — warns before enabling")
+                    toggle.setToolTip(tr("Suspected owned on Steam — warns before enabling"))
                 self.desired_keys[kid] = initial_checked
 
                 def _make_key_cb(key_id: str, owned_flag: bool, sw: MiniSwitchToggle):
@@ -702,9 +701,9 @@ class AtomDlcSelectionDialog(QDialog):
         valid_depots = [d for d, info in self._data.get("depots", {}).items() if not info.get("is_missing")]
         sel_depots = sum(1 for d in valid_depots if self.desired_depots.get(d, False))
 
-        owned_txt = f" ({owned_dlcs} suspected owned on Steam)" if owned_dlcs > 0 else ""
-        self.summary_lbl.setText(f"DLCs to register: <b>{sel_dlcs}/{tot_dlcs}</b>, Depots: <b>{sel_depots}</b>{owned_txt}")
-        self.register_btn.setText(f"Register to AT0-M ({sel_dlcs} DLCs)")
+        owned_txt = tr(' ({0} suspected owned on Steam)').format(owned_dlcs) if owned_dlcs > 0 else ""
+        self.summary_lbl.setText(tr('DLCs to register: <b>{0}/{1}</b>, Depots: <b>{2}</b>{3}').format(sel_dlcs, tot_dlcs, sel_depots, owned_txt))
+        self.register_btn.setText(tr('Register to AT0-M ({0} DLCs)').format(sel_dlcs,))
         self.register_btn.setEnabled(sel_dlcs > 0 or sel_depots > 0)
 
     def _sync_bulk_bars(self):
@@ -797,12 +796,12 @@ class AtomDlcSelectionDialog(QDialog):
         }
 
         if not selected_dlcs and not selected_depots:
-            ThemedMessageBox.information(self, "Nothing Selected", "No DLCs or depots are selected to register.")
+            ThemedMessageBox.information(self, tr("Nothing Selected"), tr("No DLCs or depots are selected to register."))
             return
 
         cfg_path = get_user_config_path()
         if not cfg_path:
-            ThemedMessageBox.critical(self, "Error", "SLSsteam configuration path could not be found.")
+            ThemedMessageBox.critical(self, tr("Error"), tr("SLSsteam configuration path could not be found."))
             return
 
         try:
@@ -857,14 +856,12 @@ class AtomDlcSelectionDialog(QDialog):
 
             ThemedMessageBox.information(
                 self,
-                "DLC Registration Complete",
-                f"Successfully registered <b>{dlc_count}</b> DLC(s) and <b>{len(selected_depots)}</b> depot(s) "
-                f"for '{self.game_name}' into SLSsteam!<br/><br/>"
-                "Please restart Steam client so Steam natively recognizes and unlocks your new DLCs.",
+                tr("DLC Registration Complete"),
+                tr("Successfully registered <b>{0}</b> DLC(s) and <b>{1}</b> depot(s) for '{2}' into SLSsteam!<br/><br/>Please restart Steam client so Steam natively recognizes and unlocks your new DLCs.").format(dlc_count, len(selected_depots), self.game_name),
             )
             self._registered_success = True
             self.accept()
         except Exception as exc:
-            logger.error(f"[AtomDlcSelection] Failed to register DLCs: {exc}", exc_info=True)
-            ThemedMessageBox.critical(self, "Registration Error", f"Failed writing to SLSsteam config:\n\n{exc}")
+            logger.error(tr('[AtomDlcSelection] Failed to register DLCs: {0}').format(exc), exc_info=True)
+            ThemedMessageBox.critical(self, tr("Registration Error"), tr('Failed writing to SLSsteam config:\n\n{0}').format(exc,))
 

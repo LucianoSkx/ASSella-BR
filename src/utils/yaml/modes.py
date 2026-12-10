@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -30,7 +31,7 @@ def is_slssteam_mode_enabled() -> bool:
             if not get_steam_env().sls_installed():
                 return False
         except Exception as e:
-            logger.debug(f"Failed to check SLS installation on ARM64: {e}")
+            logger.debug(tr('Failed to check SLS installation on ARM64: {0}').format(e))
             return False
     settings = get_settings()
     if sys.platform == "linux":
@@ -54,7 +55,7 @@ def is_slssteam_config_management_enabled() -> bool:
             if not get_steam_env().sls_installed():
                 return False
         except Exception as e:
-            logger.debug(f"Failed to check SLS installation on ARM64: {e}")
+            logger.debug(tr('Failed to check SLS installation on ARM64: {0}').format(e))
             return False
     settings = get_settings()
     return settings.value("sls_config_management", True, type=bool)

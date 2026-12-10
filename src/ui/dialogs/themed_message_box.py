@@ -33,6 +33,7 @@ The message text is rendered as plain text on purpose: pass newlines, never mark
 An optional ``informative`` line is drawn under the text for a second thought.
 """
 
+from utils.i18n import tr
 import logging
 from enum import IntFlag
 from typing import Dict, Optional, Sequence, Tuple
@@ -378,7 +379,7 @@ class ThemedMessageBox(QDialog):
         The value equal to ``default`` (or the first one) carries the focus and
         the accent colour. Closing the window without a choice returns None.
         """
-        logger.debug("Themed message box (choices): %s", title)
+        logger.debug(tr("Themed message box (choices): %s"), title)
         dlg = cls(
             title=title,
             text=text,
@@ -411,7 +412,7 @@ class ThemedMessageBox(QDialog):
         default_button: Optional[StandardButton],
         informative: str = "",
     ) -> StandardButton:
-        logger.debug("Themed message box (%s): %s", severity, title)
+        logger.debug(tr("Themed message box (%s): %s"), severity, title)
         dlg = cls(
             title=title,
             text=text,
@@ -477,9 +478,9 @@ def confirm_steam_owned_override(parent: Optional[QWidget] = None) -> bool:
     """Ask the user to confirm before enabling an entry suspected to be owned on Steam."""
     choice = ThemedMessageBox.choices(
         parent,
-        "Steam Ownership Warning",
-        "ASSella suspects that you own this game or a part of it on Steam.\n\n"
-        "If you have it, don't enable this. If you are sure that you don't own this, proceed.",
+        tr("Steam Ownership Warning"),
+        tr("ASSella suspects that you own this game or a part of it on Steam.\n\n"
+        "If you have it, don't enable this. If you are sure that you don't own this, proceed."),
         [("Proceed", "proceed"), ("Cancel", "cancel")],
         default="cancel",
         severity="warning",

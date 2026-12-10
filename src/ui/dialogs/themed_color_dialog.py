@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialog_titlebar import DialogTitleBar
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -113,11 +114,11 @@ class ThemedColorDialog(QDialog):
         buttons = QHBoxLayout()
         buttons.setContentsMargins(16, 0, 16, 0)
         buttons.addStretch()
-        cancel_button = QPushButton("Cancel", self)
+        cancel_button = QPushButton(tr("Cancel"), self)
         cancel_button.setObjectName("plainButton")
         cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
         cancel_button.clicked.connect(self.reject)
-        ok_button = QPushButton("OK", self)
+        ok_button = QPushButton(tr("OK"), self)
         ok_button.setObjectName("accentButton")
         ok_button.setCursor(Qt.CursorShape.PointingHandCursor)
         ok_button.clicked.connect(self.accept)
@@ -141,6 +142,6 @@ class ThemedColorDialog(QDialog):
         dialog = cls(parent, title=title, initial=initial)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             color = dialog.selected_color()
-            logger.debug("Themed colour dialog picked %s", color.name())
+            logger.debug(tr("Themed colour dialog picked %s"), color.name())
             return color
         return QColor()

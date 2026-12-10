@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -119,7 +120,7 @@ class ManifestCheckTask(QObject):
 
     def run(self):
         """Run the update checks asynchronously using batched API calls"""
-        logger.info(f"Starting async update check for {len(self.games_list)} games")
+        logger.info(tr('Starting async update check for {0} games').format(len(self.games_list)))
         self._is_running = True
 
         # Resolved lazily here (not at module import) to keep startup light.
@@ -134,14 +135,14 @@ class ManifestCheckTask(QObject):
             for game in self.games_list:
                 # Check if task was stopped
                 if not self._is_running:
-                    logger.debug("Update check task was stopped, exiting")
+                    logger.debug(tr("Update check task was stopped, exiting"))
                     return
 
                 appid = game.get("appid")
 
                 # Skip invalid appids
                 if not appid or appid in ("0", "N/A", "unknown"):
-                    logger.debug(f"Skipping update check for invalid appid: {appid}")
+                    logger.debug(tr('Skipping update check for invalid appid: {0}').format(appid))
                     checked_games += 1
                     self.progress.emit(checked_games, total_games)
                     continue
@@ -149,10 +150,10 @@ class ManifestCheckTask(QObject):
                 valid_games.append(game)
 
             if not valid_games:
-                logger.warning("No valid games to check")
+                logger.warning(tr('No valid games to check'))
                 return
 
-            logger.info(f"Valid games to check: {len(valid_games)}")
+            logger.info(tr('Valid games to check: {0}').format(len(valid_games)))
 
             # Read tokens from depot files for token-gated apps
             access_tokens = {}
@@ -198,7 +199,7 @@ class ManifestCheckTask(QObject):
                             for m in iter_live_matches(lua_file.read_text(encoding="utf-8", errors="ignore"), r"addappid\(\s*(\d+)"):
                                 additional_appids.add(m.group(1))
                         except Exception as e:
-                            logger.error(f"Error parsing cached LUA for DLC appids ({appid}): {e}")
+                            logger.error(tr('Error parsing cached LUA for DLC appids ({0}): {1}').format(appid, e))
 
                     # 2. From dlc_helpers / .depot file
                     try:
@@ -206,7 +207,7 @@ class ManifestCheckTask(QObject):
                         for dlc_entry in get_dlc_only_info(appid):
                             additional_appids.add(dlc_entry["dlc_appid"])
                     except Exception as e:
-                        logger.error(f"Error collecting DLC appids for {appid}: {e}")
+                        logger.error(tr('Error collecting DLC appids for {0}: {1}').format(appid, e))
 
             # Use batched API call for all valid games and any DLC depot IDs
             appid_list = list({game.get("appid") for game in valid_games if game.get("appid")} | additional_appids)
@@ -216,7 +217,7 @@ class ManifestCheckTask(QObject):
             # Calculate number of batches for progress reporting
             num_batches = (len(appid_list) + batch_size - 1) // batch_size
             logger.info(
-                f"Will process {len(appid_list)} appids in {num_batches} batches"
+                tr('Will process {0} appids in {1} batches').format(len(appid_list), num_batches)
             )
 
             # 1. Pre-flight connectivity check — abort early if offline to avoid
@@ -224,8 +225,7 @@ class ManifestCheckTask(QObject):
             #    wastes ~6s per game × 3 retries = significant UI freeze for large libraries.
             if not _is_network_available():
                 logger.warning(
-                    "Update check aborted: network is not reachable (pre-flight check failed). "
-                    "Skipping API fetch — all games will retain their current update status."
+                    tr('Update check aborted: network is not reachable (pre-flight check failed). Skipping API fetch — all games will retain their current update status.')
                 )
                 # Emit cannot_determine only for games whose status is not already known
                 # (i.e. don't downgrade update_available to cannot_determine)
@@ -248,7 +248,7 @@ class ManifestCheckTask(QObject):
                 import concurrent.futures
 
                 logger.info(
-                    f"Starting Auto (Hybrid) update check for {len(appid_list)} games (SteamCMD + Steam PICS in parallel)..."
+                    tr('Starting Auto (Hybrid) update check for {0} games (SteamCMD + Steam PICS in parallel)...').format(len(appid_list))
                 )
                 cmd_results = {}
                 pics_results = {}
@@ -265,7 +265,7 @@ class ManifestCheckTask(QObject):
                             on_progress=on_cmd_progress,
                         )
                     except Exception as cmd_err:
-                        logger.debug(f"Auto-hybrid SteamCMD fetch error: {cmd_err}")
+                        logger.debug(tr('Auto-hybrid SteamCMD fetch error: {0}').format(cmd_err))
                         return {}
 
                 def _fetch_pics_job():
@@ -276,7 +276,7 @@ class ManifestCheckTask(QObject):
                         _worker = get_steam_worker()
                         _worker._started_evt.wait(timeout=10)
                         if not (getattr(_worker.client, "connected", False) and getattr(_worker.client, "logged_on", False)):
-                            logger.debug("Auto-hybrid Steam PICS worker not logged on; relying silently on SteamCMD.")
+                            logger.debug(tr("Auto-hybrid Steam PICS worker not logged on; relying silently on SteamCMD."))
                             return {}
 
                         def on_pics_progress(current_fetched, total_to_fetch):
@@ -293,7 +293,7 @@ class ManifestCheckTask(QObject):
                             on_progress=on_pics_progress,
                         )
                     except Exception as pics_err:
-                        logger.debug(f"Auto-hybrid Steam PICS fetch error: {pics_err}")
+                        logger.debug(tr('Auto-hybrid Steam PICS fetch error: {0}').format(pics_err))
                         return {}
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
@@ -341,15 +341,14 @@ class ManifestCheckTask(QObject):
                             batched_results[aid_str] = p_data
 
                 logger.info(
-                    f"Auto (Hybrid) check resolved {len(batched_results)}/{len(appid_list)} games "
-                    f"(SteamCMD: {len(cmd_results)}, Steam PICS: {len(pics_results)})."
+                    tr('Auto (Hybrid) check resolved {0}/{1} games (SteamCMD: {2}, Steam PICS: {3}).').format(len(batched_results), len(appid_list), len(cmd_results), len(pics_results))
                 )
 
             elif update_provider == "steamcmd":
                 # Primary: SteamCMD REST API (Fast concurrent HTTP via CDN)
                 from core.steam_api import batched_fetch_steamcmd_info
                 try:
-                    logger.info(f"Starting SteamCMD REST API primary batch check for {len(appid_list)} games...")
+                    logger.info(tr('Starting SteamCMD REST API primary batch check for {0} games...').format(len(appid_list)))
                     def on_cmd_progress(current_fetched, total_to_fetch):
                         progress_val = min(total_games, int(current_fetched * total_games / max(1, total_to_fetch)))
                         self.progress.emit(progress_val, total_games)
@@ -360,14 +359,14 @@ class ManifestCheckTask(QObject):
                         on_progress=on_cmd_progress,
                     )
                 except Exception as cmd_err:
-                    logger.warning(f"SteamCMD REST API primary batch fetch error: {cmd_err}")
+                    logger.warning(tr('SteamCMD REST API primary batch fetch error: {0}').format(cmd_err))
                     batched_results = {}
 
                 # Fallback: Live Steam PICS for any missing or unresolved games
                 missing_appids = [aid for aid in appid_list if str(aid) not in batched_results]
                 if missing_appids and batched_get_product_info is not None:
                     logger.info(
-                        f"{len(missing_appids)} games missing from SteamCMD REST API; falling back to Steam PICS..."
+                        tr('{0} games missing from SteamCMD REST API; falling back to Steam PICS...').format(len(missing_appids))
                     )
                     try:
                         pics_results = batched_get_product_info(
@@ -382,7 +381,7 @@ class ManifestCheckTask(QObject):
                     except BaseException as pics_err:
                         if isinstance(pics_err, (KeyboardInterrupt, SystemExit)):
                             raise
-                        logger.error(f"PICS fallback error in update check: {pics_err}")
+                        logger.error(tr('PICS fallback error in update check: {0}').format(pics_err))
             else:
                 # Primary: Live Steam PICS client (Direct from Valve, authoritative, zero stale cache)
                 if batched_get_product_info is not None:
@@ -397,18 +396,18 @@ class ManifestCheckTask(QObject):
                             and getattr(_worker.client, "logged_on", False)
                         )
                         if _worker_ok:
-                            logger.info("Steam PICS worker pre-warmed and logged on — starting batch check.")
+                            logger.info(tr("Steam PICS worker pre-warmed and logged on — starting batch check."))
                         else:
                             logger.debug(
-                                "Steam PICS worker not logged on; seamlessly falling back to SteamCMD REST API."
+                                tr("Steam PICS worker not logged on; seamlessly falling back to SteamCMD REST API.")
                             )
                     except Exception as _pw_err:
-                        logger.debug(f"Steam PICS worker pre-warm failed: {_pw_err}")
+                        logger.debug(tr('Steam PICS worker pre-warm failed: {0}').format(_pw_err))
                         _worker_ok = False
 
                     if _worker_ok:
                         try:
-                            logger.info(f"Starting live Steam PICS primary batch check for {len(appid_list)} games...")
+                            logger.info(tr('Starting live Steam PICS primary batch check for {0} games...').format(len(appid_list)))
                             def on_pics_progress(current_fetched, total_to_fetch):
                                 progress_val = min(total_games, int(current_fetched * total_games / max(1, total_to_fetch)))
                                 self.progress.emit(progress_val, total_games)
@@ -425,7 +424,7 @@ class ManifestCheckTask(QObject):
                         except BaseException as pics_err:
                             if isinstance(pics_err, (KeyboardInterrupt, SystemExit)):
                                 raise
-                            logger.debug(f"Steam PICS batch fetch error: {pics_err}")
+                            logger.debug(tr('Steam PICS batch fetch error: {0}').format(pics_err))
                             batched_results = {}
 
                 # Robust Fallback: SteamCMD REST API for any missing, unresolved, or failed games
@@ -433,8 +432,7 @@ class ManifestCheckTask(QObject):
                 if missing_appids and self._is_running:
                     from core.steam_api import batched_fetch_steamcmd_info
                     logger.debug(
-                        f"{len(missing_appids)}/{len(appid_list)} games missing or failed from Steam PICS; "
-                        "silently falling back to SteamCMD REST API..."
+                        tr('{0}/{1} games missing or failed from Steam PICS; silently falling back to SteamCMD REST API...').format(len(missing_appids), len(appid_list))
                     )
                     try:
                         def on_cmd_fallback_progress(current_fetched, total_to_fetch):
@@ -450,10 +448,10 @@ class ManifestCheckTask(QObject):
                         )
                         batched_results.update(cmd_results)
                     except Exception as cmd_fallback_err:
-                        logger.debug(f"SteamCMD REST API fallback error: {cmd_fallback_err}")
+                        logger.debug(tr('SteamCMD REST API fallback error: {0}').format(cmd_fallback_err))
 
             if not self._is_running:
-                logger.debug("Update check task was stopped after batched fetch")
+                logger.debug(tr("Update check task was stopped after batched fetch"))
                 return
 
             # Process each game with the batched results
@@ -487,7 +485,7 @@ class ManifestCheckTask(QObject):
                         cannot_determine_count += 1
 
                 except Exception as e:
-                    logger.error(f"Error checking update for game {appid}: {e}")
+                    logger.error(tr('Error checking update for game {0}: {1}').format(appid, e))
                     self.error.emit((type(e), str(e), traceback.format_exc()))
                     self.game_update_checked.emit(appid, "cannot_determine")
                     cannot_determine_count += 1
@@ -495,7 +493,7 @@ class ManifestCheckTask(QObject):
                 checked_games += 1
                 self.progress.emit(checked_games, total_games)
 
-            logger.info("Async update check complete")
+            logger.info(tr("Async update check complete"))
 
         finally:
             self.completed.emit()
@@ -520,19 +518,19 @@ class ManifestCheckTask(QObject):
 
         # Skip if no valid appid
         if not appid or appid in ("0", "N/A", "unknown"):
-            logger.info(f"[UpdateCheck] Cannot determine status: Invalid/missing AppID '{appid}' in game_data")
+            logger.info(tr("[UpdateCheck] Cannot determine status: Invalid/missing AppID '{0}' in game_data").format(appid))
             return "cannot_determine"
 
         # Pinned build bypass: If game is pinned to a specific build, ignore updates and treat as up-to-date
         settings = get_settings()
         if settings.value(f"pin_build/{appid}", False, type=bool):
-            logger.info(f"[UpdateCheck {appid}] Game build is pinned. Ignoring updates. Status: up_to_date.")
+            logger.info(tr('[UpdateCheck {0}] Game build is pinned. Ignoring updates. Status: up_to_date.').format(appid))
             return "up_to_date"
 
         # Standalone custom-folder games bypass: files are not managed via Steam manifests or ACF
         from utils.game_modes import is_accela_managed, is_atom_managed, is_standalone_game
         if is_standalone_game(game_data):
-            logger.info(f"[UpdateCheck {appid}] Standalone custom-folder game. Updates are not managed via Steam manifests. Status: standalone.")
+            logger.info(tr('[UpdateCheck {0}] Standalone custom-folder game. Updates are not managed via Steam manifests. Status: standalone.').format(appid))
             return "standalone"
 
         # AT0-M / Vapor / Plugin games bypass: Steam manages file and manifest updates natively.
@@ -543,7 +541,7 @@ class ManifestCheckTask(QObject):
             or game_data.get("update_status") in ("vapor", "at0m", "at0-m")
         )
         if is_atom:
-            logger.info(f"[UpdateCheck {appid}] AT0-M/Plugin game bypass. Steam manages updates natively. Status: at0m.")
+            logger.info(tr('[UpdateCheck {0}] AT0-M/Plugin game bypass. Steam manages updates natively. Status: at0m.').format(appid))
             return "at0m"
 
         # DLC-Only mode: the normal .depot file comparison below handles this correctly.
@@ -568,14 +566,14 @@ class ManifestCheckTask(QObject):
                         manifest_id = parts[1].strip()
                         saved_depots[depot_id] = manifest_id
             except Exception as e:
-                logger.error(f"[UpdateCheck {appid}] Error reading depot file {depot_file}: {e}")
+                logger.error(tr('[UpdateCheck {0}] Error reading depot file {1}: {2}').format(appid, depot_file, e))
 
         # Self-healing fallback: If depot file is missing or empty, recover from installed files
         if not saved_depots:
             saved_depots = ManifestCheckTask._recover_saved_depots(appid, game_data, depot_file)
 
         if not saved_depots:
-            logger.info(f"[UpdateCheck {appid}] Cannot determine status: Local depot file ({depot_file}) is missing/empty and could not be recovered")
+            logger.info(tr('[UpdateCheck {0}] Cannot determine status: Local depot file ({1}) is missing/empty and could not be recovered').format(appid, depot_file))
             return "cannot_determine"
 
         # Reconcile the depot file against what is actually installed, so a depot
@@ -587,9 +585,9 @@ class ManifestCheckTask(QObject):
         if depot_file_needs_sync and depot_file:
             try:
                 write_depot_file(depot_file, saved_depots)
-                logger.info(f"[UpdateCheck {appid}] Synchronized depot file with active selection and manifests: {list(saved_depots.keys())}")
+                logger.info(tr('[UpdateCheck {0}] Synchronized depot file with active selection and manifests: {1}').format(appid, list(saved_depots.keys())))
             except OSError as sync_err:
-                logger.debug(f"[UpdateCheck {appid}] Could not sync updated depot file: {sync_err}")
+                logger.debug(tr('[UpdateCheck {0}] Could not sync updated depot file: {1}').format(appid, sync_err))
 
         # Compare manifest IDs for each saved depot
         try:
@@ -631,9 +629,7 @@ class ManifestCheckTask(QObject):
 
             if branch_bid_changed:
                 logger.info(
-                    f"[UpdateCheck {appid}] Branch '{selected_branch}' build ID changed "
-                    f"(local={effective_local_bid}, branch={branch_buildid}) — "
-                    "checking depot manifests for actual content changes"
+                    tr("[UpdateCheck {0}] Branch '{1}' build ID changed (local={2}, branch={3}) — checking depot manifests for actual content changes").format(appid, selected_branch, effective_local_bid, branch_buildid)
                 )
 
             # Guard against stale API mirrors / lagging CDN caches offering older builds:
@@ -645,8 +641,7 @@ class ManifestCheckTask(QObject):
                 try:
                     if int(branch_buildid) < int(effective_local_bid):
                         logger.info(
-                            f"[UpdateCheck {appid}] API build ID ({branch_buildid}) is older than local build ID ({effective_local_bid}) "
-                            f"on branch '{selected_branch}'. Upstream API mirror may be stale; ignoring downgrade trigger. Status: up_to_date."
+                            tr("[UpdateCheck {0}] API build ID ({1}) is older than local build ID ({2}) on branch '{3}'. Upstream API mirror may be stale; ignoring downgrade trigger. Status: up_to_date.").format(appid, branch_buildid, effective_local_bid, selected_branch)
                         )
                         diag_meta = {
                             "branch": selected_branch,
@@ -669,12 +664,12 @@ class ManifestCheckTask(QObject):
                 current_status = game_data.get("update_status", "")
                 if current_status in ("up_to_date", "update_available"):
                     logger.info(
-                        f"[UpdateCheck {appid}] AppID {appid} not found in remote API response; preserving existing status '{current_status}'"
+                        tr("[UpdateCheck {0}] AppID {1} not found in remote API response; preserving existing status '{2}'").format(appid, appid, current_status)
                     )
                     return current_status
 
                 logger.info(
-                    f"[UpdateCheck {appid}] Cannot determine status: AppID {appid} was not returned in remote Steam API results payload"
+                    tr('[UpdateCheck {0}] Cannot determine status: AppID {1} was not returned in remote Steam API results payload').format(appid, appid)
                 )
                 return "cannot_determine"
 
@@ -725,7 +720,7 @@ class ManifestCheckTask(QObject):
                                                         depots = d_depots
                                                         break
                                         except Exception as cmd_dlc_err:
-                                            logger.debug(f"[UpdateCheck {appid}] SteamCMD DLC lookup error: {cmd_dlc_err}")
+                                            logger.debug(tr('[UpdateCheck {0}] SteamCMD DLC lookup error: {1}').format(appid, cmd_dlc_err))
                                     elif res_dlc and isinstance(res_dlc, dict):
                                         for d_app_id, d_app in res_dlc.get("apps", {}).items():
                                             if isinstance(d_app, dict):
@@ -735,7 +730,7 @@ class ManifestCheckTask(QObject):
                                                     depots = d_depots
                                                     break
                             except Exception as dlc_fetch_err:
-                                logger.debug(f"[UpdateCheck {appid}] Live listofdlc lookup error for depot {saved_depot_id}: {dlc_fetch_err}")
+                                logger.debug(tr('[UpdateCheck {0}] Live listofdlc lookup error for depot {1}: {2}').format(appid, saved_depot_id, dlc_fetch_err))
 
                     current_manifest_id = None
                     if depots and saved_depot_id in depots:
@@ -767,8 +762,7 @@ class ManifestCheckTask(QObject):
                                 lua_age = time.time() - lua_file.stat().st_mtime
                                 if lua_age > _LUA_CACHE_MAX_AGE_SECONDS:
                                     logger.debug(
-                                        f"[UpdateCheck {appid}] Skipping stale LUA cache for depot {saved_depot_id} "
-                                        f"(age={lua_age/86400:.1f}d > {_LUA_CACHE_MAX_AGE_SECONDS/86400:.0f}d limit)"
+                                        tr('[UpdateCheck {0}] Skipping stale LUA cache for depot {1} (age={2:.1f}d > {3:.0f}d limit)').format(appid, saved_depot_id, lua_age / 86400, _LUA_CACHE_MAX_AGE_SECONDS / 86400)
                                     )
                                 else:
                                     lua_text = lua_file.read_text(encoding="utf-8", errors="ignore")
@@ -776,9 +770,9 @@ class ManifestCheckTask(QObject):
                                     m = re.search(pattern, lua_text)
                                     if m:
                                         current_manifest_id = m.group(1).strip()
-                                        logger.debug(f"[UpdateCheck {appid}] Resolved manifest for depot {saved_depot_id} from cached LUA: {current_manifest_id}")
+                                        logger.debug(tr('[UpdateCheck {0}] Resolved manifest for depot {1} from cached LUA: {2}').format(appid, saved_depot_id, current_manifest_id))
                             except Exception as e:
-                                logger.error(f"Error parsing cached LUA for depot {saved_depot_id} manifest: {e}")
+                                logger.error(tr('Error parsing cached LUA for depot {0} manifest: {1}').format(saved_depot_id, e))
 
                     if not current_manifest_id:
                         reason_msg = f"Depot {saved_depot_id} not found in Steam depots payload or cached LUA file"
@@ -801,13 +795,13 @@ class ManifestCheckTask(QObject):
                         # Compare manifest IDs
                         if saved_manifest_id != current_manifest_id:
                             logger.info(
-                                f"[UpdateCheck {appid}] Update available for depot {saved_depot_id} (branch '{selected_branch}'): saved={saved_manifest_id}, current={current_manifest_id}"
+                                tr("[UpdateCheck {0}] Update available for depot {1} (branch '{2}'): saved={3}, current={4}").format(appid, saved_depot_id, selected_branch, saved_manifest_id, current_manifest_id)
                             )
                             any_update_available = True
                             _depot_diffs.append((saved_depot_id, saved_manifest_id, current_manifest_id))
                         else:
                             logger.debug(
-                                f"[UpdateCheck {appid}] Depot {saved_depot_id} manifest matches remote ({current_manifest_id})"
+                                tr('[UpdateCheck {0}] Depot {1} manifest matches remote ({2})').format(appid, saved_depot_id, current_manifest_id)
                             )
                     else:
                         reason_msg = f"Steam API returned no manifest_id for depot {saved_depot_id} on branch '{selected_branch}'"
@@ -815,7 +809,7 @@ class ManifestCheckTask(QObject):
                         logger.debug(f"[UpdateCheck {appid}] {reason_msg}")
                     
                 except Exception as e:
-                    logger.error(f"[UpdateCheck {appid}] Error checking depot {saved_depot_id} update: {e}")
+                    logger.error(tr('[UpdateCheck {0}] Error checking depot {1} update: {2}').format(appid, saved_depot_id, e))
 
             # Build diagnostic metadata for the result
             diag_meta = {
@@ -835,7 +829,7 @@ class ManifestCheckTask(QObject):
             if all_cannot_determine:
                 diag_meta["reason"] = "no_manifest_resolved"
                 logger.info(
-                    f"[UpdateCheck {appid}] Update status: cannot_determine. Reason: None of the {len(saved_depots)} saved depot(s) ({list(saved_depots.keys())}) resolved to a manifest ID on branch '{selected_branch}' from Steam API data. Details: {'; '.join(reasons)}"
+                    tr("[UpdateCheck {0}] Update status: cannot_determine. Reason: None of the {1} saved depot(s) ({2}) resolved to a manifest ID on branch '{3}' from Steam API data. Details: {4}").format(appid, len(saved_depots), list(saved_depots.keys()), selected_branch, '; '.join(reasons))
                 )
                 return "cannot_determine"
             diag_meta["reason"] = "manifests_match"
@@ -862,16 +856,16 @@ class ManifestCheckTask(QObject):
                                     os.fsync(tf.fileno())
                                 os.replace(tmp_p, meta_json_path)
                         except Exception as meta_err:
-                            logger.debug(f"[UpdateCheck {appid}] Could not update metadata.json buildid: {meta_err}")
+                            logger.debug(tr('[UpdateCheck {0}] Could not update metadata.json buildid: {1}').format(appid, meta_err))
 
             logger.info(
-                f"[UpdateCheck {appid}] All installed depot manifests match remote ({list(saved_depots.keys())}). Status: up_to_date."
+                tr('[UpdateCheck {0}] All installed depot manifests match remote ({1}). Status: up_to_date.').format(appid, list(saved_depots.keys()))
             )
             _store_check_diag(appid, diag_meta)
             return "up_to_date"
 
         except Exception as e:
-            logger.error(f"[UpdateCheck {appid}] Exception checking for updates: {e}")
+            logger.error(tr('[UpdateCheck {0}] Exception checking for updates: {1}').format(appid, e))
             return "cannot_determine"
 
     @staticmethod
@@ -905,10 +899,10 @@ class ManifestCheckTask(QObject):
                 m = re.search(pattern, lua_text)
                 if m:
                     latest_manifest = m.group(1).strip()
-                    logger.debug(f"[DLC Update Check] Resolved latest manifest for depot {depot_id} from cached LUA: {latest_manifest}")
+                    logger.debug(tr('[DLC Update Check] Resolved latest manifest for depot {0} from cached LUA: {1}').format(depot_id, latest_manifest))
                     return latest_manifest
             except Exception as e:
-                logger.error(f"Error parsing cached LUA for depot {depot_id} manifest: {e}")
+                logger.error(tr('Error parsing cached LUA for depot {0} manifest: {1}').format(depot_id, e))
 
         return None
 
@@ -933,8 +927,7 @@ class ManifestCheckTask(QObject):
             # If we don't have it installed yet, or it matches, it's not a pending update
             if installed_manifest and installed_manifest != latest_manifest:
                 logger.info(
-                    f"[DLC Only Check] Update available for depot {depot_id_str} "
-                    f"of app {appid}: installed={installed_manifest}, latest={latest_manifest}"
+                    tr('[DLC Only Check] Update available for depot {0} of app {1}: installed={2}, latest={3}').format(depot_id_str, appid, installed_manifest, latest_manifest)
                 )
                 has_changes = True
 
@@ -943,7 +936,7 @@ class ManifestCheckTask(QObject):
         if any_resolved:
             return "up_to_date"
         logger.info(
-            f"[UpdateCheck {appid}] [DLC Only] Cannot determine status: None of the selected DLC depots {selected_depot_ids} resolved to a public manifest ID in Steam API data"
+            tr('[UpdateCheck {0}] [DLC Only] Cannot determine status: None of the selected DLC depots {1} resolved to a public manifest ID in Steam API data').format(appid, selected_depot_ids)
         )
         return "cannot_determine"
 
@@ -976,7 +969,7 @@ class ManifestCheckTask(QObject):
                                         if os.path.getmtime(curr_file) > os.path.getmtime(prev_file):
                                             recovered[did] = mid
                 except Exception as e:
-                    logger.debug(f"[UpdateCheck {appid}] Error recovering depots from .DepotDownloader: {e}")
+                    logger.debug(tr('[UpdateCheck {0}] Error recovering depots from .DepotDownloader: {1}').format(appid, e))
 
         # 2. Try scanning appmanifest ACF InstalledDepots
         if not recovered:
@@ -990,7 +983,7 @@ class ManifestCheckTask(QObject):
                             acf_path = str(cand)
                             break
                 except Exception as lib_err:
-                    logger.debug(f"[UpdateCheck {appid}] Could not discover Steam libraries for ACF: {lib_err}")
+                    logger.debug(tr('[UpdateCheck {0}] Could not discover Steam libraries for ACF: {1}').format(appid, lib_err))
                     acf_path = None
 
             if acf_path and os.path.exists(acf_path):
@@ -1012,7 +1005,7 @@ class ManifestCheckTask(QObject):
                                 if mid and mid.isdigit():
                                     recovered[str(did)] = mid
                 except Exception as e:
-                    logger.debug(f"[UpdateCheck {appid}] Error recovering depots from ACF: {e}")
+                    logger.debug(tr('[UpdateCheck {0}] Error recovering depots from ACF: {1}').format(appid, e))
 
         # Filter recovered depots with metadata.json if present
         if recovered and install_path:
@@ -1029,7 +1022,7 @@ class ManifestCheckTask(QObject):
                         if filtered_recovered:
                             recovered = filtered_recovered
                 except Exception as meta_err:
-                    logger.debug(f"[UpdateCheck {appid}] Could not filter recovered depots with metadata.json: {meta_err}")
+                    logger.debug(tr('[UpdateCheck {0}] Could not filter recovered depots with metadata.json: {1}').format(appid, meta_err))
 
         # If recovered, write out the .depot file so subsequent checks are fast
         if recovered:
@@ -1038,13 +1031,13 @@ class ManifestCheckTask(QObject):
                 with open(depot_file, "w", encoding="utf-8") as f:
                     for did, mid in sorted(recovered.items(), key=lambda x: int(x[0]) if x[0].isdigit() else x[0]):
                         f.write(f"{did}: {mid}\n")
-                logger.info(f"[UpdateCheck {appid}] Successfully self-healed missing depot file with {len(recovered)} depot(s): {recovered}")
+                logger.info(tr('[UpdateCheck {0}] Successfully self-healed missing depot file with {1} depot(s): {2}').format(appid, len(recovered), recovered))
             except Exception as e:
-                logger.warning(f"[UpdateCheck {appid}] Recovered depots but failed to persist {depot_file}: {e}")
+                logger.warning(tr('[UpdateCheck {0}] Recovered depots but failed to persist {1}: {2}').format(appid, depot_file, e))
 
         return recovered
 
     def stop(self):
         """Stop the task"""
-        logger.debug("Stopping manifest check task")
+        logger.debug(tr("Stopping manifest check task"))
         self._is_running = False

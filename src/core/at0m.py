@@ -19,6 +19,7 @@ Workflow:
        transparently fall back to morrenus_api.generate_single_manifest().
 """
 
+from utils.i18n import tr
 import os
 import sys
 import io
@@ -142,10 +143,10 @@ class WudrmMRCFetcher:
             return
         if not _CFFI_AVAILABLE:
             WudrmMRCFetcher._cffi_available = False
-            logger.debug("[MRC/Tier2] curl_cffi not available — impersonate fallback disabled")
+            logger.debug(tr("[MRC/Tier2] curl_cffi not available — impersonate fallback disabled"))
         else:
             WudrmMRCFetcher._cffi_available = True
-            logger.debug("[MRC/Tier2] curl_cffi available — Chrome 120 impersonate fallback enabled")
+            logger.debug(tr("[MRC/Tier2] curl_cffi available — Chrome 120 impersonate fallback enabled"))
 
     def _init_db(self) -> None:
         try:
@@ -159,7 +160,7 @@ class WudrmMRCFetcher:
                 )
                 conn.commit()
         except Exception as e:
-            logger.debug(f"[MRC Cache] Failed to initialize SQLite cache table: {e}")
+            logger.debug(tr('[MRC Cache] Failed to initialize SQLite cache table: {0}').format(e))
 
     def _get_cached_mrc(self, manifest_id_str: str) -> Optional[str]:
         try:
@@ -172,7 +173,7 @@ class WudrmMRCFetcher:
                     if WudrmMRCFetcher._is_valid_mrc(cached):
                         return cached
         except Exception as e:
-            logger.debug(f"[MRC Cache] Error reading cache for {manifest_id_str}: {e}")
+            logger.debug(tr('[MRC Cache] Error reading cache for {0}: {1}').format(manifest_id_str, e))
         return None
 
     def _save_cached_mrc(self, manifest_id_str: str, mrc: str) -> None:
@@ -184,7 +185,7 @@ class WudrmMRCFetcher:
                 )
                 conn.commit()
         except Exception as e:
-            logger.debug(f"[MRC Cache] Error saving cache for {manifest_id_str}: {e}")
+            logger.debug(tr('[MRC Cache] Error saving cache for {0}: {1}').format(manifest_id_str, e))
 
     def invalidate_cached_mrc(self, manifest_id_str: str) -> None:
         """Removes a manifest_id from in-memory and SQLite cache if CDN rejected it."""
@@ -194,9 +195,9 @@ class WudrmMRCFetcher:
             with sqlite3.connect(str(self._db_path), timeout=2) as conn:
                 conn.execute("DELETE FROM mrc_cache WHERE manifest_id = ?", (clean_id,))
                 conn.commit()
-            logger.info(f"[at0-m] [MRC Cache] Invalidated stale cache for {clean_id}")
+            logger.info(tr('[at0-m] [MRC Cache] Invalidated stale cache for {0}').format(clean_id))
         except Exception as e:
-            logger.debug(f"[MRC Cache] Error invalidating cache for {clean_id}: {e}")
+            logger.debug(tr('[MRC Cache] Error invalidating cache for {0}: {1}').format(clean_id, e))
 
     @staticmethod
     def _is_valid_mrc(body: str) -> bool:
@@ -225,16 +226,16 @@ class WudrmMRCFetcher:
                 # Fatal — manifest genuinely doesn't exist on wudrm
                 raise _WudrmFatal(r.status_code)
             if not 200 <= r.status_code < 300:
-                logger.debug(f"[MRC/Tier1] HTTP {r.status_code} — handing off to Tier 2")
+                logger.debug(tr('[MRC/Tier1] HTTP {0} — handing off to Tier 2').format(r.status_code))
                 return None
             body = r.text.strip()
             if self._is_valid_mrc(body):
                 return body
-            logger.debug(f"[MRC/Tier1] Non-numeric body (HTTP {r.status_code}) — handing off to Tier 2")
+            logger.debug(tr('[MRC/Tier1] Non-numeric body (HTTP {0}) — handing off to Tier 2').format(r.status_code))
         except _WudrmFatal:
             raise
         except Exception as e:
-            logger.debug(f"[MRC/Tier1] Request error: {e}")
+            logger.debug(tr('[MRC/Tier1] Request error: {0}').format(e))
         return None
 
     def _parse_mrc_payload(self, text: str) -> Optional[str]:
@@ -285,9 +286,9 @@ class WudrmMRCFetcher:
                     mrc = self._parse_mrc_payload(r.text)
                     if mrc:
                         return mrc
-                logger.debug(f"[MRC/Tier2] cffi non-valid MRC body (HTTP {r.status_code})")
+                logger.debug(tr('[MRC/Tier2] cffi non-valid MRC body (HTTP {0})').format(r.status_code))
             except Exception as e:
-                logger.debug(f"[MRC/Tier2] cffi request error: {e}")
+                logger.debug(tr('[MRC/Tier2] cffi request error: {0}').format(e))
 
         # Subprocess curl fallback if curl_cffi is missing or failed
         try:
@@ -296,10 +297,10 @@ class WudrmMRCFetcher:
             if res.returncode == 0:
                 mrc = self._parse_mrc_payload(res.stdout)
                 if mrc:
-                    logger.debug("[MRC/Tier2] System curl successfully fetched MRC")
+                    logger.debug(tr("[MRC/Tier2] System curl successfully fetched MRC"))
                     return mrc
         except Exception as e:
-            logger.debug(f"[MRC/Tier2] system curl fallback error: {e}")
+            logger.debug(tr('[MRC/Tier2] system curl fallback error: {0}').format(e))
 
         return None
 
@@ -313,19 +314,19 @@ class WudrmMRCFetcher:
             try:
                 mrc = self._fetch_tier1(url)
                 if mrc:
-                    logger.info(f"[MRC/Wudrm] ✅ Got MRC for {manifest_id_str} on attempt {attempt}")
+                    logger.info(tr('[MRC/Wudrm] ✅ Got MRC for {0} on attempt {1}').format(manifest_id_str, attempt))
                     return mrc
 
-                logger.debug(f"[MRC/Wudrm] Tier 1 blocked/empty — trying Tier 2 for {manifest_id_str}")
+                logger.debug(tr('[MRC/Wudrm] Tier 1 blocked/empty — trying Tier 2 for {0}').format(manifest_id_str))
                 mrc = self._fetch_tier2(url)
                 if mrc:
-                    logger.info(f"[MRC/Wudrm] ✅ Got MRC via cffi impersonate for {manifest_id_str} on attempt {attempt}")
+                    logger.info(tr('[MRC/Wudrm] ✅ Got MRC via cffi impersonate for {0} on attempt {1}').format(manifest_id_str, attempt))
                     return mrc
             except _WudrmFatal:
-                logger.info(f"[MRC/Wudrm] Wudrm returned 400/404 for manifest {manifest_id_str}")
+                logger.info(tr('[MRC/Wudrm] Wudrm returned 400/404 for manifest {0}').format(manifest_id_str))
                 return None
             except Exception as e:
-                logger.debug(f"[MRC/Wudrm] Attempt {attempt} error: {e}")
+                logger.debug(tr('[MRC/Wudrm] Attempt {0} error: {1}').format(attempt, e))
 
             if attempt < self.max_tries:
                 time.sleep(min(BASE_SLEEP * attempt, MAX_SLEEP))
@@ -341,12 +342,12 @@ class WudrmMRCFetcher:
             if r.status_code == 200:
                 mrc = self._parse_mrc_payload(r.text)
                 if mrc:
-                    logger.info(f"[MRC/ManifestDeX] ✅ Got MRC from ManifestDeX for {manifest_id_str}")
+                    logger.info(tr('[MRC/ManifestDeX] ✅ Got MRC from ManifestDeX for {0}').format(manifest_id_str))
                     return mrc
             else:
-                logger.debug(f"[MRC/ManifestDeX] HTTP {r.status_code} for {manifest_id_str}")
+                logger.debug(tr('[MRC/ManifestDeX] HTTP {0} for {1}').format(r.status_code, manifest_id_str))
         except Exception as e:
-            logger.debug(f"[MRC/ManifestDeX] Request error for {manifest_id_str}: {e}")
+            logger.debug(tr('[MRC/ManifestDeX] Request error for {0}: {1}').format(manifest_id_str, e))
         return None
 
     def fetch_steamrun(self, manifest_id_str: str) -> Optional[str]:
@@ -358,17 +359,17 @@ class WudrmMRCFetcher:
             if r.status_code == 200:
                 mrc = self._parse_mrc_payload(r.text)
                 if mrc:
-                    logger.info(f"[MRC/SteamRun] ✅ Got MRC from SteamRun for {manifest_id_str}")
+                    logger.info(tr('[MRC/SteamRun] ✅ Got MRC from SteamRun for {0}').format(manifest_id_str))
                     return mrc
             else:
-                logger.debug(f"[MRC/SteamRun] HTTP {r.status_code} for {manifest_id_str}")
+                logger.debug(tr('[MRC/SteamRun] HTTP {0} for {1}').format(r.status_code, manifest_id_str))
         except Exception as e:
-            logger.debug(f"[MRC/SteamRun] Request error for {manifest_id_str}: {e}")
+            logger.debug(tr('[MRC/SteamRun] Request error for {0}: {1}').format(manifest_id_str, e))
 
         # Tier 2 fallback (TLS impersonation)
         mrc_t2 = self._fetch_tier2(url)
         if mrc_t2:
-            logger.info(f"[MRC/SteamRun] ✅ Got MRC via Tier 2 for {manifest_id_str}")
+            logger.info(tr('[MRC/SteamRun] ✅ Got MRC via Tier 2 for {0}').format(manifest_id_str))
             return mrc_t2
 
         return None
@@ -386,17 +387,17 @@ class WudrmMRCFetcher:
                 if r.status_code == 200:
                     mrc = self._parse_mrc_payload(r.text)
                     if mrc:
-                        logger.info(f"[MRC/OpenSteamTool] ✅ Got MRC from OpenSteamTool for {manifest_id_str}")
+                        logger.info(tr('[MRC/OpenSteamTool] ✅ Got MRC from OpenSteamTool for {0}').format(manifest_id_str))
                         return mrc
                 else:
-                    logger.debug(f"[MRC/OpenSteamTool] HTTP {r.status_code} for {url}")
+                    logger.debug(tr('[MRC/OpenSteamTool] HTTP {0} for {1}').format(r.status_code, url))
             except Exception as e:
-                logger.debug(f"[MRC/OpenSteamTool] Request error for {url}: {e}")
+                logger.debug(tr('[MRC/OpenSteamTool] Request error for {0}: {1}').format(url, e))
 
             # Tier 2 fallback (anti-bot / Cloudflare bypass)
             mrc_t2 = self._fetch_tier2(url)
             if mrc_t2:
-                logger.info(f"[MRC/OpenSteamTool] ✅ Got MRC via Tier 2 for {manifest_id_str}")
+                logger.info(tr('[MRC/OpenSteamTool] ✅ Got MRC via Tier 2 for {0}').format(manifest_id_str))
                 return mrc_t2
 
         return None
@@ -416,7 +417,7 @@ class WudrmMRCFetcher:
         def _do_dex():
             return "manifestdex", self.fetch_manifestdex(manifest_id_str)
 
-        logger.info(f"[MRC/Race] Racing ManifestDeX vs Wudrm for manifest {manifest_id_str} (timeout={timeout}s)...")
+        logger.info(tr('[MRC/Race] Racing ManifestDeX vs Wudrm for manifest {0} (timeout={1}s)...').format(manifest_id_str, timeout))
 
         # Deliberately NOT a `with` block. The old code returned from inside
         # one, and __exit__ runs shutdown(wait=True), which blocks until the
@@ -441,24 +442,24 @@ class WudrmMRCFetcher:
             try:
                 executor.shutdown(wait=False, cancel_futures=True)
             except Exception as e:
-                logger.debug(f"[MRC/Race] shutdown error for {manifest_id_str}: {e}")
+                logger.debug(tr('[MRC/Race] shutdown error for {0}: {1}').format(manifest_id_str, e))
 
         try:
             for f in concurrent.futures.as_completed(future_to_name, timeout=timeout + 2.0):
                 try:
                     name, mrc = f.result()
                     if mrc:
-                        logger.info(f"[MRC/Race] 🏁 Winner: {name} with MRC {mrc} for {manifest_id_str}")
+                        logger.info(tr('[MRC/Race] 🏁 Winner: {0} with MRC {1} for {2}').format(name, mrc, manifest_id_str))
                         _release()
                         return name, mrc
                 except Exception as ex:
-                    logger.debug(f"[MRC/Race] Task failed: {ex}")
+                    logger.debug(tr('[MRC/Race] Task failed: {0}').format(ex))
         except concurrent.futures.TimeoutError:
-            logger.warning(f"[MRC/Race] Race timed out after {timeout + 2.0}s for {manifest_id_str}")
+            logger.warning(tr('[MRC/Race] Race timed out after {0}s for {1}').format(timeout + 2.0, manifest_id_str))
         finally:
             _release()
 
-        logger.warning(f"[MRC/Race] Both providers failed in race for {manifest_id_str}")
+        logger.warning(tr('[MRC/Race] Both providers failed in race for {0}').format(manifest_id_str))
         return None, None
 
     def fetch_mrc_single(self, manifest_id_str: str, provider: str) -> Optional[str]:
@@ -488,14 +489,14 @@ class WudrmMRCFetcher:
 
         # 1. Fast in-memory cache hit (0.001ms)
         if manifest_id_str in self._memory_cache:
-            logger.debug(f"[MRC Cache] Memory hit for {manifest_id_str}")
+            logger.debug(tr('[MRC Cache] Memory hit for {0}').format(manifest_id_str))
             return self._memory_cache[manifest_id_str]
 
         # 2. Persistent SQLite cache hit
         cached_mrc = self._get_cached_mrc(manifest_id_str)
         if cached_mrc:
             self._memory_cache[manifest_id_str] = cached_mrc
-            logger.info(f"[MRC Cache] DB hit for {manifest_id_str}: {cached_mrc}")
+            logger.info(tr('[MRC Cache] DB hit for {0}: {1}').format(manifest_id_str, cached_mrc))
             return cached_mrc
 
         # 3. Provider network fetch
@@ -516,7 +517,7 @@ class WudrmMRCFetcher:
             return mrc
 
         logger.error(
-            f"[MRC] Retrieval failed for manifest {manifest_id_str} via {provider}."
+            tr('[MRC] Retrieval failed for manifest {0} via {1}.').format(manifest_id_str, provider)
         )
         return None
 
@@ -555,7 +556,7 @@ class SteamCDNDownloader:
             return self._servers
 
         try:
-            logger.debug("Querying Steam Content Server Directory API...")
+            logger.debug(tr("Querying Steam Content Server Directory API..."))
             r = self.session.get(self.DIRECTORY_API, timeout=5)
             if r.status_code == 200:
                 data = r.json()
@@ -563,10 +564,10 @@ class SteamCDNDownloader:
                 if servers:
                     self._servers = servers
                     self._servers_expire = now + self._cache_ttl
-                    logger.debug(f"Discovered {len(servers)} SteamPipe CDN servers")
+                    logger.debug(tr('Discovered {0} SteamPipe CDN servers').format(len(servers)))
                     return self._servers
         except Exception as e:
-            logger.warning(f"Failed to query Steam CDN directory: {e}")
+            logger.warning(tr('Failed to query Steam CDN directory: {0}').format(e))
 
         if not self._servers:
             self._servers = list(self.DEFAULT_SERVERS)
@@ -602,20 +603,19 @@ class SteamCDNDownloader:
             }
 
             try:
-                logger.debug(f"CDN fetch attempt {idx + 1} from {host}...")
+                logger.debug(tr('CDN fetch attempt {0} from {1}...').format(idx + 1, host))
                 resp = self.session.get(url, headers=headers, timeout=15)
                 if resp.status_code == 200 and resp.content:
                     logger.info(
-                        f"Successfully downloaded manifest for depot {depot_str} "
-                        f"(GID {manifest_str}) from {host} ({len(resp.content)} bytes)"
+                        tr('Successfully downloaded manifest for depot {0} (GID {1}) from {2} ({3} bytes)').format(depot_str, manifest_str, host, len(resp.content))
                     )
                     return resp.content
                 else:
-                    logger.warning(f"CDN server {host} returned HTTP {resp.status_code}")
+                    logger.warning(tr('CDN server {0} returned HTTP {1}').format(host, resp.status_code))
             except requests.exceptions.RequestException as e:
-                logger.warning(f"CDN connection failed to {host}: {e}")
+                logger.warning(tr('CDN connection failed to {0}: {1}').format(host, e))
 
-        logger.error(f"All CDN servers failed for depot {depot_str} (GID {manifest_str})")
+        logger.error(tr('All CDN servers failed for depot {0} (GID {1})').format(depot_str, manifest_str))
         return None
 
 
@@ -646,7 +646,7 @@ def unpack_and_process_manifest(
 
                     if dm.filenames_encrypted:
                         dm.decrypt_filenames(raw_key)
-                        logger.info("Decrypted manifest file mappings with provided depot key")
+                        logger.info(tr("Decrypted manifest file mappings with provided depot key"))
 
                 # Sanitize null characters in filenames and linktargets to prevent System.ArgumentException in DepotDownloader
                 if hasattr(dm, "payload") and hasattr(dm.payload, "mappings"):
@@ -665,7 +665,7 @@ def unpack_and_process_manifest(
                 # Serialize uncompressed manifest (magic 0x71F617D0)
                 return dm.serialize(compress=False)
             except Exception as e:
-                logger.warning(f"DepotManifest object parsing failed ({e}), attempting raw zip extraction")
+                logger.warning(tr('DepotManifest object parsing failed ({0}), attempting raw zip extraction').format(e))
 
         # Second attempt: direct zip extraction of inner 'z' payload
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
@@ -679,11 +679,11 @@ def unpack_and_process_manifest(
                 if is_valid_manifest(inner_data):
                     return inner_data
                 logger.warning(
-                    f"Extracted CDN inner payload ({len(inner_data)} bytes) is not a valid Valve manifest; discarding."
+                    tr('Extracted CDN inner payload ({0} bytes) is not a valid Valve manifest; discarding.').format(len(inner_data))
                 )
                 return None
     except Exception as e:
-        logger.error(f"Failed to unpack CDN manifest payload: {e}")
+        logger.error(tr('Failed to unpack CDN manifest payload: {0}').format(e))
     return None
 
 
@@ -761,13 +761,12 @@ def generate_single_manifest(
         resolved_key = _lookup_cached_depot_key(depot_str)
         if resolved_key:
             depot_key = resolved_key
-            logger.debug(f"[Primary/at0-m] Auto-resolved cached depot key for Depot {depot_str}")
+            logger.debug(tr('[Primary/at0-m] Auto-resolved cached depot key for Depot {0}').format(depot_str))
 
     # ── Path 1: Primary (MRC + Steam CDN) ────────────────────────────────────
     if not force_fallback:
         logger.info(
-            f"[Primary/at0-m] Requesting manifest for Depot {depot_str}, GID {manifest_str} "
-            f"via Steam CDN (Provider: {provider})..."
+            tr('[Primary/at0-m] Requesting manifest for Depot {0}, GID {1} via Steam CDN (Provider: {2})...').format(depot_str, manifest_str, provider)
         )
 
         def _try_download_and_unpack(mrc_val: str, prov_tag: str) -> Optional[bytes]:
@@ -776,22 +775,21 @@ def generate_single_manifest(
                 processed = unpack_and_process_manifest(cdn_zip, depot_key=depot_key)
                 if processed and len(processed) >= 4:
                     logger.info(
-                        f"[Primary/at0-m] SUCCESS: Obtained {len(processed)} bytes manifest for "
-                        f"{depot_str}_{manifest_str}.manifest via {prov_tag} MRC directly from Steam CDN!"
+                        tr('[Primary/at0-m] SUCCESS: Obtained {0} bytes manifest for {1}_{2}.manifest via {3} MRC directly from Steam CDN!').format(len(processed), depot_str, manifest_str, prov_tag)
                     )
                     _mrc_fetcher._memory_cache[manifest_str] = mrc_val
                     _mrc_fetcher._save_cached_mrc(manifest_str, mrc_val)
                     return processed
                 else:
-                    logger.warning(f"[Primary/at0-m] Failed to unpack CDN manifest payload with {prov_tag} MRC")
+                    logger.warning(tr('[Primary/at0-m] Failed to unpack CDN manifest payload with {0} MRC').format(prov_tag))
             else:
-                logger.warning(f"[Primary/at0-m] Steam CDN download failed with {prov_tag} MRC")
+                logger.warning(tr('[Primary/at0-m] Steam CDN download failed with {0} MRC').format(prov_tag))
             return None
 
         # Check existing cache first
         cached_mrc = _mrc_fetcher._memory_cache.get(manifest_str) or _mrc_fetcher._get_cached_mrc(manifest_str)
         if cached_mrc:
-            logger.debug(f"[Primary/at0-m] Found cached MRC {cached_mrc} for {manifest_str}")
+            logger.debug(tr('[Primary/at0-m] Found cached MRC {0} for {1}').format(cached_mrc, manifest_str))
             res = _try_download_and_unpack(cached_mrc, "Cached")
             if res:
                 return res, None
@@ -807,13 +805,12 @@ def generate_single_manifest(
                 if res:
                     return res, None
                 logger.warning(
-                    f"[Primary/at0-m] Winner '{winner_name}' MRC failed on Steam CDN. "
-                    f"Falling back to alternative provider..."
+                    tr("[Primary/at0-m] Winner '{0}' MRC failed on Steam CDN. Falling back to alternative provider...").format(winner_name)
                 )
 
             # Fallback to the other provider if winner failed on CDN
             alt_name = "wudrm" if winner_name == "manifestdex" else "manifestdex"
-            logger.info(f"[Primary/at0-m] Trying alternative provider '{alt_name}' for manifest {manifest_str}...")
+            logger.info(tr("[Primary/at0-m] Trying alternative provider '{0}' for manifest {1}...").format(alt_name, manifest_str))
             alt_mrc = _mrc_fetcher.fetch_mrc_single(manifest_str, provider=alt_name)
             if alt_mrc and alt_mrc != winner_mrc:
                 res = _try_download_and_unpack(alt_mrc, alt_name)
@@ -832,8 +829,7 @@ def generate_single_manifest(
             alt_provider = "wudrm" if provider == "manifestdex" else ("manifestdex" if provider == "wudrm" else None)
             if alt_provider:
                 logger.info(
-                    f"[Primary/at0-m] Primary provider '{provider}' failed for {manifest_str}. "
-                    f"Trying alternative provider '{alt_provider}'..."
+                    tr("[Primary/at0-m] Primary provider '{0}' failed for {1}. Trying alternative provider '{2}'...").format(provider, manifest_str, alt_provider)
                 )
                 alt_mrc = _mrc_fetcher.fetch_mrc_single(manifest_str, provider=alt_provider)
                 if alt_mrc:
@@ -841,17 +837,17 @@ def generate_single_manifest(
                     if res:
                         return res, None
 
-        logger.warning(f"[Primary/at0-m] Primary CDN paths exhausted for {manifest_str}. Proceeding to Hubcap fallback.")
+        logger.warning(tr('[Primary/at0-m] Primary CDN paths exhausted for {0}. Proceeding to Hubcap fallback.').format(manifest_str))
 
     # ── Path 2: Fallback (Hubcap API via morrenus_api) ────────────────────────
-    logger.info(f"[Fallback/Hubcap] Falling back to Hubcap API for Depot {depot_str}, GID {manifest_str}...")
+    logger.info(tr('[Fallback/Hubcap] Falling back to Hubcap API for Depot {0}, GID {1}...').format(depot_str, manifest_str))
     if HAS_MORRENUS and morrenus_api is not None:
         try:
             raw_bytes, err = morrenus_api.generate_single_manifest(depot_str, manifest_str, force_hubcap=True)
             if raw_bytes and not err:
-                logger.info(f"[Fallback/Hubcap] SUCCESS: Retrieved {len(raw_bytes)} bytes from Hubcap API")
+                logger.info(tr('[Fallback/Hubcap] SUCCESS: Retrieved {0} bytes from Hubcap API').format(len(raw_bytes)))
                 return raw_bytes, None
-            logger.error(f"[Fallback/Hubcap] Hubcap API failed: {err}")
+            logger.error(tr('[Fallback/Hubcap] Hubcap API failed: {0}').format(err))
             return None, err or "Hubcap API generation failed"
         except Exception as e:
             err_msg = f"Hubcap fallback exception: {e}"
@@ -909,7 +905,7 @@ def fetch_workshop_manifest(
       or (None, error_message)
     """
     wid_str = str(published_file_id).strip()
-    logger.info(f"[Workshop] Requesting manifest for Workshop Item {wid_str}...")
+    logger.info(tr('[Workshop] Requesting manifest for Workshop Item {0}...').format(wid_str))
 
     # Load known workshop keys from db folder (with automatic legacy root migration)
     workshop_keys_file = get_workshop_keys_path()
@@ -923,7 +919,7 @@ def fetch_workshop_manifest(
                     if len(parts) >= 2:
                         known_keys[parts[0].strip()] = parts[1].strip()
         except Exception as e:
-            logger.debug(f"Could not load {workshop_keys_file}: {e}")
+            logger.debug(tr('Could not load {0}: {1}').format(workshop_keys_file, e))
 
     # ── Path 1: Primary (Steam WebAPI + at0-m CDN) ──────────────────────────
     try:
@@ -947,20 +943,18 @@ def fetch_workshop_manifest(
                             os.makedirs(os.path.dirname(workshop_keys_file), exist_ok=True)
                             with open(workshop_keys_file, "a", encoding="utf-8") as f:
                                 f.write(f"{consumer_app};{depot_key}\n")
-                            logger.info(f"[Workshop/at0-m] Auto-resolved and cached depot key for App {consumer_app}")
+                            logger.info(tr('[Workshop/at0-m] Auto-resolved and cached depot key for App {0}').format(consumer_app))
                         except Exception:
                             pass
 
                 if consumer_app and hcontent and hcontent != "0":
                     if not depot_key:
                         logger.info(
-                            f"[Workshop/at0-m] Resolved Workshop {wid_str} -> App: {consumer_app}, "
-                            f"Manifest GID: {hcontent}, but depot key is not cached. Delegating to Hubcap to acquire key..."
+                            tr('[Workshop/at0-m] Resolved Workshop {0} -> App: {1}, Manifest GID: {2}, but depot key is not cached. Delegating to Hubcap to acquire key...').format(wid_str, consumer_app, hcontent)
                         )
                     else:
                         logger.info(
-                            f"[Workshop/at0-m] Resolved Workshop {wid_str} -> App: {consumer_app}, "
-                            f"Manifest GID: {hcontent}"
+                            tr('[Workshop/at0-m] Resolved Workshop {0} -> App: {1}, Manifest GID: {2}').format(wid_str, consumer_app, hcontent)
                         )
                         raw_bytes, err = generate_single_manifest(
                             consumer_app, hcontent, depot_key=depot_key, force_fallback=False
@@ -968,7 +962,7 @@ def fetch_workshop_manifest(
                         if raw_bytes and not err:
                             target_dir = Path(dest_dir or ACCELA_ROOT / "manifests")
                             mf, _ = save_manifest_with_sidecar(consumer_app, hcontent, raw_bytes, target_dir)
-                            logger.info(f"[Workshop/at0-m] Successfully fetched workshop manifest via at0-m CDN!")
+                            logger.info(tr('[Workshop/at0-m] Successfully fetched workshop manifest via at0-m CDN!'))
                             return {
                                 "appid": consumer_app,
                                 "manifest_id": hcontent,
@@ -977,10 +971,10 @@ def fetch_workshop_manifest(
                                 "title": details.get("title", ""),
                             }, None
     except Exception as e:
-        logger.warning(f"[Workshop/at0-m] Primary workshop resolution failed ({e}), falling back to Hubcap")
+        logger.warning(tr('[Workshop/at0-m] Primary workshop resolution failed ({0}), falling back to Hubcap').format(e))
 
     # ── Path 2: Smart Fallback (Hubcap /generate/workshopmanifest/{wid}) ──────
-    logger.info(f"[Workshop/Hubcap] Falling back to Hubcap Workshop API for {wid_str}...")
+    logger.info(tr('[Workshop/Hubcap] Falling back to Hubcap Workshop API for {0}...').format(wid_str))
     try:
         if not api_key:
             if HAS_MORRENUS:
@@ -1015,11 +1009,11 @@ def fetch_workshop_manifest(
                     os.makedirs(os.path.dirname(workshop_keys_file), exist_ok=True)
                     with open(workshop_keys_file, "a", encoding="utf-8") as f:
                         f.write(f"{appid};{depot_key}\n")
-                    logger.info(f"Learned and saved depot key for App {appid} to {workshop_keys_file}")
+                    logger.info(tr('Learned and saved depot key for App {0} to {1}').format(appid, workshop_keys_file))
                 except Exception as e:
-                    logger.warning(f"Could not append to {workshop_keys_file}: {e}")
+                    logger.warning(tr('Could not append to {0}: {1}').format(workshop_keys_file, e))
 
-            logger.info(f"[Workshop/Hubcap] SUCCESS: Retrieved workshop manifest {appid}_{manifest_id}.manifest")
+            logger.info(tr('[Workshop/Hubcap] SUCCESS: Retrieved workshop manifest {0}_{1}.manifest').format(appid, manifest_id))
             return {
                 "appid": appid,
                 "manifest_id": manifest_id,
@@ -1052,7 +1046,7 @@ def resolve_build_depots_from_steamdb(build_id: Union[str, int]) -> Dict[str, st
                 mapping[str(d_id)] = str(info)
         return mapping
     except Exception as e:
-        logger.warning(f"Could not resolve depots for build {bid_str} via SteamDB: {e}")
+        logger.warning(tr('Could not resolve depots for build {0} via SteamDB: {1}').format(bid_str, e))
         return {}
 
 
@@ -1068,11 +1062,11 @@ def fetch_manifests_by_build_id(
     each manifest through at0-m (with Hubcap smart fallback).
     """
     bid_str = str(build_id).strip()
-    logger.info(f"Fetching historical manifests for App {app_id}, Build {bid_str}...")
+    logger.info(tr('Fetching historical manifests for App {0}, Build {1}...').format(app_id, bid_str))
 
     depots_map = resolve_build_depots_from_steamdb(bid_str)
     if not depots_map:
-        logger.warning(f"No depot mapping found for build {bid_str}")
+        logger.warning(tr('No depot mapping found for build {0}').format(bid_str))
         return {}
 
     results = {}
@@ -1111,7 +1105,7 @@ def save_manifest_with_sidecar(
     with open(sha_file, "wb") as f:
         f.write(sha1_digest)
 
-    logger.info(f"Saved manifest to {manifest_file} (SHA sidecar: {sha_file.name})")
+    logger.info(tr('Saved manifest to {0} (SHA sidecar: {1})').format(manifest_file, sha_file.name))
     return manifest_file, sha_file
 
 
@@ -1151,9 +1145,9 @@ def fetch_and_install_manifest_for_update(
                 try:
                     steam_dest = sc / manifest_file.name
                     shutil.copy2(manifest_file, steam_dest)
-                    logger.info(f"Copied manifest to Steam central depotcache: {steam_dest}")
+                    logger.info(tr('Copied manifest to Steam central depotcache: {0}').format(steam_dest))
                 except Exception as e:
-                    logger.warning(f"Could not copy to Steam depotcache {sc}: {e}")
+                    logger.warning(tr('Could not copy to Steam depotcache {0}: {1}').format(sc, e))
 
     return manifest_file, None
 

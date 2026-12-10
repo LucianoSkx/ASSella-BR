@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import os
 import re
 import shutil
@@ -44,7 +45,7 @@ def fetch_workshop_details(publishedfileids: List[str]) -> Dict[str, dict]:
         cache_mgr = WorkshopCacheManager()
         cached_results = cache_mgr.get_cached_details(str_wids)
     except Exception as e:
-        logger.debug(f"Workshop cache lookup error: {e}")
+        logger.debug(tr('Workshop cache lookup error: {0}').format(e))
         cache_mgr = None
         cached_results = {}
 
@@ -76,7 +77,7 @@ def fetch_workshop_details(publishedfileids: List[str]) -> Dict[str, dict]:
             if cache_mgr and fresh_results:
                 cache_mgr.upsert_details(fresh_results)
     except Exception as e:
-        logger.debug(f"Failed to fetch workshop item details from Steam API: {e}")
+        logger.debug(tr('Failed to fetch workshop item details from Steam API: {0}').format(e))
 
     # Combine cached + fresh results
     return {**cached_results, **fresh_results}
@@ -89,7 +90,7 @@ def delete_workshop_item(appid: str, wid: str, mod_path: str) -> bool:
         # 1. Delete content directory
         if mod_path and os.path.exists(mod_path):
             shutil.rmtree(mod_path, ignore_errors=True)
-            logger.info(f"Deleted workshop item directory for WID {wid} at {mod_path}")
+            logger.info(tr('Deleted workshop item directory for WID {0} at {1}').format(wid, mod_path))
             success = True
 
         # 2. Check and clean up appworkshop_<appid>.acf if present
@@ -106,9 +107,9 @@ def delete_workshop_item(appid: str, wid: str, mod_path: str) -> bool:
                     if new_content != content:
                         with open(acf_path, "w", encoding="utf-8") as f:
                             f.write(new_content)
-                        logger.info(f"Cleaned up WID {wid} from {acf_path}")
+                        logger.info(tr('Cleaned up WID {0} from {1}').format(wid, acf_path))
                 except Exception as acf_err:
-                    logger.debug(f"Failed to clean up workshop acf {acf_path}: {acf_err}")
+                    logger.debug(tr('Failed to clean up workshop acf {0}: {1}').format(acf_path, acf_err))
 
             # 3. Clean up downloads folder if present
             dl_dir = os.path.join(lib, "steamapps", "workshop", "downloads", str(appid), str(wid))
@@ -116,7 +117,7 @@ def delete_workshop_item(appid: str, wid: str, mod_path: str) -> bool:
                 shutil.rmtree(dl_dir, ignore_errors=True)
 
     except Exception as e:
-        logger.error(f"Failed to delete workshop item {wid}: {e}")
+        logger.error(tr('Failed to delete workshop item {0}: {1}').format(wid, e))
 
     return success
 
@@ -197,7 +198,7 @@ def check_game_has_workshop(appid: str, game_data: Optional[dict] = None, allow_
                     settings.setValue(f"has_workshop/{appid_str}", True)
                 return True
     except Exception as e:
-        logger.debug(f"[Workshop] db_manager app_info lookup: {e}")
+        logger.debug(tr('[Workshop] db_manager app_info lookup: {0}').format(e))
 
     if not allow_network:
         return False
@@ -215,7 +216,7 @@ def check_game_has_workshop(appid: str, game_data: Optional[dict] = None, allow_
                     settings.setValue(f"has_workshop/{appid_str}", has_ws)
                 return has_ws
     except Exception as e:
-        logger.debug(f"Could not check workshop support for appid {appid_str}: {e}")
+        logger.debug(tr('Could not check workshop support for appid {0}: {1}').format(appid_str, e))
 
     return False
 
@@ -246,7 +247,7 @@ def has_downloaded_workshop_content(appid: str) -> bool:
                 except Exception:
                     pass
     except Exception as e:
-        logger.debug(f"Error checking local workshop content for {appid_str}: {e}")
+        logger.debug(tr('Error checking local workshop content for {0}: {1}').format(appid_str, e))
     return False
 
 
@@ -272,7 +273,7 @@ def check_game_workshop_available_async(
             if callback:
                 callback(bool(has_content and has_ws))
         except Exception as e:
-            logger.debug(f"Error in check_game_workshop_available_async: {e}")
+            logger.debug(tr('Error in check_game_workshop_available_async: {0}').format(e))
             if callback:
                 callback(False)
 
@@ -337,7 +338,7 @@ def build_prewarmed_workshop_keys() -> Set[str]:
         from managers.depot_key_manager import DepotKeyManager
         valid_ids.update(DepotKeyManager.get_instance().get_all_stored_depot_ids())
     except Exception as e:
-        logger.debug(f"[Workshop] Prewarm depot_keys.db: {e}")
+        logger.debug(tr('[Workshop] Prewarm depot_keys.db: {0}').format(e))
 
     # 2. workshop_keys.txt
     try:
@@ -353,7 +354,7 @@ def build_prewarmed_workshop_keys() -> Set[str]:
                         if len(key_val) == 64:
                             valid_ids.add(did)
     except Exception as e:
-        logger.debug(f"[Workshop] Prewarm workshop_keys: {e}")
+        logger.debug(tr('[Workshop] Prewarm workshop_keys: {0}').format(e))
 
     # 3. SLSsteam config.yaml
     try:
@@ -366,7 +367,7 @@ def build_prewarmed_workshop_keys() -> Set[str]:
                 if key_val and len(str(key_val).strip()) == 64:
                     valid_ids.add(str(did).strip())
     except Exception as e:
-        logger.debug(f"[Workshop] Prewarm SLS config: {e}")
+        logger.debug(tr('[Workshop] Prewarm SLS config: {0}').format(e))
 
     return valid_ids
 
@@ -410,7 +411,7 @@ def is_workshop_key_missing(
                 if raw_ws and str(raw_ws).strip().isdigit():
                     ws_depot_id = str(raw_ws).strip()
         except Exception as e:
-            logger.debug(f"[Workshop] workshopdepot lookup: {e}")
+            logger.debug(tr('[Workshop] workshopdepot lookup: {0}').format(e))
     if ws_depot_id:
         cand_ids.add(ws_depot_id)
 
@@ -452,7 +453,7 @@ def is_workshop_key_missing(
             if k and isinstance(k, str) and len(k.strip()) == 64:
                 return False
     except Exception as e:
-        logger.debug(f"[Workshop] DepotKeyManager lookup: {e}")
+        logger.debug(tr('[Workshop] DepotKeyManager lookup: {0}').format(e))
 
     # 3. workshop_keys.txt
     try:
@@ -467,7 +468,7 @@ def is_workshop_key_missing(
                         if len(key_val) == 64:
                             return False
     except Exception as e:
-        logger.debug(f"[Workshop] workshop_keys file read: {e}")
+        logger.debug(tr('[Workshop] workshop_keys file read: {0}').format(e))
 
     # 4. SLSsteam config.yaml
     try:
@@ -482,6 +483,6 @@ def is_workshop_key_missing(
                     if key_val and len(key_val.strip()) == 64:
                         return False
     except Exception as e:
-        logger.debug(f"[Workshop] SLSsteam config keys read: {e}")
+        logger.debug(tr('[Workshop] SLSsteam config keys read: {0}').format(e))
 
     return True

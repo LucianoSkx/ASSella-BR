@@ -7,6 +7,7 @@ from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap
 
 from utils.image_fetcher import ImageFetcher
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ class _HeaderApiFallbackThread(QThread):
             api_url = ImageFetcher.fetch_header_from_web_api(self._app_id)
             self.url_resolved.emit(self._app_id, api_url or "")
         except Exception as e:
-            logger.debug(f"Async header API fetch failed for {self._app_id}: {e}")
+            logger.debug(tr('Async header API fetch failed for {0}: {1}').format(self._app_id, e))
             self.url_resolved.emit(self._app_id, "")
 
 
@@ -51,10 +52,10 @@ class HeaderImageMixin:
                     self._trigger_header_refresh()
             else:
                 # Image fetch failed (404), try to get the correct URL from Steam API
-                logger.debug("Image fetch failed, attempting to refresh from API")
+                logger.debug(tr("Image fetch failed, attempting to refresh from API"))
                 self._trigger_header_refresh()
         except Exception as e:
-            logger.debug(f"Error handling fetched image: {e}")
+            logger.debug(tr('Error handling fetched image: {0}').format(e))
             self._show_no_image()
 
     def _trigger_header_refresh(self):
@@ -66,7 +67,7 @@ class HeaderImageMixin:
             self._show_no_image()
             return
 
-        logger.debug(f"Fetching header URL from Steam API asynchronously for appid {app_id}")
+        logger.debug(tr('Fetching header URL from Steam API asynchronously for appid {0}').format(app_id))
         worker = _HeaderApiFallbackThread(str(app_id))
         _LIVE_HEADER_THREADS.add(worker)
         worker.url_resolved.connect(self._on_header_api_resolved)
@@ -80,18 +81,18 @@ class HeaderImageMixin:
             return
 
         if not api_url:
-            logger.debug(f"No header URL found in API for appid {app_id}")
+            logger.debug(tr('No header URL found in API for appid {0}').format(app_id))
             self._show_no_image()
             return
 
-        logger.info(f"Got header URL from API for appid {app_id}: {api_url}")
+        logger.info(tr('Got header URL from API for appid {0}: {1}').format(app_id, api_url))
         try:
             from managers.db_manager import DatabaseManager
 
             db = DatabaseManager()
             db.upsert_app_info(app_id, {"header_url": api_url})
         except Exception as e:
-            logger.debug(f"Could not update DB: {e}")
+            logger.debug(tr('Could not update DB: {0}').format(e))
 
         # Re-fetch the image with the correct URL
         self.retry_fetcher = ImageFetcher(api_url)
@@ -106,13 +107,13 @@ class HeaderImageMixin:
                 pixmap = QPixmap()
                 if pixmap.loadFromData(image_data) and not pixmap.isNull():
                     self._apply_header_pixmap(pixmap)
-                    logger.info("Successfully loaded header image after refresh")
+                    logger.info(tr("Successfully loaded header image after refresh"))
                 else:
                     self._show_no_image()
             else:
                 self._show_no_image()
         except Exception as e:
-            logger.debug(f"Error handling retry fetched image: {e}")
+            logger.debug(tr('Error handling retry fetched image: {0}').format(e))
             self._show_no_image()
 
     def _apply_header_pixmap(self, pixmap: QPixmap) -> None:
@@ -139,14 +140,14 @@ class HeaderImageMixin:
                     self._ambient_color = dom_col
                     self.update()
         except Exception as e:
-            logger.debug(f"Error applying header pixmap: {e}")
+            logger.debug(tr('Error applying header pixmap: {0}').format(e))
             self._show_no_image()
 
     def _show_no_image(self):
         """Show fallback text when image is not available."""
         try:
             if hasattr(self, "header_label") and self.header_label is not None:
-                self.header_label.setText("No Image")
+                self.header_label.setText(tr("No Image"))
                 self.header_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.header_label.setStyleSheet(
                     "background-color: rgba(255, 255, 255, 0.039); "

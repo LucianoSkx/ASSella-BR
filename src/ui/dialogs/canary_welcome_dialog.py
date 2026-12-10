@@ -54,6 +54,7 @@ from utils.settings import get_settings
 from utils.paths import Paths
 from utils.color_utils import get_semantic_colors
 from utils.version import app_version
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ class CanaryWelcomeDialog(QDialog):
                 if screen:
                     self.move(screen.availableGeometry().center() - self.rect().center())
         except Exception as e:
-            logger.debug(f"Failed to center welcome dialog: {e}")
+            logger.debug(tr('Failed to center welcome dialog: {0}').format(e))
 
     # ──────────────────────────────────────────────────────────────────────────
     # Drag support for frameless window
@@ -286,7 +287,7 @@ class CanaryWelcomeDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        steps = ["Awakening", "Hubcap API", "SLSsteam", "at0-m", "Preferences"]
+        steps = [tr("Awakening"), tr("Hubcap API"), tr("SLSsteam"), tr("at0-m"), tr("Preferences")]
         stepper_layout = QHBoxLayout()
         stepper_layout.setSpacing(8)
 
@@ -357,7 +358,7 @@ class CanaryWelcomeDialog(QDialog):
         """)
         self.btn_gif_close.clicked.connect(self.close)
 
-        self.btn_skip_intro = QPushButton("Skip intro", widget)
+        self.btn_skip_intro = QPushButton(tr("Skip intro"), widget)
         self.btn_skip_intro.setGeometry(14, 10, 80, 26)
         self.btn_skip_intro.setStyleSheet("""
             QPushButton {
@@ -399,7 +400,7 @@ class CanaryWelcomeDialog(QDialog):
         titles_layout.setSpacing(3)
         titles_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        self.awake_title_lbl = QLabel("Hi, Your adventure begins")
+        self.awake_title_lbl = QLabel(tr("Hi, Your adventure begins"))
         self.awake_title_lbl.setStyleSheet(f"""
             font-size: 15pt;
             font-weight: bold;
@@ -408,7 +409,7 @@ class CanaryWelcomeDialog(QDialog):
         """)
         titles_layout.addWidget(self.awake_title_lbl)
 
-        self.awake_sub_lbl = QLabel(f"Welcome to ASSella {app_version}. Let's configure your setup.")
+        self.awake_sub_lbl = QLabel(tr("Welcome to ASSella {0}. Let's configure your setup.").format(app_version,))
         self.awake_sub_lbl.setStyleSheet("""
             color: rgba(255, 255, 255, 0.75);
             font-size: 9pt;
@@ -417,7 +418,7 @@ class CanaryWelcomeDialog(QDialog):
         titles_layout.addWidget(self.awake_sub_lbl)
         overlay_layout.addLayout(titles_layout, 1)
 
-        self.btn_awake_next = QPushButton("Next →")
+        self.btn_awake_next = QPushButton(tr("Next →"))
         self.btn_awake_next.setFixedSize(120, 36)
         self.btn_awake_next.setStyleSheet(self._btn_primary_style())
         self.btn_awake_next.clicked.connect(lambda: self.stack.setCurrentIndex(1))
@@ -440,7 +441,7 @@ class CanaryWelcomeDialog(QDialog):
                 break
 
         if not target_path:
-            logger.warning("Skyrim wake-up GIF not found at expected paths.")
+            logger.warning(tr('Skyrim wake-up GIF not found at expected paths.'))
             self._complete_awakening()
             return
 
@@ -452,7 +453,7 @@ class CanaryWelcomeDialog(QDialog):
             self.movie.start()
             QTimer.singleShot(6500, self._complete_awakening)
         except Exception as e:
-            logger.error(f"Error loading intro movie: {e}")
+            logger.error(tr('Error loading intro movie: {0}').format(e))
             self._complete_awakening()
 
     def _on_gif_frame(self, frame_num: int) -> None:
@@ -487,11 +488,11 @@ class CanaryWelcomeDialog(QDialog):
 
         layout.addWidget(self._create_header_bar(current_step=1))
 
-        t_lbl = QLabel("Setup Hubcap API")
+        t_lbl = QLabel(tr("Setup Hubcap API"))
         t_lbl.setStyleSheet(f"font-size: 14pt; font-weight: bold; color: {self.accent_color};")
         layout.addWidget(t_lbl)
 
-        sub_lbl = QLabel("Connect your Hubcap API key to fetch manifests, depot decryption keys, and cloud LUAs.")
+        sub_lbl = QLabel(tr("Connect your Hubcap API key to fetch manifests, depot decryption keys, and cloud LUAs."))
         sub_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt;")
         layout.addWidget(sub_lbl)
 
@@ -502,14 +503,14 @@ class CanaryWelcomeDialog(QDialog):
 
         self.txt_api_key = QLineEdit()
         self.txt_api_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.txt_api_key.setPlaceholderText("Paste your Hubcap API key here...")
+        self.txt_api_key.setPlaceholderText(tr("Paste your Hubcap API key here..."))
         cur_key = self.settings.value("morrenus_api_key", "", type=str)
         if cur_key:
             self.txt_api_key.setText(cur_key)
 
         input_row.addWidget(self.txt_api_key, 1)
 
-        self.btn_key_action = QPushButton("Validate" if cur_key else "Paste")
+        self.btn_key_action = QPushButton(tr("Validate") if cur_key else tr("Paste"))
         self.btn_key_action.setFixedHeight(34)
         self.btn_key_action.setStyleSheet(self._btn_secondary_style())
         self.btn_key_action.clicked.connect(self._handle_key_action)
@@ -530,12 +531,12 @@ class CanaryWelcomeDialog(QDialog):
         info_layout.setContentsMargins(0, 0, 0, 0)
         info_layout.setSpacing(5)
 
-        self.lbl_user_and_quota = QLabel("User: --  •  Daily Quota: -- / -- manifests")
+        self.lbl_user_and_quota = QLabel(tr("User: --  •  Daily Quota: -- / -- manifests"))
         self.lbl_user_and_quota.setStyleSheet("font-size: 9.5pt; font-weight: bold; color: #FFFFFF;")
         info_layout.addWidget(self.lbl_user_and_quota)
 
         curr_mode = self.settings.value("isp_bypass_mode", "auto", type=str) or "auto"
-        self.lbl_connection_route = QLabel(f"Connection Route: {curr_mode.capitalize()} (Direct → DoH → Wirecutter → Tor)")
+        self.lbl_connection_route = QLabel(tr('Connection Route: {0} (Direct → DoH → Wirecutter → Tor)').format(curr_mode.capitalize(),))
         self.lbl_connection_route.setStyleSheet(f"font-size: 9pt; color: {self.accent_color};")
         info_layout.addWidget(self.lbl_connection_route)
 
@@ -546,13 +547,13 @@ class CanaryWelcomeDialog(QDialog):
         nav_row = QHBoxLayout()
         nav_row.setSpacing(12)
 
-        btn_back = QPushButton("← Back")
+        btn_back = QPushButton(tr("← Back"))
         btn_back.setFixedHeight(36)
         btn_back.setStyleSheet(self._btn_secondary_style())
         btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(0))
         nav_row.addWidget(btn_back)
 
-        btn_skip = QPushButton("Skip for Now")
+        btn_skip = QPushButton(tr("Skip for Now"))
         btn_skip.setFixedHeight(36)
         btn_skip.setStyleSheet("""
             QPushButton {
@@ -571,7 +572,7 @@ class CanaryWelcomeDialog(QDialog):
 
         nav_row.addStretch()
 
-        btn_next = QPushButton("Next →")
+        btn_next = QPushButton(tr("Next →"))
         btn_next.setFixedSize(115, 36)
         btn_next.setStyleSheet(self._btn_primary_style())
         btn_next.clicked.connect(lambda: self.stack.setCurrentIndex(2))
@@ -579,7 +580,7 @@ class CanaryWelcomeDialog(QDialog):
         layout.addLayout(nav_row)
 
         if cur_key:
-            self.lbl_key_status.setText("All done! API Key already configured.")
+            self.lbl_key_status.setText(tr("All done! API Key already configured."))
             self.lbl_key_status.setStyleSheet(f"color: {self.semantic.get('success', '#81c784')}; font-size: 9pt; font-weight: 500;")
             QTimer.singleShot(150, lambda: self._start_hubcap_validation(force=False))
 
@@ -587,10 +588,10 @@ class CanaryWelcomeDialog(QDialog):
 
     def _on_key_text_changed(self, text: str) -> None:
         if not text.strip():
-            self.btn_key_action.setText("Paste")
+            self.btn_key_action.setText(tr("Paste"))
             self.lbl_key_status.setText("")
         else:
-            self.btn_key_action.setText("Validate")
+            self.btn_key_action.setText(tr("Validate"))
 
     def _handle_key_action(self) -> None:
         cur_text = self.txt_api_key.text().strip()
@@ -599,10 +600,10 @@ class CanaryWelcomeDialog(QDialog):
             paste_text = cb.text().strip()
             if paste_text:
                 self.txt_api_key.setText(paste_text)
-                self.btn_key_action.setText("Validate")
+                self.btn_key_action.setText(tr("Validate"))
                 self._start_hubcap_validation(force=True)
             else:
-                self.lbl_key_status.setText("Clipboard is empty.")
+                self.lbl_key_status.setText(tr("Clipboard is empty."))
                 self.lbl_key_status.setStyleSheet(f"color: {self.semantic.get('warn', '#ffb74d')}; font-size: 9pt;")
         else:
             self._start_hubcap_validation(force=True)
@@ -610,7 +611,7 @@ class CanaryWelcomeDialog(QDialog):
     def _start_hubcap_validation(self, force: bool = False) -> None:
         key = self.txt_api_key.text().strip()
         if not key:
-            self.lbl_key_status.setText("Please enter an API key, or click Skip.")
+            self.lbl_key_status.setText(tr("Please enter an API key, or click Skip."))
             self.lbl_key_status.setStyleSheet(f"color: {self.semantic.get('warn', '#ffb74d')}; font-size: 9pt;")
             return
 
@@ -619,8 +620,8 @@ class CanaryWelcomeDialog(QDialog):
 
         self._hubcap_validating = True
         self.btn_key_action.setEnabled(False)
-        self.btn_key_action.setText("Validating...")
-        self.lbl_key_status.setText("Connecting via auto-fallback routing...")
+        self.btn_key_action.setText(tr('Validating...'))
+        self.lbl_key_status.setText(tr("Connecting via auto-fallback routing..."))
         self.lbl_key_status.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 9pt;")
 
         def _worker():
@@ -638,7 +639,7 @@ class CanaryWelcomeDialog(QDialog):
                 if isinstance(data, dict) and data.get("username"):
                     self._hubcap_val_signal.emit(True, data, "")
                 else:
-                    self._hubcap_val_signal.emit(False, {}, "Unexpected response from Hubcap API.")
+                    self._hubcap_val_signal.emit(False, {}, tr("Unexpected response from Hubcap API."))
             except Exception as e:
                 from core.morrenus_api import _handle_request_exception
                 err = _handle_request_exception(e, "Hubcap API Validation")
@@ -650,7 +651,7 @@ class CanaryWelcomeDialog(QDialog):
     def _on_hubcap_validated(self, success: bool, data: dict, error_msg: str) -> None:
         self._hubcap_validating = False
         self.btn_key_action.setEnabled(True)
-        self.btn_key_action.setText("Validate")
+        self.btn_key_action.setText(tr("Validate"))
 
         success_color = self.semantic.get("success", "#81c784")
         error_color = self.semantic.get("error", "#e57373")
@@ -660,7 +661,7 @@ class CanaryWelcomeDialog(QDialog):
             self.settings.setValue("morrenus_api_key", key)
             self.settings.sync()
 
-            self.lbl_key_status.setText("All done! API key verified & saved successfully.")
+            self.lbl_key_status.setText(tr("All done! API key verified & saved successfully."))
             self.lbl_key_status.setStyleSheet(f"color: {success_color}; font-size: 9pt; font-weight: bold;")
 
             user = data.get("username", "Unknown")
@@ -669,13 +670,13 @@ class CanaryWelcomeDialog(QDialog):
             if daily_lim <= 0:
                 daily_lim = 100
 
-            self.lbl_user_and_quota.setText(f"User: @{user}  •  Daily Quota: {daily_use} / {daily_lim} manifests")
+            self.lbl_user_and_quota.setText(tr('User: @{0}  •  Daily Quota: {1} / {2} manifests').format(user, daily_use, daily_lim))
 
             from utils.isp_bypass import connection_status
             route = connection_status if connection_status else "Auto"
-            self.lbl_connection_route.setText(f"Connection Route: {route} (Auto Fallback)")
+            self.lbl_connection_route.setText(tr('Connection Route: {0} (Auto Fallback)').format(route,))
         else:
-            self.lbl_key_status.setText(f"Validation failed: {error_msg}")
+            self.lbl_key_status.setText(tr('Validation failed: {0}').format(error_msg,))
             self.lbl_key_status.setStyleSheet(f"color: {error_color}; font-size: 9pt;")
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -690,7 +691,7 @@ class CanaryWelcomeDialog(QDialog):
 
         layout.addWidget(self._create_header_bar(current_step=2))
 
-        t_lbl = QLabel("SLSsteam Setup & Environment")
+        t_lbl = QLabel(tr("SLSsteam Setup & Environment"))
         t_lbl.setStyleSheet(f"font-size: 14pt; font-weight: bold; color: {self.accent_color};")
         layout.addWidget(t_lbl)
 
@@ -716,33 +717,33 @@ class CanaryWelcomeDialog(QDialog):
         c1.setContentsMargins(16, 14, 16, 14)
         c1.setSpacing(8)
 
-        c1_title = QLabel("Linux & Steam System")
+        c1_title = QLabel(tr("Linux & Steam System"))
         c1_title.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
         c1.addWidget(c1_title)
 
         distro_name = get_linux_distro()
-        self.lbl_distro = QLabel(f"Distro: {distro_name}")
+        self.lbl_distro = QLabel(tr('Distro: {0}').format(distro_name,))
         self.lbl_distro.setStyleSheet("font-size: 9.5pt; color: rgba(255,255,255,0.9);")
         c1.addWidget(self.lbl_distro)
 
         from core.steam_helpers import get_steam_env
         from utils.slssteam_integration import is_steam_process_running
         env = get_steam_env()
-        steam_type = "Flatpak" if env.is_flatpak else "Native"
+        steam_type = "Flatpak" if env.is_flatpak else tr("Native")
         steam_detected = env.steam_found()
         steam_running = is_steam_process_running()
 
-        self.lbl_steam_type = QLabel(f"Steam Client: {steam_type}" if steam_detected else "Steam Client: Not Detected")
+        self.lbl_steam_type = QLabel(tr('Steam Client: {0}').format(steam_type) if steam_detected else tr("Steam Client: Not Detected"))
         self.lbl_steam_type.setStyleSheet("font-size: 9.5pt; color: rgba(255,255,255,0.9);")
         c1.addWidget(self.lbl_steam_type)
 
-        self.lbl_steam_process = QLabel(f"Steam Process: {'Running' if steam_running else 'Stopped'}")
+        self.lbl_steam_process = QLabel(tr('Steam Process: {0}').format(tr('Running') if steam_running else tr('Stopped'),))
         p_color = self.semantic.get("success", "#81c784") if steam_running else self.semantic.get("warn", "#ffb74d")
         self.lbl_steam_process.setStyleSheet(f"font-size: 9pt; color: {p_color};")
         c1.addWidget(self.lbl_steam_process)
 
         self.lbl_steam_notice = QLabel(
-            "Notice: Fresh Steam install detected. Download any free game to initialize library paths before proceeding."
+            tr("Notice: Fresh Steam install detected. Download any free game to initialize library paths before proceeding.")
         )
         self.lbl_steam_notice.setWordWrap(True)
         self.lbl_steam_notice.setStyleSheet(f"font-size: 8pt; color: {self.semantic.get('warn', '#ffb74d')};")
@@ -770,25 +771,25 @@ class CanaryWelcomeDialog(QDialog):
         c2.setContentsMargins(16, 14, 16, 14)
         c2.setSpacing(8)
 
-        c2_title = QLabel("SLSsteam Integration Engine")
+        c2_title = QLabel(tr("SLSsteam Integration Engine"))
         c2_title.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
         c2.addWidget(c2_title)
 
-        self.lbl_sls_status = QLabel("Checking SLSsteam installation...")
+        self.lbl_sls_status = QLabel(tr("Checking SLSsteam installation..."))
         self.lbl_sls_status.setStyleSheet("font-size: 9.5pt;")
         c2.addWidget(self.lbl_sls_status)
 
-        self.lbl_cmd_hint = QLabel("curl -fsSL headcrab.pages.dev | bash")
+        self.lbl_cmd_hint = QLabel(tr("curl -fsSL headcrab.pages.dev | bash"))
         self.lbl_cmd_hint.setStyleSheet("font-size: 8.5pt; color: rgba(255,255,255,0.55); font-family: monospace;")
         c2.addWidget(self.lbl_cmd_hint)
 
-        self.btn_run_headcrab = QPushButton("Run Headcrab Installer")
+        self.btn_run_headcrab = QPushButton(tr("Run Headcrab Installer"))
         self.btn_run_headcrab.setFixedHeight(34)
         self.btn_run_headcrab.setStyleSheet(self._btn_secondary_style())
         self.btn_run_headcrab.clicked.connect(self._run_headcrab_installer)
         c2.addWidget(self.btn_run_headcrab)
 
-        self.btn_recheck_sls = QPushButton("Check Again")
+        self.btn_recheck_sls = QPushButton(tr("Check Again"))
         self.btn_recheck_sls.setFixedHeight(34)
         self.btn_recheck_sls.setStyleSheet(self._btn_secondary_style())
         self.btn_recheck_sls.clicked.connect(self._check_sls_installation)
@@ -808,13 +809,13 @@ class CanaryWelcomeDialog(QDialog):
         nav_row = QHBoxLayout()
         nav_row.setSpacing(12)
 
-        btn_back = QPushButton("← Back")
+        btn_back = QPushButton(tr("← Back"))
         btn_back.setFixedHeight(36)
         btn_back.setStyleSheet(self._btn_secondary_style())
         btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(1))
         nav_row.addWidget(btn_back)
 
-        btn_skip = QPushButton("Skip for Now")
+        btn_skip = QPushButton(tr("Skip for Now"))
         btn_skip.setFixedHeight(36)
         btn_skip.setStyleSheet("""
             QPushButton {
@@ -833,7 +834,7 @@ class CanaryWelcomeDialog(QDialog):
 
         nav_row.addStretch()
 
-        btn_next = QPushButton("Next →")
+        btn_next = QPushButton(tr("Next →"))
         btn_next.setFixedSize(115, 36)
         btn_next.setStyleSheet(self._btn_primary_style())
         btn_next.clicked.connect(lambda: self.stack.setCurrentIndex(3))
@@ -845,7 +846,7 @@ class CanaryWelcomeDialog(QDialog):
         return widget
 
     def _check_sls_installation(self) -> None:
-        self.lbl_sls_status.setText("Checking SLSsteam installation...")
+        self.lbl_sls_status.setText(tr("Checking SLSsteam installation..."))
         def _worker():
             try:
                 from core.steam_helpers import get_steam_env
@@ -871,13 +872,13 @@ class CanaryWelcomeDialog(QDialog):
             tag_str = f" ({tag})" if tag else ""
 
             if ver_status == "outdated":
-                self.lbl_sls_status.setText(f"SLSsteam is installed but outdated{tag_str}.")
+                self.lbl_sls_status.setText(tr('SLSsteam is installed but outdated{0}.').format(tag_str,))
                 self.lbl_sls_status.setStyleSheet(f"color: {warn_color}; font-size: 9.5pt;")
                 self.lbl_cmd_hint.show()
                 self.btn_run_headcrab.show()
                 self.btn_recheck_sls.show()
             else:
-                self.lbl_sls_status.setText(f"SLSsteam is installed and ready. Go ahead!{tag_str}")
+                self.lbl_sls_status.setText(tr('SLSsteam is installed and ready. Go ahead!{0}').format(tag_str,))
                 self.lbl_sls_status.setStyleSheet(f"color: {success_color}; font-size: 9.5pt; font-weight: 500;")
                 self.lbl_cmd_hint.hide()
                 self.btn_run_headcrab.hide()
@@ -885,7 +886,7 @@ class CanaryWelcomeDialog(QDialog):
 
             self._ensure_api_in_config()
         else:
-            self.lbl_sls_status.setText("SLSsteam is not detected.")
+            self.lbl_sls_status.setText(tr("SLSsteam is not detected."))
             self.lbl_sls_status.setStyleSheet(f"color: {error_color}; font-size: 9.5pt;")
             self.lbl_cmd_hint.show()
             self.btn_run_headcrab.show()
@@ -902,15 +903,15 @@ class CanaryWelcomeDialog(QDialog):
                 self.settings.setValue("sls_config_management", True)
                 self.settings.setValue("prompt_steam_restart", False)
                 self.settings.sync()
-                self.lbl_api_toggled.setText("API: yes automatically enabled in config.yaml")
+                self.lbl_api_toggled.setText(tr("API: yes automatically enabled in config.yaml"))
         except Exception as e:
-            logger.debug(f"Failed to auto-toggle API: yes: {e}")
+            logger.debug(tr('Failed to auto-toggle API: yes: {0}').format(e))
 
     def _run_headcrab_installer(self) -> None:
         self.btn_run_headcrab.setEnabled(False)
-        self.btn_run_headcrab.setText("Running in Terminal...")
+        self.btn_run_headcrab.setText(tr("Running in Terminal..."))
 
-        cmd = "curl -fsSL headcrab.pages.dev | bash; echo ''; echo 'Press Enter to finish...'; read"
+        cmd = tr("curl -fsSL headcrab.pages.dev | bash; echo ''; echo 'Press Enter to finish...'; read")
         terminals = [
             ["konsole", "-e", "bash", "-c", cmd],
             ["gnome-terminal", "--", "bash", "-c", cmd],
@@ -943,7 +944,7 @@ class CanaryWelcomeDialog(QDialog):
     @pyqtSlot()
     def _on_headcrab_finished(self) -> None:
         self.btn_run_headcrab.setEnabled(True)
-        self.btn_run_headcrab.setText("Run Headcrab Installer")
+        self.btn_run_headcrab.setText(tr("Run Headcrab Installer"))
         self._check_sls_installation()
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -958,12 +959,12 @@ class CanaryWelcomeDialog(QDialog):
 
         layout.addWidget(self._create_header_bar(current_step=3))
 
-        t_lbl = QLabel("at0-m Native Steam Client Downloads")
+        t_lbl = QLabel(tr("at0-m Native Steam Client Downloads"))
         t_lbl.setStyleSheet(f"font-size: 14pt; font-weight: bold; color: {self.accent_color};")
         layout.addWidget(t_lbl)
 
         sub_lbl = QLabel(
-            "With atom you can download using native steam client. you can configure this in settings - at0m section later."
+            tr("With atom you can download using native steam client. you can configure this in settings - at0m section later.")
         )
         sub_lbl.setWordWrap(True)
         sub_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt;")
@@ -1003,12 +1004,12 @@ class CanaryWelcomeDialog(QDialog):
         )
         self.chk_enable_at0m = self.toggle_enable_at0m  # Compatibility alias
 
-        lbl_toggle = QLabel("Enable at0-m (Native Steam Client Downloads)")
+        lbl_toggle = QLabel(tr("Enable at0-m (Native Steam Client Downloads)"))
         lbl_toggle.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
         lbl_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         lbl_toggle.mousePressEvent = lambda _ev: self.toggle_enable_at0m.setChecked(not self.toggle_enable_at0m.isChecked())
 
-        self.lbl_at0m_badge = QLabel("ENABLED" if is_enabled else "DISABLED")
+        self.lbl_at0m_badge = QLabel(tr("ENABLED") if is_enabled else tr("DISABLED"))
         self.lbl_at0m_badge.setStyleSheet(self._at0m_badge_style(is_enabled))
 
         toggle_row.addWidget(self.toggle_enable_at0m)
@@ -1025,8 +1026,8 @@ class CanaryWelcomeDialog(QDialog):
         c_layout.addWidget(self.lbl_at0m_feedback)
 
         lbl_desc = QLabel(
-            "When enabled, essential required plugins are deployed to your SLSsteam plugins "
-            "directory and Plugins: yes is set in config.yaml. You can configure additional plugins later in Settings → at0-m / Plugins."
+            tr("When enabled, essential required plugins are deployed to your SLSsteam plugins "
+            "directory and Plugins: yes is set in config.yaml. You can configure additional plugins later in Settings → at0-m / Plugins.")
         )
         lbl_desc.setWordWrap(True)
         lbl_desc.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt; border: none; background: transparent;")
@@ -1039,13 +1040,13 @@ class CanaryWelcomeDialog(QDialog):
         nav_row = QHBoxLayout()
         nav_row.setSpacing(12)
 
-        btn_back = QPushButton("← Back")
+        btn_back = QPushButton(tr("← Back"))
         btn_back.setFixedHeight(36)
         btn_back.setStyleSheet(self._btn_secondary_style())
         btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(2))
         nav_row.addWidget(btn_back)
 
-        btn_skip = QPushButton("Skip for Now")
+        btn_skip = QPushButton(tr("Skip for Now"))
         btn_skip.setFixedHeight(36)
         btn_skip.setStyleSheet("""
             QPushButton {
@@ -1064,7 +1065,7 @@ class CanaryWelcomeDialog(QDialog):
 
         nav_row.addStretch()
 
-        btn_next = QPushButton("Next →")
+        btn_next = QPushButton(tr("Next →"))
         btn_next.setFixedSize(115, 36)
         btn_next.setStyleSheet(self._btn_primary_style())
         btn_next.clicked.connect(lambda: self._advance_to_preferences())
@@ -1103,7 +1104,7 @@ class CanaryWelcomeDialog(QDialog):
         self.settings.setValue("enable_vapor", enabled)
         self.settings.sync()
         if hasattr(self, "lbl_at0m_badge"):
-            self.lbl_at0m_badge.setText("ENABLED" if enabled else "DISABLED")
+            self.lbl_at0m_badge.setText(tr("ENABLED") if enabled else tr("DISABLED"))
             self.lbl_at0m_badge.setStyleSheet(self._at0m_badge_style(enabled))
         if self.toggle_enable_at0m.isChecked() != enabled:
             self.toggle_enable_at0m.blockSignals(True)
@@ -1149,10 +1150,10 @@ class CanaryWelcomeDialog(QDialog):
         if not checked:
             try:
                 self._restore_at0m_snapshot()
-                self._at0m_feedback("at0-m disabled. Plugins and config.yaml were put back as they were.")
+                self._at0m_feedback(tr("at0-m disabled. Plugins and config.yaml were put back as they were."))
             except Exception as e:
-                logger.warning(f"[Onboarding] Could not revert at0-m setup: {e}")
-                self._at0m_feedback(f"at0-m disabled, but undoing the setup failed: {e}", error=True)
+                logger.warning(tr('[Onboarding] Could not revert at0-m setup: {0}').format(e))
+                self._at0m_feedback(tr('at0-m disabled, but undoing the setup failed: {0}').format(e), error=True)
             self._set_at0m_state(False)
             return
 
@@ -1162,8 +1163,8 @@ class CanaryWelcomeDialog(QDialog):
         if not cfg_path.exists():
             self._set_at0m_state(False)
             self._at0m_feedback(
-                "SLSsteam isn't set up yet (no config.yaml), so at0-m can't be enabled. "
-                "Install SLSsteam first, then turn this on.",
+                tr("SLSsteam isn't set up yet (no config.yaml), so at0-m can't be enabled. "
+                "Install SLSsteam first, then turn this on."),
                 error=True,
             )
             return
@@ -1172,7 +1173,7 @@ class CanaryWelcomeDialog(QDialog):
             self._at0m_snapshot = self._take_at0m_snapshot(cfg_path)
         except Exception as e:
             self._set_at0m_state(False)
-            self._at0m_feedback(f"Could not read the SLSsteam folders: {e}", error=True)
+            self._at0m_feedback(tr('Could not read the SLSsteam folders: {0}').format(e), error=True)
             return
 
         self._set_at0m_state(True)
@@ -1196,17 +1197,16 @@ class CanaryWelcomeDialog(QDialog):
     def _on_at0m_deploy_done(self, ok: bool, problems: str) -> None:
         self.toggle_enable_at0m.setEnabled(True)
         if ok:
-            self._at0m_feedback("Essential plugins installed and Plugins: yes set in config.yaml.")
+            self._at0m_feedback(tr("Essential plugins installed and Plugins: yes set in config.yaml."))
             return
         # Neither R2 nor the packed plugins worked: undo and say why.
         try:
             self._restore_at0m_snapshot()
         except Exception as e:
-            logger.warning(f"[Onboarding] Could not revert after failed deploy: {e}")
+            logger.warning(tr('[Onboarding] Could not revert after failed deploy: {0}').format(e))
         self._set_at0m_state(False)
         self._at0m_feedback(
-            "Could not install the plugins (the plugin server was unreachable and the copies packed with "
-            f"ASSella could not be used), so at0-m was left off.\n{problems}".rstrip(),
+            tr('Could not install the plugins (the plugin server was unreachable and the copies packed with ASSella could not be used), so at0-m was left off.\n{0}').format(problems).rstrip(),
             error=True,
         )
 
@@ -1226,7 +1226,7 @@ class CanaryWelcomeDialog(QDialog):
 
         layout.addWidget(self._create_header_bar(current_step=4))
 
-        t_lbl = QLabel("Preferences & Maintenance")
+        t_lbl = QLabel(tr("Preferences & Maintenance"))
         t_lbl.setStyleSheet(f"font-size: 14pt; font-weight: bold; color: {self.accent_color};")
         layout.addWidget(t_lbl)
 
@@ -1238,25 +1238,25 @@ class CanaryWelcomeDialog(QDialog):
         c1 = QVBoxLayout()
         c1.setSpacing(6)
 
-        c1_title = QLabel("Config Health & Appearance")
+        c1_title = QLabel(tr("Config Health & Appearance"))
         c1_title.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
         c1.addWidget(c1_title)
 
-        self.lbl_config_status = QLabel("SLS Config: Checking...")
+        self.lbl_config_status = QLabel(tr("SLS Config: Checking..."))
         self.lbl_config_status.setStyleSheet("font-size: 9pt; color: #FFFFFF;")
         c1.addWidget(self.lbl_config_status)
 
         cfg_btn_row = QHBoxLayout()
         cfg_btn_row.setSpacing(8)
 
-        self.btn_run_recheck = QPushButton("Re-check Config")
+        self.btn_run_recheck = QPushButton(tr("Re-check Config"))
         self.btn_run_recheck.setFixedHeight(34)
         self.btn_run_recheck.setStyleSheet(self._btn_secondary_style())
         self.btn_run_recheck.clicked.connect(self._run_config_check_async)
         cfg_btn_row.addWidget(self.btn_run_recheck)
 
         # Fix Config button: only enabled/shown if anything is wrong!
-        self.btn_run_fix = QPushButton("Fix Config")
+        self.btn_run_fix = QPushButton(tr("Fix Config"))
         self.btn_run_fix.setFixedHeight(34)
         self.btn_run_fix.setStyleSheet(self._btn_secondary_style())
         self.btn_run_fix.clicked.connect(self._run_config_repair)
@@ -1265,12 +1265,12 @@ class CanaryWelcomeDialog(QDialog):
 
         c1.addLayout(cfg_btn_row)
 
-        c1.addWidget(QLabel("Interface Font:"))
+        c1.addWidget(QLabel(tr("Interface Font:")))
         self.combo_font = ModernComboBox()
         self.combo_font.setFixedHeight(30)
-        self.combo_font.addItem("Open Sans (Default)", "Open Sans")
-        self.combo_font.addItem("Google Sans", "Google Sans")
-        self.combo_font.addItem("Roboto", "Roboto")
+        self.combo_font.addItem(tr("Open Sans (Default)"), 'Open Sans')
+        self.combo_font.addItem(tr("Google Sans"), 'Google Sans')
+        self.combo_font.addItem(tr("Roboto"), 'Roboto')
 
         saved_font = self.settings.value("font", "Open Sans", type=str)
         f_idx = self.combo_font.findData(saved_font)
@@ -1278,7 +1278,7 @@ class CanaryWelcomeDialog(QDialog):
             self.combo_font.setCurrentIndex(f_idx)
         c1.addWidget(self.combo_font)
 
-        lbl_fsize_notice = QLabel("Note: Font size adjustment is currently broken.")
+        lbl_fsize_notice = QLabel(tr("Note: Font size adjustment is currently broken."))
         lbl_fsize_notice.setStyleSheet("font-size: 7.5pt; color: rgba(255,255,255,0.45);")
         c1.addWidget(lbl_fsize_notice)
 
@@ -1289,28 +1289,28 @@ class CanaryWelcomeDialog(QDialog):
         c2 = QVBoxLayout()
         c2.setSpacing(6)
 
-        c2_title = QLabel("Downloads & Local Network Transfer")
+        c2_title = QLabel(tr("Downloads & Local Network Transfer"))
         c2_title.setStyleSheet("font-size: 10.5pt; font-weight: bold; color: #FFFFFF;")
         c2.addWidget(c2_title)
 
-        self.chk_lan_cache = QCheckBox("Game File Transfer over Local Network:")
+        self.chk_lan_cache = QCheckBox(tr("Game File Transfer over Local Network:"))
         self.chk_lan_cache.setChecked(self.settings.value("use_lancache", True, type=bool))
         c2.addWidget(self.chk_lan_cache)
 
         lbl_lan_desc = QLabel(
-            "If this is enabled, Steam allows to transfer game files from other PCs on your local "
-            "network, reducing your Internet traffic while downloading or updating a game"
+            tr("If this is enabled, Steam allows to transfer game files from other PCs on your local "
+            "network, reducing your Internet traffic while downloading or updating a game")
         )
         lbl_lan_desc.setWordWrap(True)
         lbl_lan_desc.setStyleSheet("font-size: 8pt; color: rgba(255,255,255,0.55);")
         c2.addWidget(lbl_lan_desc)
 
-        c2.addWidget(QLabel("Default Download Behavior:"))
+        c2.addWidget(QLabel(tr("Default Download Behavior:")))
         self.combo_behavior = ModernComboBox()
         self.combo_behavior.setFixedHeight(30)
-        self.combo_behavior.addItem("Ask every time (Default)", "ask")
-        self.combo_behavior.addItem("Always Native Steam (at0-m)", "native")
-        self.combo_behavior.addItem("Always ASSella Downloader", "assella")
+        self.combo_behavior.addItem(tr("Ask every time (Default)"), 'ask')
+        self.combo_behavior.addItem(tr("Always Native Steam (at0-m)"), 'native')
+        self.combo_behavior.addItem(tr("Always ASSella Downloader"), 'assella')
 
         cur_act = self.settings.value(
             "at0m_default_download_action",
@@ -1322,10 +1322,10 @@ class CanaryWelcomeDialog(QDialog):
             self.combo_behavior.setCurrentIndex(b_idx)
         c2.addWidget(self.combo_behavior)
 
-        c2.addWidget(QLabel("Default Download Location:"))
+        c2.addWidget(QLabel(tr("Default Download Location:")))
         self.combo_location = ModernComboBox()
         self.combo_location.setFixedHeight(30)
-        self.combo_location.addItem("Ask Every Time (Default)", "")
+        self.combo_location.addItem(tr("Ask Every Time (Default)"), "")
 
         from core import steam_helpers
         for lib in steam_helpers.get_steam_libraries():
@@ -1347,13 +1347,13 @@ class CanaryWelcomeDialog(QDialog):
         b_row = QHBoxLayout()
         b_row.setSpacing(12)
 
-        btn_back = QPushButton("← Back")
+        btn_back = QPushButton(tr("← Back"))
         btn_back.setFixedHeight(36)
         btn_back.setStyleSheet(self._btn_secondary_style())
         btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(3))
         b_row.addWidget(btn_back)
 
-        btn_recommended = QPushButton("Apply Recommended")
+        btn_recommended = QPushButton(tr("Apply Recommended"))
         btn_recommended.setFixedHeight(36)
         btn_recommended.setStyleSheet(self._btn_secondary_style())
         btn_recommended.clicked.connect(self._apply_recommended_defaults)
@@ -1361,7 +1361,7 @@ class CanaryWelcomeDialog(QDialog):
 
         b_row.addStretch()
 
-        btn_finish = QPushButton("Finish")
+        btn_finish = QPushButton(tr("Finish"))
         btn_finish.setFixedSize(140, 36)
         btn_finish.setStyleSheet(self._btn_primary_style())
         btn_finish.clicked.connect(self._save_and_finish)
@@ -1372,7 +1372,7 @@ class CanaryWelcomeDialog(QDialog):
         return widget
 
     def _run_config_check_async(self) -> None:
-        self.lbl_config_status.setText("SLS Config: Checking...")
+        self.lbl_config_status.setText(tr("SLS Config: Checking..."))
         def _worker():
             try:
                 from utils.assfixer import check_config_status
@@ -1389,17 +1389,17 @@ class CanaryWelcomeDialog(QDialog):
         success_color = self.semantic.get("success", "#81c784")
         warn_color = self.semantic.get("warn", "#ffb74d")
         if not needs_repair:
-            self.lbl_config_status.setText("SLS Config: Healthy & Up to date")
+            self.lbl_config_status.setText(tr("SLS Config: Healthy & Up to date"))
             self.lbl_config_status.setStyleSheet(f"color: {success_color}; font-size: 9pt; font-weight: 500;")
             self.btn_run_fix.hide()
         else:
-            self.lbl_config_status.setText(f"SLS Config: {status_msg}")
+            self.lbl_config_status.setText(tr('SLS Config: {0}').format(status_msg,))
             self.lbl_config_status.setStyleSheet(f"color: {warn_color}; font-size: 9pt;")
             self.btn_run_fix.show()
 
     def _run_config_repair(self) -> None:
         self.btn_run_fix.setEnabled(False)
-        self.btn_run_fix.setText("Fixing...")
+        self.btn_run_fix.setText(tr('Fixing...'))
         def _worker():
             try:
                 from utils.assfixer import repair_and_sync_config, check_config_status
@@ -1437,5 +1437,5 @@ class CanaryWelcomeDialog(QDialog):
         self.settings.setValue("canary_welcome_seen", True)
         self.settings.sync()
 
-        logger.info("[CanaryWelcome] All onboarding preferences saved successfully.")
+        logger.info(tr("[CanaryWelcome] All onboarding preferences saved successfully."))
         self.accept()

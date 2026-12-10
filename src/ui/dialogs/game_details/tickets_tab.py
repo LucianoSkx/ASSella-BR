@@ -27,6 +27,7 @@ from utils.ticket_manager import (
     export_ticket,
     remove_ticket,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ def init_tickets_tab(dialog) -> None:
     layout.setSpacing(12)
 
     # Header Title
-    title_lbl = QLabel(f"SLSsteam Ownership Tickets ({dialog.appid})")
+    title_lbl = QLabel(tr('SLSsteam Ownership Tickets ({0})').format(dialog.appid,))
     title_lbl.setStyleSheet(f"font-size: 11pt; font-weight: bold; color: {dialog.accent_color};")
     layout.addWidget(title_lbl)
 
@@ -74,10 +75,10 @@ def init_tickets_tab(dialog) -> None:
         p_lay = QVBoxLayout(placeholder_box)
         p_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
         p_lay.setSpacing(10)
-        p_icon = QLabel("Unavailable for Standalone Installations")
+        p_icon = QLabel(tr("Unavailable for Standalone Installations"))
         p_icon.setStyleSheet(f"color: {dialog.accent_color}; font-size: 11pt; font-weight: bold;")
         p_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        p_msg = QLabel("Tickets only apply to games managed through Steam / SLSsteam.\nThis game is installed standalone in a custom directory.")
+        p_msg = QLabel(tr("Tickets only apply to games managed through Steam / SLSsteam.\nThis game is installed standalone in a custom directory."))
         p_msg.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 9pt; text-align: center;")
         p_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
         p_lay.addWidget(p_icon)
@@ -107,12 +108,12 @@ def init_tickets_tab(dialog) -> None:
     drop_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
     drop_lay.setSpacing(6)
 
-    drop_icon = QLabel("Drag & Drop Ticket File (.yaml) Here")
+    drop_icon = QLabel(tr("Drag & Drop Ticket File (.yaml) Here"))
     drop_icon.setStyleSheet(f"color: {dialog.accent_color}; font-size: 10.5pt; font-weight: bold;")
     drop_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
     drop_lay.addWidget(drop_icon)
 
-    drop_sub = QLabel("Or click Browse File / Paste raw base64 payload below")
+    drop_sub = QLabel(tr("Or click Browse File / Paste raw base64 payload below"))
     drop_sub.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt;")
     drop_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
     drop_lay.addWidget(drop_sub)
@@ -131,13 +132,13 @@ def init_tickets_tab(dialog) -> None:
     if t_status["exists"]:
         if v_status.get("sls_active"):
             st_color = "#4CAF50"
-            st_badge = "Active (Verified in SLSsteam)"
+            st_badge = tr("Active (Verified in SLSsteam)")
         elif v_status.get("base64_valid"):
             st_color = "#FFC107"
-            st_badge = "Installed (Ready for SLSsteam)"
+            st_badge = tr("Installed (Ready for SLSsteam)")
         else:
             st_color = "#FF9800"
-            st_badge = "Installed (Invalid Format)"
+            st_badge = tr("Installed (Invalid Format)")
 
         st_text = f"<b>Status:</b> <span style='color: {st_color}; font-weight: bold;'>{st_badge}</span>"
         if t_status.get("steam_id"):
@@ -146,11 +147,11 @@ def init_tickets_tab(dialog) -> None:
                 blurred_sid = raw_sid[:4] + "••••••••" + raw_sid[-2:]
             else:
                 blurred_sid = "••••••••••••"
-            st_text += f"<br><b>Holder SteamID:</b> <span style='font-family: monospace; color: rgba(255, 255, 255, 0.7);'>{blurred_sid}</span>"
+            st_text += tr("<br><b>Holder SteamID:</b> <span style='font-family: monospace; color: rgba(255, 255, 255, 0.7);'>{0}</span>").format(blurred_sid)
         if t_status.get("updated_at"):
-            st_text += f"<br><b>Last Updated:</b> <span style='color: rgba(255, 255, 255, 0.7);'>{t_status['updated_at']}</span>"
+            st_text += tr("<br><b>Last Updated:</b> <span style='color: rgba(255, 255, 255, 0.7);'>{0}</span>").format(t_status['updated_at'])
     else:
-        st_text = "<b>Status:</b> <span style='color: #ff8a7a;'>No Ticket file installed</span>"
+        st_text = tr("<b>Status:</b> <span style='color: #ff8a7a;'>No Ticket file installed</span>")
 
     status_lbl = QLabel(st_text)
     status_lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; line-height: 1.4;")
@@ -161,7 +162,7 @@ def init_tickets_tab(dialog) -> None:
     btn_row = QHBoxLayout()
     btn_row.setSpacing(8)
 
-    btn_verify = QPushButton("Verify Ticket Status")
+    btn_verify = QPushButton(tr("Verify Ticket Status"))
     btn_verify.setFixedHeight(30)
     btn_verify.setStyleSheet(
         "font-weight: bold; background: rgba(255, 255, 255, 0.1); color: #FFFFFF; border-radius: 5px;"
@@ -170,7 +171,7 @@ def init_tickets_tab(dialog) -> None:
     btn_row.addWidget(btn_verify)
 
     if t_status["exists"]:
-        btn_delete = QPushButton("Delete Ticket")
+        btn_delete = QPushButton(tr("Delete Ticket"))
         btn_delete.setFixedHeight(30)
         btn_delete.setStyleSheet(
             "background: rgba(220, 50, 40, 0.2); color: #ff8a7a; border: 1px solid rgba(220, 50, 40, 0.4); border-radius: 5px;"
@@ -189,54 +190,54 @@ def handle_ticket_file_import(dialog, file_path: str) -> None:
     """Import and validate ticket YAML file."""
     val = validate_ticket_file(file_path, dialog.appid)
     if not val.get("valid"):
-        ThemedMessageBox.warning(dialog, "Invalid Ticket File", f"Sanitation check failed:\n{val.get('error')}")
+        ThemedMessageBox.warning(dialog, tr("Invalid Ticket File"), tr('Sanitation check failed:\n{0}').format(val.get('error'),))
         return
 
     ok, msg = import_ticket(file_path, dialog.appid)
     if ok:
-        ThemedMessageBox.information(dialog, "Ticket Imported", f"✓ {msg}")
+        ThemedMessageBox.information(dialog, tr("Ticket Imported"), f"✓ {msg}")
         dialog._switch_tab(getattr(dialog, "_tickets_tab_index", 4))
     else:
-        ThemedMessageBox.critical(dialog, "Import Failed", msg)
+        ThemedMessageBox.critical(dialog, tr("Import Failed"), msg)
 
 
 def handle_ticket_text_import(dialog, raw_text: str) -> None:
     """Import and validate raw base64 or yaml text."""
     val = validate_ticket_content(raw_text, dialog.appid)
     if not val.get("valid"):
-        ThemedMessageBox.warning(dialog, "Invalid Ticket Payload", f"Sanitation check failed:\n{val.get('error')}")
+        ThemedMessageBox.warning(dialog, tr("Invalid Ticket Payload"), tr('Sanitation check failed:\n{0}').format(val.get('error'),))
         return
 
     ok, msg = import_ticket(raw_text, dialog.appid)
     if ok:
-        ThemedMessageBox.information(dialog, "Ticket Imported", f"✓ {msg}")
+        ThemedMessageBox.information(dialog, tr("Ticket Imported"), f"✓ {msg}")
         dialog._switch_tab(getattr(dialog, "_tickets_tab_index", 4))
     else:
-        ThemedMessageBox.critical(dialog, "Import Failed", msg)
+        ThemedMessageBox.critical(dialog, tr("Import Failed"), msg)
 
 
 def verify_ticket_status_dialog(dialog) -> None:
     """Show detailed status message regarding ticket installation and SLSsteam status."""
     res = verify_ticket_activation(dialog.appid)
-    msg = f"Ticket Verification for AppID {dialog.appid}:\n\n"
-    msg += f"• File Installed: {'Yes' if res['installed'] else 'No'}\n"
-    msg += f"• Payload Valid: {'Yes' if res['base64_valid'] else 'No'}\n"
-    msg += f"• Active in SLSsteam: {'Yes' if res['sls_active'] else 'No'}\n\n"
-    msg += f"Status: {res['message']}"
+    msg = tr("Ticket Verification for AppID {0}:\n\n").format(dialog.appid)
+    msg += tr("\u2022 File Installed: {0}\n").format(tr("Yes") if res['installed'] else tr("No"))
+    msg += tr("\u2022 Payload Valid: {0}\n").format(tr("Yes") if res['base64_valid'] else tr("No"))
+    msg += tr("\u2022 Active in SLSsteam: {0}\n\n").format(tr("Yes") if res['sls_active'] else tr("No"))
+    msg += tr("Status: {0}").format(res['message'])
 
     if res["working"]:
-        ThemedMessageBox.information(dialog, "Ticket Verified Working", msg)
+        ThemedMessageBox.information(dialog, tr("Ticket Verified Working"), msg)
     elif res["installed"] and res["base64_valid"]:
-        ThemedMessageBox.warning(dialog, "Ticket Installed (Pending Launch)", msg)
+        ThemedMessageBox.warning(dialog, tr("Ticket Installed (Pending Launch)"), msg)
     else:
-        ThemedMessageBox.critical(dialog, "Ticket Issue Detected", msg)
+        ThemedMessageBox.critical(dialog, tr("Ticket Issue Detected"), msg)
 
 
 def paste_and_import_ticket(dialog) -> None:
     """Paste ticket payload from clipboard and import."""
     clipboard_text = QApplication.clipboard().text()
     if not clipboard_text:
-        ThemedMessageBox.warning(dialog, "Clipboard Empty", "No text found on clipboard to import.")
+        ThemedMessageBox.warning(dialog, tr("Clipboard Empty"), tr("No text found on clipboard to import."))
         return
     handle_ticket_text_import(dialog, clipboard_text)
 
@@ -244,28 +245,28 @@ def paste_and_import_ticket(dialog) -> None:
 def export_installed_ticket(dialog) -> None:
     """Export installed ticket YAML to disk."""
     save_path, _ = ThemedFileDialog.getSaveFileName(
-        dialog, "Export Ticket File", f"ticket_{dialog.appid}.yaml", "YAML Files (*.yaml)"
+        dialog, tr("Export Ticket File"), f"ticket_{dialog.appid}.yaml", "YAML Files (*.yaml)"
     )
     if save_path:
         ok, msg = export_ticket(dialog.appid, save_path)
         if ok:
-            ThemedMessageBox.information(dialog, "Export Success", f"✓ {msg}")
+            ThemedMessageBox.information(dialog, tr("Export Success"), f"✓ {msg}")
         else:
-            ThemedMessageBox.critical(dialog, "Export Failed", msg)
+            ThemedMessageBox.critical(dialog, tr("Export Failed"), msg)
 
 
 def delete_installed_ticket(dialog) -> None:
     """Delete ticket file for this app."""
     ans = ThemedMessageBox.question(
         dialog,
-        "Delete Ticket",
-        f"Are you sure you want to remove ticket files for AppID {dialog.appid}?",
+        tr("Delete Ticket"),
+        tr('Are you sure you want to remove ticket files for AppID {0}?').format(dialog.appid,),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
     )
     if ans == ThemedMessageBox.StandardButton.Yes:
         ok, msg = remove_ticket(dialog.appid)
         if ok:
-            ThemedMessageBox.information(dialog, "Ticket Removed", f"✓ {msg}")
+            ThemedMessageBox.information(dialog, tr("Ticket Removed"), f"✓ {msg}")
             dialog._switch_tab(getattr(dialog, "_tickets_tab_index", 4))
         else:
-            ThemedMessageBox.critical(dialog, "Removal Failed", msg)
+            ThemedMessageBox.critical(dialog, tr("Removal Failed"), msg)

@@ -4,6 +4,7 @@ network_status.py
 Consolidated network status utility. Checks connection to Steam and Hubcap API.
 """
 
+from utils.i18n import tr
 import logging
 import urllib.request
 from typing import Tuple
@@ -25,7 +26,7 @@ def run_connection_check(force: bool = False) -> Tuple[bool, bool, str]:
             if resp.status == 200:
                 steam_ok = True
     except Exception as e:
-        logger.debug(f"Steam status check failed: {e}")
+        logger.debug(tr('Steam status check failed: {0}').format(e))
 
     # 2. Check Hubcap status
     import utils.isp_bypass as isp_bypass
@@ -37,7 +38,7 @@ def run_connection_check(force: bool = False) -> Tuple[bool, bool, str]:
         if health.get("status") == "healthy":
             hubcap_ok = True
     except Exception as e:
-        logger.debug(f"Hubcap health check failed: {e}")
+        logger.debug(tr('Hubcap health check failed: {0}').format(e))
 
     hubcap_mode = isp_bypass.connection_status
     if not hubcap_ok:

@@ -31,6 +31,7 @@ from utils.yaml_config_manager import (
     get_decryption_keys,
     get_user_config_path,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +151,7 @@ class DepotsStateMixin:
                             if info.get("key"):
                                 lua_keys[d_str] = str(info["key"]).lower()
             except Exception as e:
-                logger.debug(f"[DepotsTab] Error parsing cached Lua: {e}")
+                logger.debug(tr('[DepotsTab] Error parsing cached Lua: {0}').format(e))
 
         # 4. Merge game_data metadata (supports both dict and list/set formats)
         gd_dlcs_raw = gd.get("dlcs") or {}
@@ -250,7 +251,7 @@ class DepotsStateMixin:
                             ) or comment_has_owner_tag(comment, self.appid_str):
                                 tagged_keys_from_config[did] = kval.lower()
             except Exception as e:
-                logger.debug(f"[DepotsTab] Error reading tagged config comments: {e}")
+                logger.debug(tr('[DepotsTab] Error reading tagged config comments: {0}').format(e))
 
         # Compile game-specific keys map (strictly excluding common shared redists)
         game_keys: Dict[str, str] = {}
@@ -270,7 +271,7 @@ class DepotsStateMixin:
                             dkm.save_depot_keys(self.appid_str, {d: k.lower()})
                             local_db_keys[d] = k.lower()
                         except Exception as e:
-                            logger.debug(f"[DepotsTab] Auto-seed local key failed: {e}")
+                            logger.debug(tr('[DepotsTab] Auto-seed local key failed: {0}').format(e))
 
         game_keys = {
             d: k for d, k in game_keys.items() if d not in ALL_SHARED_REDISTS
@@ -306,7 +307,7 @@ class DepotsStateMixin:
                 for x in (get_owned_dlcs_from_steam(self.appid_str) or set())
             }
         except Exception as e:
-            logger.debug(f"[DepotsTab] Could not read Steam DLC ownership: {e}")
+            logger.debug(tr('[DepotsTab] Could not read Steam DLC ownership: {0}').format(e))
             steam_owned_dlcs = set()
         is_dlc_only = bool(
             gd.get("is_dlc_only")
@@ -564,9 +565,9 @@ class DepotsStateMixin:
                                     game_keys[self.appid_str] = cand
                                     break
             except Exception as e:
-                logger.debug(f"[DepotsState] workshop_keys read: {e}")
+                logger.debug(tr('[DepotsState] workshop_keys read: {0}').format(e))
         has_root_key = bool(app_key_val and len(str(app_key_val).strip()) == 64)
-        ws_missing_tooltip = "Root AppKey is missing. Base game is playable, but Steam Workshop downloads require this key."
+        ws_missing_tooltip = tr("Root AppKey is missing. Base game is playable, but Steam Workshop downloads require this key.")
 
         missing_depots_map: Dict[str, Dict[str, Any]] = {}
 
@@ -590,19 +591,17 @@ class DepotsStateMixin:
                         elif has_key:
                             missing_depots_map[nid] = {
                                 "status": "ready_on_hubcap",
-                                "tag": "[Key Ready]",
+                                "tag": tr('[Key Ready]'),
                                 "tooltip": (
-                                    f"Depot {nid} has an AES decryption key available on Hubcap.\n"
-                                    "Click 'Refetch keys' to download it."
+                                    tr("Depot {0} has an AES decryption key available on Hubcap.\nClick 'Refetch keys' to download it.").format(nid)
                                 ),
                             }
                         else:
                             missing_depots_map[nid] = {
                                 "status": "key_pending",
-                                "tag": "[Awaiting Key]",
+                                "tag": tr('[Awaiting Key]'),
                                 "tooltip": (
-                                    f"Depot {nid} is registered on Steam, but its AES decryption key is pending on Hubcap (cooldown active).\n"
-                                    "It cannot be downloaded or injected into SLSsteam until the key is published."
+                                    tr('Depot {0} is registered on Steam, but its AES decryption key is pending on Hubcap (cooldown active).\nIt cannot be downloaded or injected into SLSsteam until the key is published.').format(nid)
                                 ),
                             }
 
@@ -619,7 +618,7 @@ class DepotsStateMixin:
                 if mid == self.appid_str:
                     missing_depots_map[mid] = {
                         "status": "key_missing",
-                        "tag": "[No Workshop Key]",
+                        "tag": tr('[No Workshop Key]'),
                         "tooltip": ws_missing_tooltip,
                     }
                 elif _is_unreleased(mid):
@@ -655,7 +654,7 @@ class DepotsStateMixin:
                 if mid == self.appid_str:
                     missing_depots_map[mid] = {
                         "status": "key_missing",
-                        "tag": "[No Workshop Key]",
+                        "tag": tr('[No Workshop Key]'),
                         "tooltip": ws_missing_tooltip,
                     }
                 elif _is_unreleased(mid):
@@ -686,7 +685,7 @@ class DepotsStateMixin:
                 self.appid_str, cached_app_depots
             )
         except Exception as e:
-            logger.debug(f"[DepotsTab] Install platform detection skipped: {e}")
+            logger.debug(tr('[DepotsTab] Install platform detection skipped: {0}').format(e))
             install_platform = None
 
         from ui.dialogs.depot_selection.rules import _depot_matches_platform
@@ -728,7 +727,7 @@ class DepotsStateMixin:
                     if did_str == self.appid_str:
                         missing_depots_map[did_str] = {
                             "status": "key_missing",
-                            "tag": "[No Workshop Key]",
+                            "tag": tr('[No Workshop Key]'),
                             "tooltip": ws_missing_tooltip,
                         }
                     elif _is_unreleased(did_str):
@@ -753,7 +752,7 @@ class DepotsStateMixin:
         if has_workshop and not has_root_key and self.appid_str not in missing_depots_map:
             missing_depots_map[self.appid_str] = {
                 "status": "key_missing",
-                "tag": "[No Workshop Key]",
+                "tag": tr('[No Workshop Key]'),
                 "tooltip": ws_missing_tooltip,
             }
 
@@ -851,11 +850,11 @@ class DepotsStateMixin:
                     "in_local": False,
                     "is_missing": True,
                     "missing_status": "key_missing",
-                    "missing_tag": "[No Workshop Key]" if has_workshop else "[No Key]",
+                    "missing_tag": tr('[No Workshop Key]') if has_workshop else tr('[No Key]'),
                     "missing_tooltip": (
                         ws_missing_tooltip
                         if has_workshop
-                        else "Root AppKey is not available."
+                        else tr("Root AppKey is not available.")
                     ),
                     "is_base_owned": is_base_owned,
                     "is_dlc_base_locked": is_dlc_context,
@@ -950,7 +949,7 @@ class DepotsStateMixin:
 
                 size_str = format_bytes(enrich_info["size_bytes"])
             except Exception as e:
-                logger.debug(f"[DepotsTab] format_bytes fallback for size_bytes: {e}")
+                logger.debug(tr('[DepotsTab] format_bytes fallback for size_bytes: {0}').format(e))
                 size_str = str(enrich_info["size_bytes"])
         elif (
             not size_str
@@ -962,7 +961,7 @@ class DepotsStateMixin:
 
                 size_str = format_bytes(int(enrich_info["size"]))
             except Exception as e:
-                logger.debug(f"[DepotsTab] format_bytes fallback for size: {e}")
+                logger.debug(tr('[DepotsTab] format_bytes fallback for size: {0}').format(e))
                 size_str = str(enrich_info["size"])
         return size_str
 

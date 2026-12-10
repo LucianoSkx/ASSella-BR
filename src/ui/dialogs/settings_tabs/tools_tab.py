@@ -28,6 +28,7 @@ from ui.dialogs.settings_tabs.components_card import (
 from utils.helpers import get_venv_python
 from utils.paths import Paths
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def create_tools_tab(dialog) -> QWidget:
     layout.setSpacing(14)
 
     # Tools Card
-    tools_card, tools_layout = dialog._create_card_frame("Tools")
+    tools_card, tools_layout = dialog._create_card_frame(tr('Tools'))
 
     tools_btn_row = QHBoxLayout()
     tools_btn_row.setContentsMargins(0, 4, 0, 4)
@@ -78,24 +79,24 @@ def create_tools_tab(dialog) -> QWidget:
         }
     """
 
-    dialog.configure_achievements_btn = QPushButton("Achievements")
+    dialog.configure_achievements_btn = QPushButton(tr("Achievements"))
     dialog.configure_achievements_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.configure_achievements_btn.setStyleSheet(tool_btn_style)
-    dialog.configure_achievements_btn.setToolTip("Perform one-time setup and authenticate Steam for achievements.")
+    dialog.configure_achievements_btn.setToolTip(tr("Perform one-time setup and authenticate Steam for achievements."))
     dialog.configure_achievements_btn.clicked.connect(lambda: run_schema_grabber_manually(dialog))
     tools_btn_row.addWidget(dialog.configure_achievements_btn)
 
-    dialog.steamless_py_btn = QPushButton("Steamless (Python)")
+    dialog.steamless_py_btn = QPushButton(tr("Steamless (Python)"))
     dialog.steamless_py_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.steamless_py_btn.setStyleSheet(tool_btn_style)
-    dialog.steamless_py_btn.setToolTip("Run Steamless AIO (Python) manually on a game .exe.")
+    dialog.steamless_py_btn.setToolTip(tr("Run Steamless AIO (Python) manually on a game .exe."))
     dialog.steamless_py_btn.clicked.connect(lambda: run_steamless_aio_manually(dialog))
     tools_btn_row.addWidget(dialog.steamless_py_btn)
 
-    dialog.steamless_legacy_btn = QPushButton("Steamless (.NET CLI)")
+    dialog.steamless_legacy_btn = QPushButton(tr("Steamless (.NET CLI)"))
     dialog.steamless_legacy_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.steamless_legacy_btn.setStyleSheet(tool_btn_style)
-    dialog.steamless_legacy_btn.setToolTip("Run Steamless (.NET 9 CLI) manually on a game .exe.")
+    dialog.steamless_legacy_btn.setToolTip(tr("Run Steamless (.NET 9 CLI) manually on a game .exe."))
     dialog.steamless_legacy_btn.clicked.connect(lambda: run_steamless_manually(dialog))
     tools_btn_row.addWidget(dialog.steamless_legacy_btn)
 
@@ -104,7 +105,7 @@ def create_tools_tab(dialog) -> QWidget:
     layout.addWidget(tools_card)
 
     # Logging Configuration Card
-    log_card, log_layout = dialog._create_card_frame("Logging Configuration")
+    log_card, log_layout = dialog._create_card_frame(tr('Logging Configuration'))
 
     log_row = QHBoxLayout()
     log_row.setContentsMargins(0, 4, 0, 4)
@@ -112,11 +113,11 @@ def create_tools_tab(dialog) -> QWidget:
 
     level_box = QHBoxLayout()
     level_box.setSpacing(8)
-    level_label = QLabel("Log Level:")
+    level_label = QLabel(tr("Log Level:"))
     level_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500;")
     level_label.setToolTip(
-        "Minimum severity of messages to log.\n"
-        "Select NONE to disable all logging (improves performance)."
+        tr("Minimum severity of messages to log.\n"
+        "Select NONE to disable all logging (improves performance).")
     )
     dialog.log_level_combo = ModernComboBox()
     dialog.log_level_combo.addItems(["DEBUG", "INFO", "WARNING", "ERROR", "NONE"])
@@ -129,18 +130,16 @@ def create_tools_tab(dialog) -> QWidget:
 
     cat_box = QHBoxLayout()
     cat_box.setSpacing(8)
-    cat_label = QLabel("Log Filter:")
+    cat_label = QLabel(tr("Log Filter:"))
     cat_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500;")
-    cat_label.setToolTip("Restrict logs to a specific module group.")
+    cat_label.setToolTip(tr("Restrict logs to a specific module group."))
     dialog.log_category_combo = ModernComboBox()
-    dialog.log_category_combo.addItems([
-        "All Modules",
-        "Only Steam Client & API",
-        "Only Downloads & Manifests",
-        "Only Database & Library",
-    ])
+    dialog.log_category_combo.addItem(tr("All Modules"), "All Modules")
+    dialog.log_category_combo.addItem(tr("Only Steam Client & API"), "Only Steam Client & API")
+    dialog.log_category_combo.addItem(tr("Only Downloads & Manifests"), "Only Downloads & Manifests")
+    dialog.log_category_combo.addItem(tr("Only Database & Library"), "Only Database & Library")
     _current_cat = dialog.settings.value("log_filter_category", "All Modules") or "All Modules"
-    cat_idx = dialog.log_category_combo.findText(_current_cat)
+    cat_idx = dialog.log_category_combo.findData(_current_cat)
     dialog.log_category_combo.setCurrentIndex(cat_idx if cat_idx >= 0 else 0)
     cat_box.addWidget(cat_label)
     cat_box.addWidget(dialog.log_category_combo)
@@ -169,19 +168,19 @@ def create_tools_tab(dialog) -> QWidget:
         }}
     """
 
-    open_log_btn = QPushButton("Open Log Folder")
+    open_log_btn = QPushButton(tr("Open Log Folder"))
     open_log_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     open_log_btn.setStyleSheet(btn_style)
     from utils.logger import open_log_directory
     open_log_btn.clicked.connect(lambda: open_log_directory())
-    open_log_btn.setToolTip("Open the ASSella log directory in your file manager.")
+    open_log_btn.setToolTip(tr("Open the ASSella log directory in your file manager."))
     btn_row.addWidget(open_log_btn)
 
-    export_logs_btn = QPushButton("Export Diagnostic Logs")
+    export_logs_btn = QPushButton(tr("Export Diagnostic Logs"))
     export_logs_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     export_logs_btn.setStyleSheet(btn_style)
     export_logs_btn.clicked.connect(lambda: export_diagnostic_logs(dialog))
-    export_logs_btn.setToolTip("Bundle recent ASSella logs, SLSsteam logs, config.yaml, and plugin details into a ZIP archive.")
+    export_logs_btn.setToolTip(tr("Bundle recent ASSella logs, SLSsteam logs, config.yaml, and plugin details into a ZIP archive."))
     btn_row.addWidget(export_logs_btn)
 
     btn_row.addStretch()
@@ -195,7 +194,7 @@ def create_tools_tab(dialog) -> QWidget:
     layout.addWidget(create_components_card(dialog))
 
     layout.addStretch()
-    dialog.tab_widget.addTab(tab, "Tools")
+    dialog.tab_widget.addTab(tab, tr("Tools"))
     return tab
 
 
@@ -208,14 +207,14 @@ def create_sls_logging_card(dialog):
     from utils.helpers import Material3Switch
     from utils.yaml.sls_settings import LOG_LEVEL_PRESETS, LOGGING_SETTINGS
 
-    card, lay = dialog._create_card_frame("SLSsteam Logging")
+    card, lay = dialog._create_card_frame(tr('SLSsteam Logging'))
     lay.setSpacing(12)
     binder = SlsConfigBinder(card)
     dialog.sls_logging_binder = binder
     muted = "color: rgba(255, 255, 255, 0.55); font-size: 8.5pt; background: transparent;"
 
     if not binder.path.exists():
-        note = _QLabel("SLSsteam's config.yaml was not found, so its logging can't be changed here.")
+        note = _QLabel(tr("SLSsteam's config.yaml was not found, so its logging can't be changed here."))
         note.setWordWrap(True)
         note.setStyleSheet(muted)
         lay.addWidget(note)
@@ -236,7 +235,7 @@ def create_sls_logging_card(dialog):
     level_combo = ModernComboBox()
     level_combo.setFixedWidth(220)
     for name, value in LOG_LEVEL_PRESETS:
-        level_combo.addItem(f"{name}  (0x{value:x})", value)
+        level_combo.addItem(tr('{0}  (0x{1:x})').format(name, value), value)
     level_status = _QLabel("")
     dialog.sls_log_level_combo = level_combo
 
@@ -251,7 +250,7 @@ def create_sls_logging_card(dialog):
             custom = level_combo.findText("Custom", Qt.MatchFlag.MatchStartsWith)
             if custom >= 0:
                 level_combo.removeItem(custom)
-            level_combo.addItem(f"Custom  (0x{value:x})", value)
+            level_combo.addItem(tr('Custom  (0x{0:x})').format(value,), value)
             idx = level_combo.count() - 1
         level_combo.setCurrentIndex(idx)
         level_combo.blockSignals(False)
@@ -261,8 +260,8 @@ def create_sls_logging_card(dialog):
     )
     binder.bind(LOGGING_SETTINGS["LogLevels"], _show_level, level_status)
     _row(
-        "Log level",
-        "What SLSsteam writes to ~/.SLSsteam.log. Trace, Once and Debug only appear in debug builds.",
+        tr("Log level"),
+        tr("What SLSsteam writes to ~/.SLSsteam.log. Trace, Once and Debug only appear in debug builds."),
         level_combo,
         level_status,
     )
@@ -279,8 +278,8 @@ def create_sls_logging_card(dialog):
     ext_switch.toggled.connect(lambda checked: binder.write("ExtendedLogging", checked))
     binder.bind(LOGGING_SETTINGS["ExtendedLogging"], _show_ext, ext_status)
     _row(
-        "Extended logging",
-        "Logs every Steamworks call. Makes the log very large; only for debugging.",
+        tr("Extended logging"),
+        tr("Logs every Steamworks call. Makes the log very large; only for debugging."),
         ext_switch,
         ext_status,
     )
@@ -303,7 +302,7 @@ def export_diagnostic_logs(dialog) -> None:
         try:
             handler.flush()
         except Exception as e:
-            logger.debug(f"[Diagnostics] Error flushing log handler: {e}")
+            logger.debug(tr('[Diagnostics] Error flushing log handler: {0}').format(e))
 
     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
     default_name = f"assella_diagnostics_{timestamp_str}.zip"
@@ -311,7 +310,7 @@ def export_diagnostic_logs(dialog) -> None:
 
     save_path, _ = ThemedFileDialog.getSaveFileName(
         dialog,
-        "Export Diagnostic Logs",
+        tr("Export Diagnostic Logs"),
         default_dest,
         "Zip Archives (*.zip)",
     )
@@ -340,7 +339,7 @@ def export_diagnostic_logs(dialog) -> None:
                     zf.write(sls_log, arcname=f"slssteam/{sls_log.name}")
                     collected.append(f"SLSsteam Log: {sls_log.name}")
             except Exception as e:
-                logger.debug(f"[ExportDiag] Error collecting SLS log: {e}")
+                logger.debug(tr('[ExportDiag] Error collecting SLS log: {0}').format(e))
 
             # 3. SLSsteam config.yaml
             try:
@@ -349,7 +348,7 @@ def export_diagnostic_logs(dialog) -> None:
                     zf.write(cfg_path, arcname="slssteam/config.yaml")
                     collected.append("SLSsteam Config: config.yaml")
             except Exception as e:
-                logger.debug(f"[ExportDiag] Error collecting config.yaml: {e}")
+                logger.debug(tr('[ExportDiag] Error collecting config.yaml: {0}').format(e))
 
             # 4. Plugins directory listing & katamari.conf.lua
             try:
@@ -367,20 +366,20 @@ def export_diagnostic_logs(dialog) -> None:
                     zf.write(kat_conf, arcname="slssteam/katamari.conf.lua")
                     collected.append("Katamari Config: katamari.conf.lua")
             except Exception as e:
-                logger.debug(f"[ExportDiag] Error collecting plugins list: {e}")
+                logger.debug(tr('[ExportDiag] Error collecting plugins list: {0}').format(e))
 
         summary = "\n• " + "\n• ".join(collected) if collected else "No files collected."
         ThemedMessageBox.information(
             dialog,
-            "Diagnostics Exported",
-            f"Diagnostic log archive successfully saved to:\n{save_path}\n\nContents:{summary}",
+            tr("Diagnostics Exported"),
+            tr('Diagnostic log archive successfully saved to:\n{0}\n\nContents:{1}').format(save_path, summary),
         )
     except Exception as e:
-        logger.error(f"Failed to export diagnostic archive: {e}", exc_info=True)
+        logger.error(tr('Failed to export diagnostic archive: {0}').format(e), exc_info=True)
         ThemedMessageBox.critical(
             dialog,
-            "Export Failed",
-            f"Failed to create diagnostic archive:\n{e}",
+            tr("Export Failed"),
+            tr('Failed to create diagnostic archive:\n{0}').format(e,),
         )
 
 
@@ -439,7 +438,7 @@ def run_schema_grabber_manually(dialog) -> None:
     if not helper_path.exists():
         helper_path = Paths.deps("schema-grabber/login_helper.py")
     if not helper_path.exists():
-        ThemedMessageBox.critical(dialog, "Error", f"Achievements helper missing at: {helper_path}")
+        ThemedMessageBox.critical(dialog, tr("Error"), tr('Achievements helper missing at: {0}').format(helper_path,))
         return
 
     cmd = []
@@ -491,9 +490,9 @@ def launch_terminal_command(cmd: list, cwd: str, needs_env: bool = False) -> boo
 
     ThemedMessageBox.information(
         None,
-        "Terminal Not Found",
-        "Could not automatically launch a terminal.\n"
-        "Please open a terminal and run:",
+        tr("Terminal Not Found"),
+        tr("Could not automatically launch a terminal.\n"
+        "Please open a terminal and run:"),
         informative=" ".join(cmd_str),
     )
     return False
@@ -503,7 +502,7 @@ def run_steamless_manually(dialog) -> None:
     if not require_component(dialog, "steamless"):
         return
     path, _ = ThemedFileDialog.getOpenFileName(
-        dialog, "Select Executable", os.path.expanduser("~"), "*.exe"
+        dialog, tr("Select Executable"), os.path.expanduser("~"), "*.exe"
     )
     if path and dialog.main_window:
         dialog.main_window.task_manager.run_steamless_manually(path)
@@ -513,7 +512,7 @@ def run_steamless_aio_manually(dialog) -> None:
     if not require_component(dialog, "steamless"):
         return
     path, _ = ThemedFileDialog.getOpenFileName(
-        dialog, "Select Executable", os.path.expanduser("~"), "*.exe"
+        dialog, tr("Select Executable"), os.path.expanduser("~"), "*.exe"
     )
     if path and dialog.main_window:
         dialog.main_window.task_manager.run_steamless_aio_manually(path)
@@ -526,9 +525,9 @@ def browse_aio_script(dialog) -> None:
     start_dir = os.path.dirname(current_path) if os.path.isfile(current_path) else current_path
     path, _ = ThemedFileDialog.getOpenFileName(
         dialog,
-        "Select Steamless AIO Script",
+        tr("Select Steamless AIO Script"),
         start_dir,
-        "Shell Scripts (*.sh);;All Files (*)",
+        tr("Shell Scripts (*.sh);;All Files (*)"),
     )
     if path and current:
         current.setText(path)
@@ -549,7 +548,7 @@ def update_asshead_status_ui(dialog) -> None:
 def open_sls_config(dialog) -> None:
     from utils.assfixer import DEFAULT_CONFIG_PATH
     if not DEFAULT_CONFIG_PATH.exists():
-        ThemedMessageBox.warning(dialog, "Open Config", "SLSsteam config.yaml does not exist.")
+        ThemedMessageBox.warning(dialog, tr("Open Config"), tr("SLSsteam config.yaml does not exist."))
         return
 
     try:
@@ -557,15 +556,15 @@ def open_sls_config(dialog) -> None:
         if not opened:
             webbrowser.open(DEFAULT_CONFIG_PATH.as_uri())
     except Exception as e:
-        ThemedMessageBox.critical(dialog, "Error", f"Failed to open config.yaml:\n{e}")
+        ThemedMessageBox.critical(dialog, tr("Error"), tr('Failed to open config.yaml:\n{0}').format(e,))
 
 
 def restore_sls_backup(dialog) -> None:
     from utils.assfixer import restore_latest_backup, DEFAULT_CONFIG_PATH
 
     reply = ThemedMessageBox.question(
-        dialog, "Restore Backup",
-        "Are you sure you want to restore the latest backup? This will overwrite your current config.yaml.",
+        dialog, tr("Restore Backup"),
+        tr("Are you sure you want to restore the latest backup? This will overwrite your current config.yaml."),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No
     )
@@ -584,16 +583,16 @@ def restore_sls_backup(dialog) -> None:
                 QMetaObject.invokeMethod(dialog.main_window, "refresh_system_status", Qt.ConnectionType.QueuedConnection)
 
         threading.Thread(target=run_check, daemon=True).start()
-        ThemedMessageBox.information(dialog, "Restore Backup", msg)
+        ThemedMessageBox.information(dialog, tr("Restore Backup"), msg)
     else:
-        ThemedMessageBox.critical(dialog, "Restore Backup Error", msg)
+        ThemedMessageBox.critical(dialog, tr("Restore Backup Error"), msg)
 
 
 def run_asshead_fixer(dialog) -> None:
     from utils.assfixer import run_asshead_migration, DEFAULT_CONFIG_PATH
 
     dialog.run_asshead_btn.setEnabled(False)
-    dialog.asshead_status_label.setText("Status: Running fixer...")
+    dialog.asshead_status_label.setText(tr("Status: Running fixer..."))
     dialog.asshead_status_label.setStyleSheet("color: #888888;")
 
     success, msg, bak_path = run_asshead_migration(DEFAULT_CONFIG_PATH)
@@ -610,20 +609,20 @@ def run_asshead_fixer(dialog) -> None:
 
         detail_msg = msg
         if bak_path:
-            detail_msg += f"\n\nA backup of your previous config has been saved to:\n{bak_path}"
-        ThemedMessageBox.information(dialog, "ASShead Config Fixer", detail_msg)
+            detail_msg += tr('\n\nA backup of your previous config has been saved to:\n{0}').format(bak_path)
+        ThemedMessageBox.information(dialog, tr("ASShead Config Fixer"), detail_msg)
     else:
         update_asshead_status_ui(dialog)
         if dialog.main_window and hasattr(dialog.main_window, "refresh_system_status"):
             dialog.main_window.refresh_system_status()
-        ThemedMessageBox.critical(dialog, "ASShead Config Fixer Error", f"Failed to fix configuration:\n{msg}")
+        ThemedMessageBox.critical(dialog, tr("ASShead Config Fixer Error"), tr('Failed to fix configuration:\n{0}').format(msg,))
 
 
 def run_denuvo_sync(dialog) -> None:
     if not hasattr(dialog, "run_denuvo_sync_btn") or not dialog.run_denuvo_sync_btn:
         return
     dialog.run_denuvo_sync_btn.setEnabled(False)
-    dialog.asshead_status_label.setText("Status: Syncing Denuvo games...")
+    dialog.asshead_status_label.setText(tr("Status: Syncing Denuvo games..."))
     dialog.asshead_status_label.setStyleSheet("color: #ffaa00;")
 
     from core.ratings import sync_denuvo_cache_and_config
@@ -648,14 +647,14 @@ def on_denuvo_sync_finished(dialog) -> None:
             dialog.main_window.refresh_system_status()
         ThemedMessageBox.information(
             dialog,
-            "Denuvo Sync",
-            f"Successfully synced Denuvo games to your SLSsteam configuration.\nBlocked games count: {count}"
+            tr("Denuvo Sync"),
+            tr('Successfully synced Denuvo games to your SLSsteam configuration.\nBlocked games count: {0}').format(count,)
         )
     else:
         if dialog.main_window and hasattr(dialog.main_window, "refresh_system_status"):
             dialog.main_window.refresh_system_status()
         ThemedMessageBox.critical(
             dialog,
-            "Denuvo Sync Error",
-            f"Denuvo Sync failed:\n{res.get('error')}"
+            tr("Denuvo Sync Error"),
+            tr('Denuvo Sync failed:\n{0}').format(res.get('error'),)
         )

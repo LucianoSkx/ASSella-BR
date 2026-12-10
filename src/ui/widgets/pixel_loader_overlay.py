@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QApplication,
 )
+from utils.i18n import tr
 
 # Chevron wavefront delays (ms) for a 3x3 grid (90ms step per wavefront diagonal)
 # row r (0..2), col c (0..2) -> (c + abs(r - 1)) * 90
@@ -198,7 +199,7 @@ class PixelLoadingOverlay(QWidget):
         card_lay.addWidget(self.status_lbl)
 
         # 3. Monospace Elapsed Timer
-        self.timer_lbl = QLabel("0.0s", self.card)
+        self.timer_lbl = QLabel(tr("0.0s"), self.card)
         self.timer_lbl.setStyleSheet("""
             color: rgba(255, 255, 255, 0.5);
             font-family: monospace;
@@ -232,11 +233,11 @@ class PixelLoadingOverlay(QWidget):
     def _update_clock(self):
         elapsed = time.time() - self._start_time
         if elapsed < 60:
-            self.timer_lbl.setText(f"{elapsed:.1f}s")
+            self.timer_lbl.setText(tr('{0:.1f}s').format(elapsed,))
         else:
             m = int(elapsed // 60)
             s = elapsed % 60
-            self.timer_lbl.setText(f"{m}m {s:.1f}s")
+            self.timer_lbl.setText(tr('{0}m {1:.1f}s').format(m, s))
 
     def show_centered(self):
         self.adjustSize()

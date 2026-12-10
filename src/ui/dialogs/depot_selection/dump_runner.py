@@ -23,10 +23,11 @@ from PyQt6.QtCore import QObject, Qt, QThread, pyqtSignal
 from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
 
 from ui.dialogs.depot_selection.manifest_dump import ManifestDump, ManifestDumpError, discard_keys_file
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
-_MISSING_LISTING = "Failed to locate generated file list text file."
+_MISSING_LISTING = tr("Failed to locate generated file list text file.")
 
 
 class _DumpThread(QThread):
@@ -68,7 +69,7 @@ class _DumpThread(QThread):
                     cmd.extend(["-proxy", proxy_url])
             except Exception as proxy_err:
                 logger.warning(
-                    f"[DumpRunner] Stealth proxy setup failed for manifest dump, proceeding direct: {proxy_err}"
+                    tr('[DumpRunner] Stealth proxy setup failed for manifest dump, proceeding direct: {0}').format(proxy_err)
                 )
                 proxy_mgr = None
 
@@ -84,7 +85,7 @@ class _DumpThread(QThread):
                 try:
                     self._proc.terminate()
                 except Exception as e:
-                    logger.debug(f"[DumpRunner] Error terminating cancelled DepotDownloader: {e}")
+                    logger.debug(tr('[DumpRunner] Error terminating cancelled DepotDownloader: {0}').format(e))
             _, stderr_out = self._proc.communicate()
 
             if self._cancel_event.is_set():
@@ -94,7 +95,7 @@ class _DumpThread(QThread):
                 return
 
             if self._proc.returncode != 0:
-                detail = (stderr_out or "").strip() or f"DepotDownloader exited with code {self._proc.returncode}"
+                detail = (stderr_out or "").strip() or tr('DepotDownloader exited with code {0}').format(self._proc.returncode)
                 raise RuntimeError(detail)
 
             if not os.path.exists(dump.txt_path):
@@ -106,7 +107,7 @@ class _DumpThread(QThread):
         except Exception as ex:
             if dump and hasattr(dump, "keys_path"):
                 discard_keys_file(dump.keys_path)
-            self.finished_signal.emit(False, f"Failed to load file list: {ex}", None)
+            self.finished_signal.emit(False, tr('Failed to load file list: {0}').format(ex), None)
         finally:
             self._proc = None
             mgr, proxy_mgr = proxy_mgr, None
@@ -114,7 +115,7 @@ class _DumpThread(QThread):
                 try:
                     mgr.stop()
                 except Exception as e:
-                    logger.debug(f"[DumpRunner] Error stopping stealth proxy manager: {e}")
+                    logger.debug(tr('[DumpRunner] Error stopping stealth proxy manager: {0}').format(e))
 
     def cancel(self):
         """Terminate the running DepotDownloader, if any (safe from the GUI thread)."""
@@ -124,7 +125,7 @@ class _DumpThread(QThread):
             try:
                 proc.terminate()
             except Exception as e:
-                logger.debug(f"[DumpRunner] Error terminating DepotDownloader: {e}")
+                logger.debug(tr('[DumpRunner] Error terminating DepotDownloader: {0}').format(e))
 
 
 class ManifestDumpRunner(QObject):
@@ -153,9 +154,9 @@ class ManifestDumpRunner(QObject):
 
     def start(self):
         progress = ThemedProgressDialog(
-            "Loading file list from manifest...", "Cancel", 0, 0, self.parent()
+            tr("Loading file list from manifest..."), tr("Cancel"), 0, 0, self.parent()
         )
-        progress.setWindowTitle("Loading Manifest")
+        progress.setWindowTitle(tr("Loading Manifest"))
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.show()
         self._progress = progress
@@ -179,7 +180,7 @@ class ManifestDumpRunner(QObject):
             try:
                 self._progress.close()
             except Exception as e:
-                logger.debug(f"[DumpRunner] Ignored error closing progress dialog: {e}")
+                logger.debug(tr('[DumpRunner] Ignored error closing progress dialog: {0}').format(e))
         self.dump = dump
 
         message = ""

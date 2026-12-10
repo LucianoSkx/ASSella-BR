@@ -11,6 +11,7 @@ Design goals:
  • Non-blocking — cache file I/O is best-effort; failures are logged but do not crash.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -91,8 +92,7 @@ class UpdateStatusCache:
             age = time.time() - entry.get("updated_at", 0)
             if age > CACHE_TTL_SECONDS:
                 logger.debug(
-                    f"Cache TTL expired for appid {appid} "
-                    f"(age={age:.0f}s, ttl={CACHE_TTL_SECONDS}s)"
+                    tr('Cache TTL expired for appid {0} (age={1:.0f}s, ttl={2}s)').format(appid, age, CACHE_TTL_SECONDS)
                 )
                 return None  # Let the checker re-validate
 
@@ -141,7 +141,7 @@ class UpdateStatusCache:
             return  # Don't persist transient states
 
         if status not in PERSISTENT_STATUSES:
-            logger.debug(f"Ignoring unknown status '{status}' for cache appid={appid}")
+            logger.debug(tr("Ignoring unknown status '{0}' for cache appid={1}").format(status, appid))
             return
 
         with self._lock:
@@ -172,7 +172,7 @@ class UpdateStatusCache:
                 self._dirty = True
         if to_remove:
             self.save_async()
-            logger.info(f"[UpdateCache] Pruned {len(to_remove)} orphaned update status cache entries.")
+            logger.info(tr('[UpdateCache] Pruned {0} orphaned update status cache entries.').format(len(to_remove)))
         return len(to_remove)
 
     def clear_all(self) -> None:
@@ -196,9 +196,9 @@ class UpdateStatusCache:
             with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data_to_write, f, indent=2)
             tmp_path.replace(cache_path)
-            logger.debug(f"Update status cache saved ({len(data_to_write)} entries)")
+            logger.debug(tr('Update status cache saved ({0} entries)').format(len(data_to_write)))
         except Exception as e:
-            logger.warning(f"Failed to save update status cache: {e}")
+            logger.warning(tr('Failed to save update status cache: {0}').format(e))
             # Re-mark dirty so next save attempt retries
             with self._lock:
                 self._dirty = True
@@ -233,7 +233,7 @@ class UpdateStatusCache:
             if to_remove:
                 self._dirty = True
         if to_remove:
-            logger.info(f"Purged {len(to_remove)} expired update-status cache entries")
+            logger.info(tr('Purged {0} expired update-status cache entries').format(len(to_remove)))
         return len(to_remove)
 
     def stats(self) -> dict:
@@ -260,7 +260,7 @@ class UpdateStatusCache:
 
             # Validate structure — must be a dict of dicts
             if not isinstance(raw, dict):
-                logger.warning("Update status cache file has unexpected format; discarding")
+                logger.warning(tr('Update status cache file has unexpected format; discarding'))
                 return
 
             loaded = {}
@@ -286,13 +286,12 @@ class UpdateStatusCache:
 
             stats = self.stats()
             logger.info(
-                f"Loaded update status cache: {stats['total']} entries "
-                f"({stats['by_status']})"
+                tr('Loaded update status cache: {0} entries ({1})').format(stats['total'], stats['by_status'])
             )
         except json.JSONDecodeError as e:
-            logger.warning(f"Update status cache file is corrupt, discarding: {e}")
+            logger.warning(tr('Update status cache file is corrupt, discarding: {0}').format(e))
         except Exception as e:
-            logger.warning(f"Failed to load update status cache: {e}")
+            logger.warning(tr('Failed to load update status cache: {0}').format(e))
 
 
 # Module-level singleton — import and use directly

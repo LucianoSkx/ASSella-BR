@@ -23,6 +23,7 @@ from utils.plugin_games import (
 )
 from utils.sls_bridge import SLSBridge
 from utils.yaml_config_manager import batch_config_edit, get_user_config_path
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class DepotsEnrichmentMixin:
                 sig.emit(*args)
         except RuntimeError as e:
             logger.debug(
-                f"[DepotsTab] Bridge {signal_name} emission skipped after widget deletion: {e}"
+                tr('[DepotsTab] Bridge {0} emission skipped after widget deletion: {1}').format(signal_name, e)
             )
 
     def _init_quota_checks(self) -> None:
@@ -77,10 +78,10 @@ class DepotsEnrichmentMixin:
                 ):
                     self.refetch_btn.setEnabled(False)
                     self.refetch_btn.setToolTip(
-                        "Daily Hubcap API token limit reached."
+                        tr("Daily Hubcap API token limit reached.")
                     )
         except Exception as e:
-            logger.debug(f"[DepotsTab] Cached Hubcap quota read failed: {e}")
+            logger.debug(tr('[DepotsTab] Cached Hubcap quota read failed: {0}').format(e))
 
         threading.Thread(
             target=self._check_hubcap_quota_async,
@@ -104,13 +105,13 @@ class DepotsEnrichmentMixin:
                         getattr(self, "_quota_bridge", None), "quota_exhausted"
                     )
         except Exception as e:
-            logger.debug(f"[DepotsTab] Async Hubcap quota check failed: {e}")
+            logger.debug(tr('[DepotsTab] Async Hubcap quota check failed: {0}').format(e))
 
     def _disable_refetch_due_to_quota(self) -> None:
         if self._is_destroyed():
             return
         self.refetch_btn.setEnabled(False)
-        self.refetch_btn.setToolTip("Daily Hubcap API token limit reached.")
+        self.refetch_btn.setToolTip(tr("Daily Hubcap API token limit reached."))
 
     def _schedule_background_tasks(self) -> None:
         """Schedule background Steam release state verification and depot enrichment."""
@@ -134,7 +135,7 @@ class DepotsEnrichmentMixin:
             if _unverified:
                 if self.is_dlc_setup:
                     self.status_lbl.setText(
-                        f"Checking Steam release state for {len(_unverified)} DLC(s)..."
+                        tr('Checking Steam release state for {0} DLC(s)...').format(len(_unverified),)
                     )
                 threading.Thread(
                     target=self._verify_release_states,
@@ -144,7 +145,7 @@ class DepotsEnrichmentMixin:
                 ).start()
         except Exception as e:
             logger.debug(
-                f"[DepotsTab] Could not schedule release state verification: {e}"
+                tr('[DepotsTab] Could not schedule release state verification: {0}').format(e)
             )
 
         initial_state = self.current_state or self._collect_state()
@@ -171,7 +172,7 @@ class DepotsEnrichmentMixin:
         self._refresh_ui()
         if self.is_dlc_setup:
             self.status_lbl.setText(
-                "Pick the DLCs to add. Steam-owned items require confirmation; unreleased items are greyed out and left untouched."
+                tr("Pick the DLCs to add. Steam-owned items require confirmation; unreleased items are greyed out and left untouched.")
             )
 
     def _verify_release_states(
@@ -191,7 +192,7 @@ class DepotsEnrichmentMixin:
                 )
         except Exception as e:
             logger.debug(
-                f"[DepotsTab] Release state verification failed: {e}"
+                tr('[DepotsTab] Release state verification failed: {0}').format(e)
             )
 
     def _run_background_enrichment(self) -> None:
@@ -248,7 +249,7 @@ class DepotsEnrichmentMixin:
                         else:
                             new_enrichments[did] = sdata
             except Exception as e:
-                logger.debug(f"[DepotsTab] SteamDB enrichment failed: {e}")
+                logger.debug(tr('[DepotsTab] SteamDB enrichment failed: {0}').format(e))
 
             if new_enrichments:
                 db.save_depot_enrichments(self.appid_str, new_enrichments)
@@ -257,7 +258,7 @@ class DepotsEnrichmentMixin:
                 )
         except Exception as e:
             logger.debug(
-                f"[DepotsTab] Background depot enrichment error: {e}"
+                tr('[DepotsTab] Background depot enrichment error: {0}').format(e)
             )
 
     def _on_refetch(self) -> None:
@@ -275,22 +276,19 @@ class DepotsEnrichmentMixin:
         if not can_make_requests or remaining <= 0:
             ThemedMessageBox.warning(
                 self.dialog,
-                "API Token Limit Reached",
-                f"Daily Hubcap API token limit reached (0/{daily_limit} tokens remaining).\n\n"
-                "Please wait for your daily quota to reset, or change your ISP bypass settings in Settings.",
+                tr("API Token Limit Reached"),
+                tr('Daily Hubcap API token limit reached (0/{0} tokens remaining).\n\nPlease wait for your daily quota to reset, or change your ISP bypass settings in Settings.').format(daily_limit,),
             )
             self.refetch_btn.setEnabled(False)
             self.status_lbl.setText(
-                f"API token limit reached (0/{daily_limit}). Please wait for daily reset."
+                tr('API token limit reached (0/{0}). Please wait for daily reset.').format(daily_limit,)
             )
             return
 
         reply = ThemedMessageBox.question(
             self.dialog,
-            "Refetch Keys",
-            f"This action will consume your daily Hubcap API tokens.\n\n"
-            f"You have {remaining}/{daily_limit} tokens remaining.\n\n"
-            "Do you want to continue?",
+            tr("Refetch Keys"),
+            tr('This action will consume your daily Hubcap API tokens.\n\nYou have {0}/{1} tokens remaining.\n\nDo you want to continue?').format(remaining, daily_limit),
             ThemedMessageBox.StandardButton.Yes
             | ThemedMessageBox.StandardButton.Cancel,
             ThemedMessageBox.StandardButton.Cancel,
@@ -301,7 +299,7 @@ class DepotsEnrichmentMixin:
         self.refetch_btn.setEnabled(False)
         self.mode_seg.setEnabled(False)
         self.sync_btn.setEnabled(False)
-        self.status_lbl.setText("Refetching metadata from Hubcap...")
+        self.status_lbl.setText(tr("Refetching metadata from Hubcap..."))
 
         self._worker_bridge = _WorkerBridge(self)
         self._worker_bridge.finished.connect(self._on_refetch_done)
@@ -486,7 +484,7 @@ class DepotsEnrichmentMixin:
                                 )
                         except Exception as sync_err:
                             logger.debug(
-                                f"[DepotsTab] Error syncing refetched keys to config: {sync_err}"
+                                tr('[DepotsTab] Error syncing refetched keys to config: {0}').format(sync_err)
                             )
 
                 try:
@@ -499,14 +497,14 @@ class DepotsEnrichmentMixin:
                     )
                 except Exception as e:
                     logger.debug(
-                        f"[DepotsTab] Could not reset AT0-M update status after refetch: {e}"
+                        tr('[DepotsTab] Could not reset AT0-M update status after refetch: {0}').format(e)
                     )
 
                 self._emit_bridge_signal(
                     bridge,
                     "finished",
                     True,
-                    "Refetch successful. Local cache and configuration updated.",
+                    tr("Refetch successful. Local cache and configuration updated."),
                 )
             else:
                 err_str = str(err or "")
@@ -515,21 +513,21 @@ class DepotsEnrichmentMixin:
                         bridge,
                         "finished",
                         False,
-                        "Hubcap returned 404 (Manifest not found on server).",
+                        tr("Hubcap returned 404 (Manifest not found on server)."),
                     )
                 elif "429" in err_str or "limit" in err_str.lower():
                     self._emit_bridge_signal(
                         bridge,
                         "finished",
                         False,
-                        f"Daily API token limit exceeded ({err}).",
+                        tr('Daily API token limit exceeded ({0}).').format(err),
                     )
                 else:
                     self._emit_bridge_signal(
                         bridge,
                         "finished",
                         False,
-                        f"Refetch failed: {err_str or 'Unknown error'}",
+                        tr('Refetch failed: {0}').format(err_str or tr('Unknown error')),
                     )
         except Exception as e:
             err_str = str(e)
@@ -538,11 +536,11 @@ class DepotsEnrichmentMixin:
                     bridge,
                     "finished",
                     False,
-                    "Hubcap returned 404 (Manifest not found).",
+                    tr("Hubcap returned 404 (Manifest not found)."),
                 )
             else:
                 self._emit_bridge_signal(
-                    bridge, "finished", False, f"Refetch error: {e}"
+                    bridge, "finished", False, tr('Refetch error: {0}').format(e)
                 )
 
     def _on_refetch_done(self, success: bool, msg: str) -> None:
@@ -560,7 +558,7 @@ class DepotsEnrichmentMixin:
             )
             if rem <= 0 or not st.get("can_make_requests", True):
                 self.refetch_btn.setEnabled(False)
-                self.refetch_btn.setToolTip("API token limit reached.")
+                self.refetch_btn.setToolTip(tr("API token limit reached."))
         except Exception as e:
-            logger.debug(f"[DepotsTab] Post-refetch quota refresh failed: {e}")
+            logger.debug(tr('[DepotsTab] Post-refetch quota refresh failed: {0}').format(e))
         self._refresh_ui()

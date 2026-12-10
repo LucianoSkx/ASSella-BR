@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +50,11 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     settings = get_settings()
 
     # Informational notice regarding graduation of manifest/MRC controls to main Plugins tab
-    info_card, info_layout = dialog._create_card_frame("Developer Testing Menu")
+    info_card, info_layout = dialog._create_card_frame(tr('Developer Testing Menu'))
     info_desc = QLabel(
-        "Manifest delivery modes, SpaceBunny MRC hierarchies, and worker proxy settings have "
+        tr("Manifest delivery modes, SpaceBunny MRC hierarchies, and worker proxy settings have "
         "been moved to the primary <b>Plugins</b> tab in Settings.<br><br>"
-        "This secret Testing tab is now exclusively dedicated to cache diagnostics, demo toggles, and developer tools."
+        "This secret Testing tab is now exclusively dedicated to cache diagnostics, demo toggles, and developer tools.")
     )
     info_desc.setStyleSheet("color: rgba(255, 255, 255, 0.75); font-size: 8.5pt;")
     info_desc.setWordWrap(True)
@@ -61,9 +62,9 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     layout.addWidget(info_card)
 
     # -- 5. Testing & Developer Utilities Card --
-    test_card, test_layout = dialog._create_card_frame("Testing & Developer Utilities")
+    test_card, test_layout = dialog._create_card_frame(tr('Testing & Developer Utilities'))
     test_desc = QLabel(
-        "Manage one-time onboarding states, purge caches, launch test dialogs, and control secret menu access."
+        tr("Manage one-time onboarding states, purge caches, launch test dialogs, and control secret menu access.")
     )
     test_desc.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 8.5pt;")
     test_desc.setWordWrap(True)
@@ -75,23 +76,23 @@ def create_mrc_settings_tab(dialog) -> QWidget:
 
     # 1. Welcome Screen
     welcome_seen = settings.value("canary_welcome_seen", False, type=bool)
-    welcome_status = QLabel("Welcome: " + ("Seen" if welcome_seen else "Will show next boot"))
+    welcome_status = QLabel("Welcome: " + ("Seen" if welcome_seen else tr("Will show next boot")))
     welcome_status.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     t_grid.addWidget(welcome_status, 0, 0)
 
-    reset_welcome_btn = QPushButton("Reset (Show Next Boot)")
+    reset_welcome_btn = QPushButton(tr("Reset (Show Next Boot)"))
     reset_welcome_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     reset_welcome_btn.setStyleSheet("font-size: 8.5pt; padding: 4px 10px;")
     def _on_reset_welcome():
         settings.setValue("canary_welcome_seen", False)
         settings.sync()
-        welcome_status.setText("Welcome: Will show next boot")
+        welcome_status.setText(tr("Welcome: Will show next boot"))
         welcome_status.setStyleSheet("color: #81C784; font-size: 8.5pt; font-weight: 500;")
-        ThemedMessageBox.information(dialog, "Welcome Screen", "Welcome screen reset!\nIt will automatically show on the next launch.")
+        ThemedMessageBox.information(dialog, tr("Welcome Screen"), tr("Welcome screen reset!\nIt will automatically show on the next launch."))
     reset_welcome_btn.clicked.connect(_on_reset_welcome)
     t_grid.addWidget(reset_welcome_btn, 0, 1)
 
-    launch_welcome_btn = QPushButton("Launch Welcome Now")
+    launch_welcome_btn = QPushButton(tr("Launch Welcome Now"))
     launch_welcome_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     launch_welcome_btn.setStyleSheet("font-size: 8.5pt; padding: 4px 10px;")
     def _on_launch_welcome():
@@ -102,50 +103,50 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     t_grid.addWidget(launch_welcome_btn, 0, 2)
 
     # 2. Clear Build ID & Update Cache
-    cache_lbl = QLabel("Update & Build ID Cache:")
+    cache_lbl = QLabel(tr("Update & Build ID Cache:"))
     cache_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     t_grid.addWidget(cache_lbl, 1, 0)
 
-    clear_cache_btn = QPushButton("Clear Cache")
+    clear_cache_btn = QPushButton(tr("Clear Cache"))
     clear_cache_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     clear_cache_btn.setStyleSheet("font-size: 8.5pt; padding: 4px 10px;")
-    clear_cache_btn.setToolTip("Purges cached build IDs, branch manifests, and update status entries.")
+    clear_cache_btn.setToolTip(tr("Purges cached build IDs, branch manifests, and update status entries."))
     def _on_clear_cache():
         try:
             from utils.update_status_cache import get_update_cache
             get_update_cache().clear_all()
         except Exception as e:
-            logger.warning(f"Error clearing update_status_cache: {e}")
+            logger.warning(tr('Error clearing update_status_cache: {0}').format(e))
         try:
             from core.steam_api import clear_branch_cache
             clear_branch_cache()
         except Exception as e:
-            logger.warning(f"Error clearing branch cache: {e}")
+            logger.warning(tr('Error clearing branch cache: {0}').format(e))
         for key in list(settings.allKeys()):
             if key.startswith("last_checked_") or key.startswith("installed_buildid/"):
                 settings.remove(key)
         settings.sync()
-        clear_cache_btn.setText("Cleared!")
+        clear_cache_btn.setText(tr("Cleared!"))
         clear_cache_btn.setEnabled(False)
         QTimer.singleShot(2500, lambda: (
-            clear_cache_btn.setText("Clear Cache"),
+            clear_cache_btn.setText(tr("Clear Cache")),
             clear_cache_btn.setEnabled(True)
         ))
         ThemedMessageBox.information(
             dialog,
-            "Cache Cleared",
-            "Update status, build ID, and branch caches have been cleared successfully.\n\n"
-            "Fresh live data will be queried next time you check for updates or open game details."
+            tr("Cache Cleared"),
+            tr("Update status, build ID, and branch caches have been cleared successfully.\n\n"
+            "Fresh live data will be queried next time you check for updates or open game details.")
         )
     clear_cache_btn.clicked.connect(_on_clear_cache)
     t_grid.addWidget(clear_cache_btn, 1, 1)
 
     # 3. Lock Secret Menu & Seasonal Theme
-    lock_lbl = QLabel("Secret Menu:")
+    lock_lbl = QLabel(tr("Secret Menu:"))
     lock_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     t_grid.addWidget(lock_lbl, 2, 0)
 
-    lock_menu_btn = QPushButton("Lock Testing Menu")
+    lock_menu_btn = QPushButton(tr("Lock Testing Menu"))
     lock_menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     lock_menu_btn.setStyleSheet("""
         QPushButton {
@@ -166,30 +167,30 @@ def create_mrc_settings_tab(dialog) -> QWidget:
         settings.sync()
         ThemedMessageBox.information(
             dialog,
-            "Testing Menu Locked",
-            "The secret Testing menu has been locked!\nIt will be hidden when Settings is reopened.\n(Enter the cheatcode again to unlock)"
+            tr("Testing Menu Locked"),
+            tr("The secret Testing menu has been locked!\nIt will be hidden when Settings is reopened.\n(Enter the cheatcode again to unlock)")
         )
     lock_menu_btn.clicked.connect(_on_lock_menu)
     t_grid.addWidget(lock_menu_btn, 2, 1)
 
-    reset_theme_btn = QPushButton("Reset Seasonal Theme")
+    reset_theme_btn = QPushButton(tr("Reset Seasonal Theme"))
     reset_theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     reset_theme_btn.setStyleSheet("font-size: 8.5pt; padding: 4px 10px;")
     def _on_reset_theme():
         settings.setValue("halloween_auto_applied", False)
         settings.sync()
-        ThemedMessageBox.information(dialog, "Seasonal Theme", "Seasonal theme auto-activation flag reset.")
+        ThemedMessageBox.information(dialog, tr("Seasonal Theme"), tr("Seasonal theme auto-activation flag reset."))
     reset_theme_btn.clicked.connect(_on_reset_theme)
     t_grid.addWidget(reset_theme_btn, 2, 2)
 
     # 4. Byparr Cloudflare Solver
-    byparr_lbl = QLabel("Byparr Solver:")
+    byparr_lbl = QLabel(tr("Byparr Solver:"))
     byparr_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     t_grid.addWidget(byparr_lbl, 3, 0)
 
-    install_byparr_btn = QPushButton("Install Byparr (Cloudflare Solver)")
+    install_byparr_btn = QPushButton(tr("Install Byparr (Cloudflare Solver)"))
     install_byparr_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    install_byparr_btn.setToolTip("Downloads and runs setup_byparr.sh in a terminal to install Byparr solver.")
+    install_byparr_btn.setToolTip(tr("Downloads and runs setup_byparr.sh in a terminal to install Byparr solver."))
     install_byparr_btn.setStyleSheet("""
         QPushButton {
             background-color: rgba(33, 150, 243, 0.15);
@@ -210,20 +211,20 @@ def create_mrc_settings_tab(dialog) -> QWidget:
         cmd = [
             "bash",
             "-c",
-            "curl -sSL https://raw.githubusercontent.com/niwia/ASSella/c447a8a/scripts/setup_byparr.sh | bash; echo ''; echo 'Setup finished. Press Enter to close...'; read _"
+            tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/c447a8a/scripts/setup_byparr.sh | bash; echo ''; echo 'Setup finished. Press Enter to close...'; read _")
         ]
         launch_terminal_command(cmd, os.path.expanduser("~"))
     install_byparr_btn.clicked.connect(_on_install_byparr)
     t_grid.addWidget(install_byparr_btn, 3, 1, 1, 2)
 
     # 5. LuaTools Secret (Reset & Lock)
-    luatools_lbl = QLabel("LuaTools Secret:")
+    luatools_lbl = QLabel(tr("LuaTools Secret:"))
     from utils.color_utils import get_raised_surface_tokens
     _label_tokens = get_raised_surface_tokens(settings.value("background_color", "#111318", type=str))
     luatools_lbl.setStyleSheet(f"color: {_label_tokens['ink']}; font-size: 8.5pt; font-weight: 500;")
     t_grid.addWidget(luatools_lbl, 4, 0)
 
-    reset_luatools_btn = QPushButton("Reset & Lock LuaTools")
+    reset_luatools_btn = QPushButton(tr("Reset & Lock LuaTools"))
     reset_luatools_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     reset_luatools_btn.setStyleSheet("""
         QPushButton {
@@ -245,7 +246,7 @@ def create_mrc_settings_tab(dialog) -> QWidget:
             from core.lua_tools_api import LuaToolsAPI
             LuaToolsAPI.clear_session()
         except Exception as e:
-            logger.warning(f"Error clearing LuaTools session during reset: {e}")
+            logger.warning(tr('Error clearing LuaTools session during reset: {0}').format(e))
         settings.sync()
 
         # If LuaTools tab is open in SettingsDialog, remove it dynamically
@@ -256,9 +257,9 @@ def create_mrc_settings_tab(dialog) -> QWidget:
 
         ThemedMessageBox.information(
             dialog,
-            "LuaTools Reset & Locked",
-            "The LuaTools secret feature has been disabled and its session reset.\n\n"
-            "The tab will be hidden until you type the 'luatools' keyword in the library search bar again."
+            tr("LuaTools Reset & Locked"),
+            tr("The LuaTools secret feature has been disabled and its session reset.\n\n"
+            "The tab will be hidden until you type the 'luatools' keyword in the library search bar again.")
         )
     reset_luatools_btn.clicked.connect(_on_reset_luatools)
     t_grid.addWidget(reset_luatools_btn, 4, 1, 1, 2)
@@ -274,9 +275,9 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     toggles_box = QVBoxLayout()
     toggles_box.setSpacing(6)
 
-    disable_sdb_cb = QCheckBox("Disable SteamDB / Byparr Scraping")
+    disable_sdb_cb = QCheckBox(tr("Disable SteamDB / Byparr Scraping"))
     disable_sdb_cb.setChecked(settings.value("disable_steamdb_scraping", False, type=bool))
-    disable_sdb_cb.setToolTip("Bypasses SteamDB scraping and Byparr solver during package inspection and patch queries.")
+    disable_sdb_cb.setToolTip(tr("Bypasses SteamDB scraping and Byparr solver during package inspection and patch queries."))
     disable_sdb_cb.setStyleSheet("""
         QCheckBox {
             color: #FFFFFF;
@@ -291,9 +292,9 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     disable_sdb_cb.toggled.connect(_on_toggle_sdb)
     toggles_box.addWidget(disable_sdb_cb)
 
-    demo_mode_cb = QCheckBox("Demo Mode (Disable local caching & downloads)")
+    demo_mode_cb = QCheckBox(tr("Demo Mode (Disable local caching & downloads)"))
     demo_mode_cb.setChecked(settings.value("demo_mode", False, type=bool))
-    demo_mode_cb.setToolTip("Reaches the depot selection screen without caching LUA/keys locally or downloading files. Perfect for testing import workflows repeatedly.")
+    demo_mode_cb.setToolTip(tr("Reaches the depot selection screen without caching LUA/keys locally or downloading files. Perfect for testing import workflows repeatedly."))
     demo_mode_cb.setStyleSheet("""
         QCheckBox {
             color: #FFFFFF;
@@ -317,5 +318,5 @@ def create_mrc_settings_tab(dialog) -> QWidget:
     outer_layout.addWidget(scroll)
 
     # The tab is named "Testing"
-    dialog.tab_widget.addTab(tab, "Testing")
+    dialog.tab_widget.addTab(tab, tr("Testing"))
     return tab

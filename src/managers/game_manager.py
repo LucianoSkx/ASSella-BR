@@ -1,5 +1,6 @@
 """Core GameManager class composed from domain-specific mixins."""
 
+from utils.i18n import tr
 import logging
 import os
 import threading
@@ -126,7 +127,7 @@ class GameManager(
                 for g in self.games
                 if g.get("appid") not in ("0", "N/A", "unknown", None)
             }
-            logger.info("Loaded %d games from games cache on startup", len(self.games))
+            logger.info(tr("Loaded %d games from games cache on startup"), len(self.games))
 
         # Manifest check task management
         self.manifest_check_task = None
@@ -141,7 +142,7 @@ class GameManager(
         self._scan_generation = 0
         self.is_scanning = False
 
-        logger.info("GameManager initialized")
+        logger.info(tr("GameManager initialized"))
 
     @staticmethod
     def _get_sorted_games(games_list):
@@ -150,7 +151,7 @@ class GameManager(
 
     def add_game(self, game_data):
         """Add a game to the library."""
-        logger.info(f"Adding game to library: {game_data.get('game_name', 'Unknown')}")
+        logger.info(tr('Adding game to library: {0}').format(game_data.get('game_name', 'Unknown')))
         self.games.append(game_data)
         game_id = str(game_data.get("appid", ""))
         if game_id:
@@ -163,7 +164,7 @@ class GameManager(
 
     def remove_game(self, game_id):
         """Remove a game from the library."""
-        logger.info(f"Removing game from library: {game_id}")
+        logger.info(tr('Removing game from library: {0}').format(game_id))
         self.games = [g for g in self.games if str(g.get("appid")) != str(game_id)]
         if str(game_id) in self._games_by_appid:
             del self._games_by_appid[str(game_id)]
@@ -189,14 +190,14 @@ class GameManager(
             self.selected_game = game
             self.game_selected.emit(game_id)
             logger.info(
-                f"Selected game: {game.get('game_name', 'Unknown')} ({game_id})"
+                tr('Selected game: {0} ({1})').format(game.get('game_name', 'Unknown'), game_id)
             )
             return True
         return False
 
     def update_game(self, game_id, game_data):
         """Update game information."""
-        logger.info(f"Updating game: {game_id}")
+        logger.info(tr('Updating game: {0}').format(game_id))
         for i, game in enumerate(self.games):
             if str(game.get("appid")) == str(game_id):
                 self.games[i].update(game_data)
@@ -237,7 +238,7 @@ class GameManager(
 
     def clear_library(self):
         """Clear all games from the library."""
-        logger.info("Clearing entire game library")
+        logger.info(tr("Clearing entire game library"))
         self.games.clear()
         self.filtered_games.clear()
         self._games_by_appid.clear()
@@ -247,7 +248,7 @@ class GameManager(
     @staticmethod
     def import_library(file_path):
         """Import library from a file."""
-        logger.info(f"Importing library from: {file_path}")
+        logger.info(tr('Importing library from: {0}').format(file_path))
         return False
 
     def get_library_stats(self):
@@ -263,12 +264,12 @@ class GameManager(
 
     def cleanup(self):
         """Clean up GameManager resources."""
-        logger.info("Cleaning up GameManager")
+        logger.info(tr("Cleaning up GameManager"))
 
         try:
             get_update_cache().save()
         except Exception as e:
-            logger.warning(f"Failed to save update status cache on cleanup: {e}")
+            logger.warning(tr('Failed to save update status cache on cleanup: {0}').format(e))
 
         self.cancel_update_checks()
         self.cancel_scan()

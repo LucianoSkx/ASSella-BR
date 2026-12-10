@@ -12,6 +12,7 @@ Uran's Decky toggle writes.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 import os
 import sys
@@ -64,7 +65,7 @@ def get_cef_sentinel_path() -> Optional[Path]:
         if steam_path and Path(steam_path).is_dir():
             return Path(steam_path) / CEF_SENTINEL_FILENAME
     except Exception as e:
-        logger.debug("[store_patch] get_steam_env failed: %s", e)
+        logger.debug(tr("[store_patch] get_steam_env failed: %s"), e)
 
     for candidate in (
         Path.home() / ".local" / "share" / "Steam",
@@ -101,7 +102,7 @@ def set_cef_sentinel_enabled(enabled: bool) -> Tuple[bool, str]:
             return True, f"Removed {path}. Restart Steam to close the CEF port."
         return True, "CEF debugging sentinel was already removed."
     except OSError as e:
-        logger.warning("[store_patch] Failed to toggle %s: %s", path, e)
+        logger.warning(tr('[store_patch] Failed to toggle %s: %s'), path, e)
         return False, f"Failed to update {path}: {e}"
 
 
@@ -132,10 +133,10 @@ def is_decky_running() -> bool:
                     result = True
                     break
             except OSError as e:
-                logger.debug("[store_patch] /proc/%s/comm read skipped: %s", pid, e)
+                logger.debug(tr("[store_patch] /proc/%s/comm read skipped: %s"), pid, e)
                 continue
     except OSError as e:
-        logger.debug("[store_patch] /proc scan failed: %s", e)
+        logger.debug(tr("[store_patch] /proc scan failed: %s"), e)
 
     _decky_running_cache = (now, result)
     return result
@@ -153,7 +154,7 @@ def is_uran_managing_store() -> bool:
             return False
         return bool((uran.get("settings") or {}).get(SETTING_KEY, True))
     except Exception as e:
-        logger.debug("[store_patch] is_uran_managing_store check failed: %s", e)
+        logger.debug(tr("[store_patch] is_uran_managing_store check failed: %s"), e)
         return False
 
 
@@ -173,7 +174,7 @@ def cef_status(timeout: float = 0.45) -> Dict[str, Any]:
                 continue
             tabs = resp.json()
         except Exception as e:
-            logger.debug("[store_patch] CEF probe on port %s failed: %s", port, e)
+            logger.debug(tr("[store_patch] CEF probe on port %s failed: %s"), port, e)
             continue
         if not isinstance(tabs, list):
             continue

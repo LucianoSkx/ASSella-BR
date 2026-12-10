@@ -20,6 +20,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from utils.helpers import get_base_path
 from utils.paths import Paths
 from utils.steam_manifest import get_game_directory
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +59,8 @@ class GoldbergMixin:
 
         if not is_component_available("goldberg"):
             logger.info(
-                "[Goldberg] 'Apply Goldberg automatically' is on but Goldberg is "
-                "not downloaded; skipping and prompting after the job."
+                tr("[Goldberg] 'Apply Goldberg automatically' is on but Goldberg is "
+                "not downloaded; skipping and prompting after the job.")
             )
             self._pending_component_prompt = "goldberg"
             return
@@ -74,12 +75,12 @@ class GoldbergMixin:
                 show_dialog=False,
             )
         except OSError as e:
-            logger.error(f"Error applying Goldberg: {e}")
+            logger.error(tr('Error applying Goldberg: {0}').format(e))
     def apply_goldberg_to_game(
         self, game_directory: str, appid: str, game_name: str, show_dialog: bool = True
     ) -> bool:
         """Apply Goldberg emulator to a game directory."""
-        logger.info(f"Applying Goldberg for game: {game_name} (AppID: {appid})")
+        logger.info(tr('Applying Goldberg for game: {0} (AppID: {1})').format(game_name, appid))
 
         if not self._ensure_game_directory(game_directory, show_dialog):
             return False
@@ -89,8 +90,8 @@ class GoldbergMixin:
             if show_dialog:
                 ThemedMessageBox.information(
                     self._resolve_goldberg_parent(),
-                    "No Steam API Files Found",
-                    "No steam_api.dll, steam_api64.dll, libsteam_api.so or libsteam_api64.so files were found.",
+                    tr("No Steam API Files Found"),
+                    tr("No steam_api.dll, steam_api64.dll, libsteam_api.so or libsteam_api64.so files were found."),
                 )
             return False
 
@@ -106,20 +107,20 @@ class GoldbergMixin:
                 self._apply_goldberg_to_single_dir(target_dir, appid, goldberg_src)
                 processed += 1
             except Exception as e:
-                logger.error(f"Failed to apply Goldberg in {target_dir}: {e}")
+                logger.error(tr('Failed to apply Goldberg in {0}: {1}').format(target_dir, e))
 
         if show_dialog:
             ThemedMessageBox.information(
                 self._resolve_goldberg_parent(),
-                "Apply Goldberg",
-                f"Applied Goldberg files to {processed} folder(s).",
+                tr("Apply Goldberg"),
+                tr('Applied Goldberg files to {0} folder(s).').format(processed,),
             )
         return True
     def remove_goldberg_from_game(
         self, game_directory: str, appid: str, game_name: str, show_dialog: bool = True
     ) -> bool:
         """Remove Goldberg emulator from a game directory."""
-        logger.info(f"Removing Goldberg for game: {game_name}")
+        logger.info(tr('Removing Goldberg for game: {0}').format(game_name))
 
         if not self._ensure_game_directory(game_directory, show_dialog):
             return False
@@ -129,8 +130,8 @@ class GoldbergMixin:
             if show_dialog:
                 ThemedMessageBox.information(
                     self._resolve_goldberg_parent(),
-                    "No Backups Found",
-                    "No .valve backup files were found.",
+                    tr("No Backups Found"),
+                    tr("No .valve backup files were found."),
                 )
             return False
 
@@ -140,13 +141,13 @@ class GoldbergMixin:
                 self._remove_goldberg_from_single_dir(target_dir)
                 processed += 1
             except Exception as e:
-                logger.error(f"Failed to remove Goldberg from {target_dir}: {e}")
+                logger.error(tr('Failed to remove Goldberg from {0}: {1}').format(target_dir, e))
 
         if show_dialog:
             ThemedMessageBox.information(
                 self._resolve_goldberg_parent(),
-                "Remove Goldberg",
-                f"Restored originals in {processed} folder(s).",
+                tr("Remove Goldberg"),
+                tr('Restored originals in {0} folder(s).').format(processed,),
             )
         return True
     def _find_steam_api_dirs(self, root_dir: str) -> Set[str]:
@@ -183,7 +184,7 @@ class GoldbergMixin:
             os.remove(file_path)
             return True
         except Exception as e:
-            logger.warning(f"Could not remove file {file_path}: {e}")
+            logger.warning(tr('Could not remove file {0}: {1}').format(file_path, e))
             return False
     @staticmethod
     def _safe_rmtree(dir_path: str) -> bool:
@@ -201,7 +202,7 @@ class GoldbergMixin:
             try:
                 func(p)
             except Exception as e:
-                logger.debug(f"_safe_rmtree handler failed on {p}: {e}")
+                logger.debug(tr('_safe_rmtree handler failed on {0}: {1}').format(p, e))
 
         if not os.path.exists(dir_path):
             return True
@@ -230,7 +231,7 @@ class GoldbergMixin:
                 shutil.rmtree(dir_path, onerror=_remove_readonly)
             return True
         except Exception as e:
-            logger.error(f"Failed to remove directory {dir_path}: {e}")
+            logger.error(tr('Failed to remove directory {0}: {1}').format(dir_path, e))
             return False
     def _apply_goldberg_to_single_dir(
         self, target_dir: str, appid: str, goldberg_src: Path
@@ -259,7 +260,7 @@ class GoldbergMixin:
                         os.rename(src, dst)
                         renamed.append(name)
                     except Exception as e:
-                        logger.error(f"Failed to rename {src} to {dst}: {e}")
+                        logger.error(tr('Failed to rename {0} to {1}: {2}').format(src, dst, e))
                 else:
                     # .valve backup already exists (e.g. re-applying Goldberg)
                     renamed.append(name)
@@ -280,20 +281,20 @@ class GoldbergMixin:
                 src = goldberg_src / "windows" / name
                 if src.exists():
                     shutil.copy2(str(src), dst_file)
-                    logger.info(f"Copied Goldberg {name} to {target_dir}")
+                    logger.info(tr('Copied Goldberg {0} to {1}').format(name, target_dir))
                 else:
-                    logger.warning(f"Goldberg file not found: {src}")
+                    logger.warning(tr('Goldberg file not found: {0}').format(src))
 
             elif name.endswith(".so"):
                 backup_path = os.path.join(target_dir, name + ".valve")
                 if not os.path.exists(backup_path):
-                    logger.error(f"Backup file missing: {backup_path}")
+                    logger.error(tr('Backup file missing: {0}').format(backup_path))
                     continue
 
                 arch = self._detect_elf_architecture(backup_path)
                 if arch is None:
                     logger.warning(
-                        f"Could not detect architecture of {backup_path}, skipping"
+                        tr('Could not detect architecture of {0}, skipping').format(backup_path)
                     )
                     continue
 
@@ -302,18 +303,18 @@ class GoldbergMixin:
                 elif arch == "64":
                     src_filename = "libsteam_api64.so"
                 else:
-                    logger.warning(f"Unknown architecture '{arch}' for {backup_path}")
+                    logger.warning(tr("Unknown architecture '{0}' for {1}").format(arch, backup_path))
                     continue
 
                 src = goldberg_src / "linux" / src_filename
                 if src.exists():
                     shutil.copy2(str(src), dst_file)
                     logger.info(
-                        f"Copied {src_filename} (detected {arch}-bit) to {name}"
+                        tr('Copied {0} (detected {1}-bit) to {2}').format(src_filename, arch, name)
                     )
                 else:
                     logger.error(
-                        f"Goldberg file not found: {src} (needed for {arch}-bit)"
+                        tr('Goldberg file not found: {0} (needed for {1}-bit)').format(src, arch)
                     )
             else:
                 continue
@@ -325,7 +326,7 @@ class GoldbergMixin:
         user_custom_settings = Path(get_base_path()) / "steam_settings"
         if user_custom_settings.exists() and user_custom_settings.is_dir():
             src_settings = user_custom_settings
-            logger.info(f"Using custom Goldberg steam_settings from {user_custom_settings}")
+            logger.info(tr('Using custom Goldberg steam_settings from {0}').format(user_custom_settings))
         else:
             src_settings = goldberg_src / "steam_settings"
 
@@ -336,7 +337,7 @@ class GoldbergMixin:
             try:
                 shutil.copytree(str(src_settings), dst_settings)
             except Exception as e:
-                logger.error(f"Failed to copy steam_settings to {dst_settings}: {e}")
+                logger.error(tr('Failed to copy steam_settings to {0}: {1}').format(dst_settings, e))
     def _write_appid_file(self, target_dir: str, appid: str):
         """Write steam_appid.txt"""
         appid_path = os.path.join(target_dir, "steam_appid.txt")
@@ -349,7 +350,7 @@ class GoldbergMixin:
             with open(appid_path, "w", encoding="utf-8") as f:
                 f.write(str(appid))
         except OSError as e:
-            logger.warning(f"Failed to write steam_appid.txt: {e}")
+            logger.warning(tr('Failed to write steam_appid.txt: {0}').format(e))
     def _generate_interfaces_for_valve_files(self, target_dir: str, goldberg_src: Path):
         """
         For each .valve file that is a steam_api backup, run generate_interfaces
@@ -378,7 +379,7 @@ class GoldbergMixin:
                     if os.path.exists(interfaces_dst):
                         self._safe_remove(interfaces_dst)
                     shutil.move(interfaces_src, interfaces_dst)
-                    logger.info(f"Moved steam_interfaces.txt to {steam_settings_dir}")
+                    logger.info(tr('Moved steam_interfaces.txt to {0}').format(steam_settings_dir))
     @staticmethod
     def _run_generate_interfaces_for_file(
         game_directory: str,
@@ -396,7 +397,7 @@ class GoldbergMixin:
 
         exe_path = goldberg_src / "genints" / exe_name
         if not exe_path.exists():
-            logger.error(f"generate_interfaces executable not found: {exe_path}")
+            logger.error(tr('generate_interfaces executable not found: {0}').format(exe_path))
             return False
 
         valve_file_name = os.path.basename(valve_file_path)
@@ -415,18 +416,18 @@ class GoldbergMixin:
             if result.stdout:
                 logger.info(result.stdout.strip())
             if result.stderr:
-                logger.debug(f"generate_interfaces stderr: {result.stderr.strip()}")
+                logger.debug(tr('generate_interfaces stderr: {0}').format(result.stderr.strip()))
 
             if result.returncode == 0:
-                logger.info(f"Generate interfaces completed for {valve_file_name}")
+                logger.info(tr('Generate interfaces completed for {0}').format(valve_file_name))
                 return True
             else:
                 logger.error(
-                    f"Generate interfaces failed (code {result.returncode}) for {valve_file_name}"
+                    tr('Generate interfaces failed (code {0}) for {1}').format(result.returncode, valve_file_name)
                 )
                 return False
         except Exception as e:
-            logger.error(f"Error running generate_interfaces: {e}")
+            logger.error(tr('Error running generate_interfaces: {0}').format(e))
             return False
     def _remove_goldberg_from_single_dir(self, target_dir: str):
         """Remove Goldberg from one directory."""
@@ -467,4 +468,4 @@ class GoldbergMixin:
             try:
                 os.rename(backup_path, original_path)
             except Exception as e:
-                logger.error(f"Failed to restore {backup_path} to {original_path}: {e}")
+                logger.error(tr('Failed to restore {0} to {1}: {2}').format(backup_path, original_path, e))

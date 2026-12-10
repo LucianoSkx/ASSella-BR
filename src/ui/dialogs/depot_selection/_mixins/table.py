@@ -22,6 +22,7 @@ from ui.dialogs.depot_selection.rules import (
     get_smart_default_depots,
 )
 from utils.dlc_helpers import is_dlc_depot, is_base_game_main_depot
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,7 @@ class DepotTableMixin:
 
     def _build_config_text(self, d_id, d_data, is_first=False) -> str:
         original_desc = d_data.get("desc") or d_data.get("name") or ""
-        for p in ("[Checking]", "[Missing]", "[Recovered]", "[No Key]", "[Key Ready]", "[Unavailable]", "[Missing from Hubcap]", "[Unavailable on Hubcap (404)]"):
+        for p in (tr('[Checking]'), tr('[Missing]'), tr('[Recovered]'), tr('[No Key]'), tr('[Key Ready]'), tr('[Unavailable]'), tr('[Missing from Hubcap]'), tr('[Unavailable on Hubcap (404)]')):
             original_desc = original_desc.replace(p, "").strip()
         original_desc = re.sub(
             r"\s*-\s*Depot\s*" + re.escape(str(d_id)),
@@ -101,7 +102,7 @@ class DepotTableMixin:
                 if str(d_id) in e_map and e_map[str(d_id)].get("osarch"):
                     d_data["osarch"] = e_map[str(d_id)]["osarch"]
             except Exception as _silent_err:
-                logger.debug("[table] _build_config_text: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[table] _build_config_text: ignored %s"), _silent_err, exc_info=False)
 
         from utils.depot_tag_helpers import format_depot_row_label, get_os_icon
         os_icon = get_os_icon(d_data.get("oslist"))
@@ -154,10 +155,10 @@ class DepotTableMixin:
                         try:
                             self._populate_table()
                         except RuntimeError as _silent_err:
-                            logger.debug("[table] _schedule_release_state_check: ignored %s", _silent_err, exc_info=False)
+                            logger.debug(tr("[table] _schedule_release_state_check: ignored %s"), _silent_err, exc_info=False)
                     post_to_main_thread(_repopulate)
             except Exception as e:
-                logger.debug(f"[DepotSelection] Release state verification failed: {e}")
+                logger.debug(tr('[DepotSelection] Release state verification failed: {0}').format(e))
 
         import threading
         threading.Thread(target=_worker, daemon=True).start()
@@ -309,7 +310,7 @@ class DepotTableMixin:
                     else:
                         pre_selected_set = set(get_smart_default_depots(self.depots, target_platform=self._default_platform))
             except Exception as _e:
-                logger.debug(f"[DepotSelection] Complete edition initial lookup failed: {_e}")
+                logger.debug(tr('[DepotSelection] Complete edition initial lookup failed: {0}').format(_e))
                 if getattr(self, "_dlc_only_mode", False):
                     pre_selected_set = set()
                     for did, d_data in self.depots.items():
@@ -495,7 +496,7 @@ class DepotTableMixin:
                 id_item.setCheckState(Qt.CheckState.Unchecked)
                 id_item.setFlags(Qt.ItemFlag.NoItemFlags)
                 id_item.setForeground(darker_grey)
-                id_item.setToolTip("Base game is excluded in DLC-Only Mode.")
+                id_item.setToolTip(tr("Base game is excluded in DLC-Only Mode."))
             elif is_steam_owned:
                 id_item.setData(Qt.ItemDataRole.UserRole + 25, True)
                 is_checked = bool(
@@ -506,7 +507,7 @@ class DepotTableMixin:
                 id_item.setFlags(id_item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsUserCheckable)
                 id_item.setForeground(darker_grey)
                 id_item.setToolTip(
-                    "ASSella suspects this depot is owned on Steam. Toggle only if you do not own it on Steam."
+                    tr("ASSella suspects this depot is owned on Steam. Toggle only if you do not own it on Steam.")
                 )
             else:
                 is_checked = True if self.is_single_depot else (str(depot_id) in pre_selected_set)
@@ -514,19 +515,19 @@ class DepotTableMixin:
                 id_item.setFlags(id_item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsUserCheckable)
 
             if str(depot_id) in getattr(self, "refetched_depots", []):
-                config_text = f"[Recovered]  {config_text}"
+                config_text = tr('[Recovered]  {0}').format(config_text)
                 try:
                     from managers.db_manager import DatabaseManager
                     DatabaseManager().clear_missing_hubcap_depot(str(self.app_id), str(depot_id))
                 except Exception as _silent_err:
-                    logger.debug("[table] _do_populate_table: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[table] _do_populate_table: ignored %s"), _silent_err, exc_info=False)
 
-            if is_depot_unreleased and not config_text.startswith("[Unreleased]"):
-                config_text = f"[Unreleased]  {config_text}"
+            if is_depot_unreleased and not config_text.startswith(tr('[Unreleased]')):
+                config_text = tr('[Unreleased]  {0}').format(config_text)
             elif is_dlc_base and not config_text.startswith("[DLC-Only"):
                 config_text = f"[Base Excluded]  {config_text}"
-            elif is_steam_owned and not config_text.startswith("[Steam Owned]"):
-                config_text = f"[Steam Owned]  {config_text}"
+            elif is_steam_owned and not config_text.startswith(tr('[Steam Owned]')):
+                config_text = tr('[Steam Owned]  {0}').format(config_text)
 
             config_item = ConfigTableWidgetItem(config_text, tier=0)
             if is_depot_unreleased:
@@ -539,12 +540,12 @@ class DepotTableMixin:
             elif is_dlc_base:
                 config_item.setFlags(Qt.ItemFlag.NoItemFlags)
                 config_item.setForeground(darker_grey)
-                config_item.setToolTip("Base game is excluded in DLC-Only Mode.")
+                config_item.setToolTip(tr("Base game is excluded in DLC-Only Mode."))
             elif is_steam_owned:
                 config_item.setFlags(config_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 config_item.setForeground(darker_grey)
                 config_item.setToolTip(
-                    "ASSella suspects this depot is owned on Steam. Toggle only if you do not own it on Steam."
+                    tr("ASSella suspects this depot is owned on Steam. Toggle only if you do not own it on Steam.")
                 )
                 from utils.depot_tag_helpers import get_os_icon
                 os_ic = get_os_icon(depot_data.get("oslist"), tint_color=darker_grey)
@@ -602,7 +603,7 @@ class DepotTableMixin:
             d_id_item.setData(Qt.ItemDataRole.UserRole + 21, True)  # Is DlcData
             d_id_item.setData(Qt.ItemDataRole.UserRole + 22, [dlc_app_id])
 
-            cfg_text = f"[Steam Owned] [DLC]  {dlc_title}" if is_steam_owned else f"[DLC]  {dlc_title}"
+            cfg_text = tr('[Steam Owned] [DLC]  {0}').format(dlc_title) if is_steam_owned else f"[DLC]  {dlc_title}"
 
             if is_steam_owned:
                 d_id_item.setData(Qt.ItemDataRole.UserRole + 25, True)
@@ -614,7 +615,7 @@ class DepotTableMixin:
                 d_id_item.setFlags(d_id_item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsUserCheckable)
                 d_id_item.setForeground(darker_grey)
                 d_id_item.setToolTip(
-                    "ASSella suspects this DLC is owned on Steam. Toggle only if you do not own it on Steam."
+                    tr("ASSella suspects this DLC is owned on Steam. Toggle only if you do not own it on Steam.")
                 )
             else:
                 if self.selected_depots is not None:
@@ -623,19 +624,19 @@ class DepotTableMixin:
                     is_chk = True if is_dlc_mode else ((dlc_app_id in injected_dlcs) or (dlc_app_id in pre_selected_set))
                 d_id_item.setCheckState(Qt.CheckState.Checked if is_chk else Qt.CheckState.Unchecked)
                 d_id_item.setFlags(d_id_item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsUserCheckable)
-                d_id_item.setToolTip("Toggle DLC entitlement for SLSsteam config")
+                d_id_item.setToolTip(tr("Toggle DLC entitlement for SLSsteam config"))
 
             d_cfg_item = ConfigTableWidgetItem(cfg_text, tier=0)
             if is_steam_owned:
                 d_cfg_item.setFlags(d_cfg_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 d_cfg_item.setForeground(darker_grey)
                 d_cfg_item.setToolTip(
-                    "ASSella suspects this DLC is owned on Steam. Toggle only if you do not own it on Steam."
+                    tr("ASSella suspects this DLC is owned on Steam. Toggle only if you do not own it on Steam.")
                 )
             else:
                 d_cfg_item.setFlags(d_cfg_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
 
-            d_size_item = NumericTableWidgetItem("DlcData", 0, tier=0)
+            d_size_item = NumericTableWidgetItem(tr("DlcData"), 0, tier=0)
             sz_font = d_size_item.font()
             sz_font.setItalic(True)
             d_size_item.setFont(sz_font)
@@ -653,7 +654,7 @@ class DepotTableMixin:
 
         # 2b. Populate Unreleased DLCs (prerelease)
         for dlc_app_id, dlc_title in unreleased_dlcs:
-            cfg_text = f"[Unreleased] [DLC]  {dlc_title}"
+            cfg_text = tr('[Unreleased] [DLC]  {0}').format(dlc_title)
             did_val = int(dlc_app_id) if dlc_app_id.isdigit() else 0
             u_id_item = NumericTableWidgetItem(dlc_app_id, did_val, tier=1)
             u_id_item.setData(Qt.ItemDataRole.UserRole, dlc_app_id)
@@ -676,7 +677,7 @@ class DepotTableMixin:
             u_cfg_item.setFont(u_cfg_font)
             u_cfg_item.setToolTip(u_tip)
 
-            u_sz_item = NumericTableWidgetItem("Unreleased", 0, tier=1)
+            u_sz_item = NumericTableWidgetItem(tr("Unreleased"), 0, tier=1)
             u_sz_item.setFlags(Qt.ItemFlag.NoItemFlags)
             u_sz_item.setForeground(darker_grey)
             u_sz_font = u_sz_item.font()
@@ -707,18 +708,18 @@ class DepotTableMixin:
                 tag = UNRELEASED_TAG
                 tip = unreleased_tooltip(str(did))
             elif getattr(self, "_is_checking_missing_contents", False):
-                tag = "[Checking]"
-                tip = f"Checking Hubcap for depot {did}..."
+                tag = tr('[Checking]')
+                tip = tr('Checking Hubcap for depot {0}...').format(did)
             elif hubcap_status == "missing_key" and h_state == STATE_PENDING:
-                tag = "[Awaiting Key]"
-                tip = f"Depot {did} is released on Steam, but its AES key is still pending on Hubcap."
+                tag = tr('[Awaiting Key]')
+                tip = tr('Depot {0} is released on Steam, but its AES key is still pending on Hubcap.').format(did)
             elif hubcap_status == "missing_key":
-                tag = "[No Key]"
-                tip = f"Depot {did} has no AES decryption key on Hubcap. It cannot be downloaded or injected."
+                tag = tr('[No Key]')
+                tip = tr('Depot {0} has no AES decryption key on Hubcap. It cannot be downloaded or injected.').format(did)
             else:
-                tag = "[Missing]"
+                tag = tr('[Missing]')
                 tip = (
-                    f"Depot {did} has a key on Hubcap, but its manifest is not in the Hubcap bundle yet."
+                    tr('Depot {0} has a key on Hubcap, but its manifest is not in the Hubcap bundle yet.').format(did)
                 )
 
             base_mcfg = self._build_config_text(did, minfo)
@@ -1021,7 +1022,7 @@ class DepotTableMixin:
             else:
                 h_item.setText(text)
             if col == 0:
-                h_item.setToolTip("Click to toggle Select All / None")
+                h_item.setToolTip(tr("Click to toggle Select All / None"))
             h_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
         self.table_widget.resizeColumnToContents(2)
@@ -1044,7 +1045,7 @@ class DepotTableMixin:
                 self.download_btn.setText(prefix)
             self.download_btn.setEnabled(sel_count > 0 or (getattr(self, "_is_atom_mode", False) and dlcdata_sel > 0))
         if hasattr(self, "inject_btn"):
-            self.inject_btn.setText(f"Inject DLC Data Only ({dlcdata_sel})")
+            self.inject_btn.setText(tr('Inject DLC Data Only ({0})').format(dlcdata_sel,))
             self.inject_btn.setEnabled(dlcdata_sel > 0)
         if hasattr(self, "move_to_atom_btn"):
             self.move_to_atom_btn.setEnabled(sel_count > 0 or dlcdata_sel > 0)
@@ -1083,8 +1084,8 @@ class DepotTableMixin:
                 self.edition_button.setText(display_text)
                 self.edition_button.setToolTip(f"{plat.capitalize() + ': ' if plat else ''}{clean_name}")
             else:
-                self.edition_button.setText("Custom ▾")
-                self.edition_button.setToolTip("Custom depot selection")
+                self.edition_button.setText(tr("Custom ▾"))
+                self.edition_button.setToolTip(tr("Custom depot selection"))
 
     def _on_header_section_clicked(self, logical_index: int):
         if logical_index == 0:

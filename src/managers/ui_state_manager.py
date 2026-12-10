@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from utils.helpers import get_base_path
 from utils.paths import Paths, get_jumpscare_gif
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +127,7 @@ class UIStateManager:
         queue_layout.setContentsMargins(0, 0, 5, 0)
 
         # Queue label
-        queue_label = QLabel("Download Queue")
+        queue_label = QLabel(tr("Download Queue"))
         accent = getattr(self.main_window, "accent_color", "#C06C84") or "#C06C84"
         queue_label.setStyleSheet(f"color: {accent}; font-weight: bold; font-size: 8pt;")
         queue_layout.addWidget(queue_label)
@@ -134,7 +135,7 @@ class UIStateManager:
         # Queue list
         self.queue_list_widget = QueueListWidget(self.main_window)
         self.queue_list_widget.setToolTip(
-            "Current download queue. Select an item to move it."
+            tr("Current download queue. Select an item to move it.")
         )
         queue_layout.addWidget(self.queue_list_widget)
 
@@ -145,28 +146,28 @@ class UIStateManager:
         """Setup queue control buttons"""
         queue_button_layout = QHBoxLayout()
 
-        self.queue_move_up_button = QPushButton("Move Up")
+        self.queue_move_up_button = QPushButton(tr("Move Up"))
         self.queue_move_up_button.clicked.connect(
             self.main_window.job_queue.move_item_up
         )
         queue_button_layout.addWidget(self.queue_move_up_button)
 
-        self.queue_move_down_button = QPushButton("Move Down")
+        self.queue_move_down_button = QPushButton(tr("Move Down"))
         self.queue_move_down_button.clicked.connect(
             self.main_window.job_queue.move_item_down
         )
         queue_button_layout.addWidget(self.queue_move_down_button)
 
-        self.queue_remove_button = QPushButton("Remove")
+        self.queue_remove_button = QPushButton(tr("Remove"))
         self.queue_remove_button.clicked.connect(self.main_window.job_queue.remove_item)
         queue_button_layout.addWidget(self.queue_remove_button)
 
-        self.pause_button = QPushButton("Pause")
+        self.pause_button = QPushButton(tr("Pause"))
         self.pause_button.clicked.connect(self.main_window.task_manager.toggle_pause)
         self.pause_button.setVisible(False)
         queue_button_layout.addWidget(self.pause_button)
 
-        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button = QPushButton(tr("Cancel"))
         self.cancel_button.clicked.connect(
             self.main_window.task_manager.cancel_current_job
         )
@@ -372,9 +373,9 @@ class UIStateManager:
 
         self.main_window.update()
 
-        self.queue_move_up_button.setText("▲ Move Up")
-        self.queue_move_down_button.setText("▼ Move Down")
-        self.queue_remove_button.setText("✖ Remove")
+        self.queue_move_up_button.setText(tr("▲ Move Up"))
+        self.queue_move_down_button.setText(tr("▼ Move Down"))
+        self.queue_remove_button.setText(tr("✖ Remove"))
         # Hide the traditional pause/cancel buttons in queue list
         self.pause_button.setVisible(False)
         self.cancel_button.setVisible(False)
@@ -479,13 +480,13 @@ class UIStateManager:
         if not is_processing and not has_jobs:
             if self.queue_widget:
                 self.queue_widget.setVisible(False)
-            self.main_window.drop_text_label.setText("Drag and Drop Zip here")
+            self.main_window.drop_text_label.setText(tr("Drag and Drop Zip here"))
         else:
             if self.queue_widget:
                 self.queue_widget.setVisible(True)
             if not is_processing:
                 self.main_window.drop_text_label.setText(
-                    "Queue idle. Ready for next job."
+                    tr("Queue idle. Ready for next job.")
                 )
 
         # Toggle dashboard and active hubcap label based on processing state

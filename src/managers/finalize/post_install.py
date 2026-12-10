@@ -35,6 +35,7 @@ from utils.yaml_config_manager import (
     is_slssteam_mode_enabled,
     is_slssteam_config_management_enabled,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -93,14 +94,14 @@ class PostInstallMixin:
             from ui.dialogs.themed_message_box import ThemedMessageBox
             ThemedMessageBox.warning(
                 self.main_window,
-                "AT0-M Depots Excluded",
+                tr("AT0-M Depots Excluded"),
                 "Steam will install the remaining keyed depots, but these selected "
                 "depots had no decryption key and were excluded:\n\n"
                 + ", ".join(str(d) for d in unkeyed_depots),
             )
 
-        self.main_window.drop_text_label.setText("Finalizing installation...")
-        logger.info("Starting post-download I/O processing in background thread...")
+        self.main_window.drop_text_label.setText(tr("Finalizing installation..."))
+        logger.info(tr("Starting post-download I/O processing in background thread..."))
 
         size_on_disk = 0
         if self.download_task:
@@ -114,7 +115,7 @@ class PostInstallMixin:
         try:
             config_management_enabled_val = is_slssteam_config_management_enabled()
         except OSError as e:
-            logger.error(f"Error checking config management status: {e}")
+            logger.error(tr('Error checking config management status: {0}').format(e))
 
         # Signal the finalize thread to abort if it's still running
         self._finalize_cancel_event.clear()
@@ -183,7 +184,7 @@ class PostInstallMixin:
                     if self._finalize_cancel_event.is_set() or self.is_cancelling:
                         cancelled = True
                         break
-                    logger.debug("Finalize step: %s", name)
+                    logger.debug(tr("Finalize step: %s"), name)
                     try:
                         run_step()
                     except Exception as e:
@@ -192,7 +193,7 @@ class PostInstallMixin:
                         # mark the job failed without applying up_to_date.
                         self._finalize_error = f"{name}: {e}"
                         logger.error(
-                            f"Finalize step '{name}' failed: {e}", exc_info=True
+                            tr("Finalize step '{0}' failed: {1}").format(name, e), exc_info=True
                         )
                         break
 
@@ -206,7 +207,7 @@ class PostInstallMixin:
         except Exception as e:
             self._finalize_error = str(e)
             logger.error(
-                f"Critical error in post-processing thread: {e}", exc_info=True
+                tr('Critical error in post-processing thread: {0}').format(e), exc_info=True
             )
         finally:
             # Always invoke _finalize_job_logic so cancel during finalize still
@@ -234,9 +235,9 @@ class PostInstallMixin:
                 buildid=buildid,
                 size=size_on_disk,
             )
-            logger.info(f"[PostInstall] Saved standalone game '{game_name}' ({appid}) at {game_dir}")
+            logger.info(tr("[PostInstall] Saved standalone game '{0}' ({1}) at {2}").format(game_name, appid, game_dir))
         except Exception as e:
-            logger.error(f"[PostInstall] Failed to register standalone game: {e}")
+            logger.error(tr('[PostInstall] Failed to register standalone game: {0}').format(e))
 
     def _finalize_acf_and_manifests(self, size_on_disk: int):
         # 1. Manifests → Steam's central depotcache FIRST, so they are in place
@@ -279,7 +280,7 @@ class PostInstallMixin:
         if persist_selected_dlcs(game_directory, selected_dlcs):
             appid = self.game_data.get("appid", "unknown")
             logger.debug(
-                f"Persisted wrapper metadata for AppID {appid} with {len(selected_dlcs)} DLC ID(s)"
+                tr('Persisted wrapper metadata for AppID {0} with {1} DLC ID(s)').format(appid, len(selected_dlcs))
             )
     def _finalize_platform_specifics(self, config_enabled: bool):
         # 4. Linux Permissions
@@ -312,20 +313,20 @@ class PostInstallMixin:
 
                 if should_apply:
                     if EOSDetector.apply_proxy(game_dir):
-                        logger.info(f"[TaskManager] Automatically applied EOSProxy to {game_dir}")
+                        logger.info(tr('[TaskManager] Automatically applied EOSProxy to {0}').format(game_dir))
         except Exception as e:
-            logger.debug(f"[TaskManager] Error applying EOSProxy: {e}")
+            logger.debug(tr('[TaskManager] Error applying EOSProxy: {0}').format(e))
     def _finalize_greenluma(self, config_enabled: bool):
         # 6. GreenLuma Files (Win32)
         if not (self.slssteam_mode_was_active and sys.platform == "win32"):
             return
 
         try:
-            logger.info("Looking for Steam installation...")
+            logger.info(tr("Looking for Steam installation..."))
             steam_path = steam_helpers.find_steam_install()
             if steam_path:
                 logger.info(
-                    f"Steam found at {steam_path}. Checking GreenLuma config..."
+                    tr('Steam found at {0}. Checking GreenLuma config...').format(steam_path)
                 )
                 self._create_greenluma_applist_files(
                     steam_path, config_enabled=config_enabled
@@ -333,13 +334,13 @@ class PostInstallMixin:
                 self._copy_greenluma_bin_files(
                     steam_path, config_enabled=config_enabled
                 )
-                logger.info("GreenLuma configuration check complete.")
+                logger.info(tr("GreenLuma configuration check complete."))
             else:
                 logger.warning(
-                    "Steam installation not found, skipping GreenLuma config."
+                    tr('Steam installation not found, skipping GreenLuma config.')
                 )
         except OSError as e:
-            logger.error(f"GreenLuma configuration failed: {e}", exc_info=True)
+            logger.error(tr('GreenLuma configuration failed: {0}').format(e), exc_info=True)
 
     def _is_stale_or_rollback_install(self) -> bool:
         """True when the finished job installed an older package.
@@ -368,8 +369,7 @@ class PostInstallMixin:
         """
         if getattr(self, "_is_handoff_job", False):
             logger.info(
-                f"[JobFinished] Handoff job for appid={appid} — deferring up_to_date "
-                "to VaporWatcher (Steam download still in progress)"
+                tr('[JobFinished] Handoff job for appid={0} — deferring up_to_date to VaporWatcher (Steam download still in progress)').format(appid)
             )
             return "handoff"
 
@@ -385,12 +385,12 @@ class PostInstallMixin:
                 "reason": "Package installed from older bundle manifests",
             })
             cache.save_async()
-            logger.info(f"[JobFinished] Stale bundle or rollback install for appid={appid} — marked 'update_available' in cache")
+            logger.info(tr("[JobFinished] Stale bundle or rollback install for appid={0} — marked 'update_available' in cache").format(appid))
             return "update_available"
 
         cache.set_status(appid, "up_to_date")
         cache.save_async()
-        logger.debug(f"Set update cache to up_to_date for freshly installed appid={appid}")
+        logger.debug(tr('Set update cache to up_to_date for freshly installed appid={0}').format(appid))
         return "up_to_date"
 
     @staticmethod
@@ -426,8 +426,7 @@ class PostInstallMixin:
             settings.remove(f"installed_buildid/{appid}/{sel_b}")
             settings.remove(f"installed_buildid/{appid}")
             logger.info(
-                f"[JobFinished] Cleared installed_buildid for appid={appid} because package "
-                "manifests are older and exact historical build ID is unknown."
+                tr('[JobFinished] Cleared installed_buildid for appid={0} because package manifests are older and exact historical build ID is unknown.').format(appid)
             )
 
         # Apply the user's pin choice for any pinned install, whether or not a
@@ -446,9 +445,9 @@ class PostInstallMixin:
             if final_bid and self.current_job and os.path.exists(self.current_job):
                 dest_zip = manifests_dir / f"accela_fetch_{appid}_build_{final_bid}.zip"
                 shutil.copy(self.current_job, dest_zip)
-                logger.info(f"Cached pinned manifest zip to {dest_zip}")
+                logger.info(tr('Cached pinned manifest zip to {0}').format(dest_zip))
         except Exception as e:
-            logger.warning(f"Failed to cache pinned manifest zip: {e}")
+            logger.warning(tr('Failed to cache pinned manifest zip: {0}').format(e))
 
     @pyqtSlot()
     def _finalize_job_logic(self):
@@ -457,11 +456,11 @@ class PostInstallMixin:
         Guard against being invoked more than once per step or when no job is active.
         """
         if not self.is_processing:
-            logger.warning("_finalize_job_logic called when no job is processing — ignoring duplicate callback")
+            logger.warning(tr('_finalize_job_logic called when no job is processing — ignoring duplicate callback'))
             return
 
         if self._current_active_step is not None:
-            logger.warning(f"_finalize_job_logic called while step '{self._current_active_step}' is still running — ignoring duplicate callback")
+            logger.warning(tr("_finalize_job_logic called while step '{0}' is still running — ignoring duplicate callback").format(self._current_active_step))
             return
 
         if self._should_prompt_for_steam_restart():
@@ -483,7 +482,7 @@ class PostInstallMixin:
                 self._job_steps_completed.add("steamless")
                 self._current_active_step = "steamless"
                 self.main_window.drop_text_label.setText(
-                    f"Running Steamless: {self.game_data.get('game_name', '')}"
+                    tr('Running Steamless: {0}').format(self.game_data.get('game_name', ''),)
                 )
                 self._start_steamless_processing(use_aio=steamless_aio_enabled)
                 return
@@ -494,11 +493,11 @@ class PostInstallMixin:
         if achievements_enabled and not self.is_cancelling:
             if "achievements" not in self._job_steps_completed:
                 if not self._slscheevo_completed:
-                    logger.info("Waiting for parallel Steam achievement generation to complete...")
+                    logger.info(tr("Waiting for parallel Steam achievement generation to complete..."))
                     if self.main_window and hasattr(self.main_window, "simplified_terminal") and self.main_window.simplified_terminal:
                         self.main_window.simplified_terminal.set_stage_status("achievements", "in_progress", getattr(self, "_game_achievements_count", None))
                     self.main_window.drop_text_label.setText(
-                        f"Waiting for achievements: {self.game_data.get('game_name', '')}"
+                        tr('Waiting for achievements: {0}').format(self.game_data.get('game_name', ''),)
                     )
                     self._current_active_step = "achievements"
                     self._waiting_for_achievements = True
@@ -519,9 +518,9 @@ class PostInstallMixin:
             if install_dir and os.path.isdir(install_dir):
                 restored_links = restore_all_game_symlinks(install_dir)
                 if restored_links:
-                    logger.info(f"Restored {len(restored_links)} symlinks for {self.game_data.get('game_name', 'game')}")
+                    logger.info(tr('Restored {0} symlinks for {1}').format(len(restored_links), self.game_data.get('game_name', 'game')))
         except Exception as e:
-            logger.debug(f"Failed to restore symlinks in finalize_job_logic: {e}")
+            logger.debug(tr('Failed to restore symlinks in finalize_job_logic: {0}').format(e))
 
         # --- FINISH ---
         finalize_error = getattr(self, "_finalize_error", None)
@@ -529,13 +528,12 @@ class PostInstallMixin:
             # A finalisation failure is a failed install, not "Completed".
             self._job_failed = True
             logger.error(
-                "Post-processing did not complete; refusing to mark the install "
-                f"up-to-date: {finalize_error}"
+                tr('Post-processing did not complete; refusing to mark the install up-to-date: {0}').format(finalize_error)
             )
         elif self.is_cancelling:
-            logger.info("Finalization interrupted by cancellation; finishing job.")
+            logger.info(tr("Finalization interrupted by cancellation; finishing job."))
         else:
-            logger.info("All post-processing steps complete. Finishing job.")
+            logger.info(tr("All post-processing steps complete. Finishing job."))
             self.main_window.job_queue.jobs_completed_count += 1
         if not self.is_cancelling and not finalize_error:
             # Clear the cached update status for this game so it gets re-checked
@@ -578,7 +576,7 @@ class PostInstallMixin:
                             "depots": self.game_data.get("depots", {}),
                         }
                         db.upsert_app_info(appid, db_data)
-                        logger.debug(f"Upserted updated app/manifest info to SQLite DB for appid={appid}")
+                        logger.debug(tr('Upserted updated app/manifest info to SQLite DB for appid={0}').format(appid))
 
                         if appid:
                             settings = get_settings()
@@ -597,11 +595,7 @@ class PostInstallMixin:
                             game_data_branch = (self.game_data or {}).get("branch")
                             sel_b = job_meta_branch or qsettings_branch or game_data_branch or "public"
                             logger.info(
-                                f"Branch stamp for {appid}: "
-                                f"job_meta={job_meta_branch!r}, "
-                                f"qsettings={qsettings_branch!r}, "
-                                f"game_data={game_data_branch!r} "
-                                f"→ selected='{sel_b}'"
+                                tr("Branch stamp for {0}: job_meta={1!r}, qsettings={2!r}, game_data={3!r} → selected='{4}'").format(appid, job_meta_branch, qsettings_branch, game_data_branch, sel_b)
                             )
                             settings.setValue(f"selected_branch/{appid}", sel_b)
                             settings.setValue(f"installed_branch/{appid}", sel_b)
@@ -618,11 +612,10 @@ class PostInstallMixin:
                             )
                             if is_stale_or_rollback:
                                 logger.info(
-                                    f"[JobFinished] Stale/rollback install for appid={appid}. "
-                                    f"Verified historical build ID: {final_bid or 'None (unmatched)'}"
+                                    tr('[JobFinished] Stale/rollback install for appid={0}. Verified historical build ID: {1}').format(appid, final_bid or 'None (unmatched)')
                                 )
                             else:
-                                logger.info(f"[DEBUG_DEV] Standard install completed. final_bid: {final_bid}")
+                                logger.info(tr('[DEBUG_DEV] Standard install completed. final_bid: {0}').format(final_bid))
 
                             # Ensure db_data carries consistent buildid
                             if is_stale_or_rollback and db_data.get("buildid") != final_bid:
@@ -633,7 +626,7 @@ class PostInstallMixin:
                                 settings, appid, sel_b, final_bid, is_stale_or_rollback
                             )
                     except Exception as e:
-                        logger.error(f"Failed to upsert app info on job completion: {e}")
+                        logger.error(tr('Failed to upsert app info on job completion: {0}').format(e))
 
                     # If game is managed via AT0-M (either pre-existing, or requested via register_at0m / is_atom),
                     # ensure its depot keys, installdir, and AppID are synced with SLSsteam config.yaml and plugin_library.json
@@ -683,9 +676,9 @@ class PostInstallMixin:
                                 is_dlc_only=bool(prior_record.get("dlc_only", False)),
                                 app_token=self.game_data.get("app_token") or self.game_data.get("token"),
                             )
-                            logger.info(f"[TaskManager] Successfully synchronized AT0-M / SLSsteam registration for {appid}")
+                            logger.info(tr('[TaskManager] Successfully synchronized AT0-M / SLSsteam registration for {0}').format(appid))
                         except Exception as _reg_err:
-                            logger.warning(f"[TaskManager] Could not synchronize AT0-M registration: {_reg_err}")
+                            logger.warning(tr('[TaskManager] Could not synchronize AT0-M registration: {0}').format(_reg_err))
 
             # Defer library rescan if more jobs are queued to prevent severe disk/I/O thrashing
             has_queued_jobs = False
@@ -698,7 +691,7 @@ class PostInstallMixin:
 
             if not should_rescan:
                 logger.info(
-                    "[PostInstall] Post-download library rescan disabled by user settings. Skipping full library scan."
+                    tr("[PostInstall] Post-download library rescan disabled by user settings. Skipping full library scan.")
                 )
                 if hasattr(self.main_window, "game_manager") and self.main_window.game_manager and self.game_data:
                     try:
@@ -710,10 +703,10 @@ class PostInstallMixin:
                         else:
                             gm.add_game(self.game_data)
                     except Exception as _sync_err:
-                        logger.debug(f"[PostInstall] Could not update in-memory game record: {_sync_err}")
+                        logger.debug(tr('[PostInstall] Could not update in-memory game record: {0}').format(_sync_err))
             elif has_queued_jobs:
                 logger.info(
-                    f"[PostInstall] Deferring library scan: {len(queue_mgr.job_queue)} job(s) remaining in queue."
+                    tr('[PostInstall] Deferring library scan: {0} job(s) remaining in queue.').format(len(queue_mgr.job_queue))
                 )
             else:
                 self.main_window.game_manager.scan_steam_libraries_async()
@@ -725,7 +718,7 @@ class PostInstallMixin:
                 if details_dlg and str(getattr(details_dlg, "appid", "")) == str(appid):
                     details_dlg.update_title()
             except Exception as _dt_err:
-                logger.debug(f"Could not refresh details dialog title after install: {_dt_err}")
+                logger.debug(tr('Could not refresh details dialog title after install: {0}').format(_dt_err))
 
         self.job_finished()
     def _maybe_create_desktop_shortcut(self, is_dlc_only: bool) -> None:
@@ -742,8 +735,7 @@ class PostInstallMixin:
 
         if is_standalone_game(self.game_data):
             logger.info(
-                f"[PostInstall] Skipping Steam desktop shortcut for standalone game "
-                f"{self.game_data.get('appid')}"
+                tr('[PostInstall] Skipping Steam desktop shortcut for standalone game {0}').format(self.game_data.get('appid'))
             )
             return
 
@@ -755,7 +747,7 @@ class PostInstallMixin:
                 ok, msg = desktop_shortcuts.create_shortcut(appid, name)
                 (logger.info if ok else logger.warning)(f"[PostInstall] Desktop shortcut for {appid}: {msg}")
             except Exception as e:
-                logger.warning(f"[PostInstall] Desktop shortcut for {appid} failed: {e}")
+                logger.warning(tr('[PostInstall] Desktop shortcut for {0} failed: {1}').format(appid, e))
 
         threading.Thread(target=_bg, name="desktop-shortcut", daemon=True).start()
 
@@ -785,7 +777,7 @@ class PostInstallMixin:
                         if len(parts) >= 2:
                             existing_entries[parts[0]] = line
                 except Exception as read_err:
-                    logger.debug(f"Could not read existing entries from {depot_file}: {read_err}")
+                    logger.debug(tr('Could not read existing entries from {0}: {1}').format(depot_file, read_err))
 
             # Add or update entries for ALL selected depots. A depot the user unticked
             # is dropped: the selection is the download it represents now, and keeping
@@ -818,14 +810,14 @@ class PostInstallMixin:
                 for entry_line in existing_entries.values():
                     f.write(entry_line + "\n")
         except OSError as e:
-            logger.error(f"Failed to save depot info: {e}")
+            logger.error(tr('Failed to save depot info: {0}').format(e))
 
     def _is_native_steam_download(self) -> bool:
         try:
             from core.tasks.native_steam_download_task import NativeSteamDownloadTask
             return isinstance(self.download_task, NativeSteamDownloadTask)
         except Exception as e:
-            logger.debug(f"_is_native_steam_download check error: {e}")
+            logger.debug(tr('_is_native_steam_download check error: {0}').format(e))
             return False
 
     def _create_acf_file(self, size_on_disk):
@@ -839,8 +831,7 @@ class PostInstallMixin:
         # to prevent subsequent library scans from misidentifying native games as ACCELA.
         if self._is_native_steam_download():
             logger.info(
-                f"Native Steam download backend was used for {appid} - "
-                "Steam natively generated the manifest. Skipping custom ACF and ACCELA metadata writing."
+                tr('Native Steam download backend was used for {0} - Steam natively generated the manifest. Skipping custom ACF and ACCELA metadata writing.').format(appid)
             )
             return True
 
@@ -849,7 +840,7 @@ class PostInstallMixin:
             from utils.assella_metadata import write_accela_metadata
             write_accela_metadata(self.current_dest_path, self.game_data, size_on_disk)
         except Exception as e:
-            logger.error(f"Failed to write metadata JSON file: {e}")
+            logger.error(tr('Failed to write metadata JSON file: {0}').format(e))
 
         # Clear any newly installed/selected depots from missing_hubcap_depots tracking
         try:
@@ -860,7 +851,7 @@ class PostInstallMixin:
                 for s_did in selected_dids:
                     db.clear_missing_hubcap_depot(str(appid), str(s_did))
         except Exception as e:
-            logger.debug(f"Failed to clear missing depots tracking for {appid}: {e}")
+            logger.debug(tr('Failed to clear missing depots tracking for {0}: {1}').format(appid, e))
 
         # 2. If ACF-Independent mode is active, delegate manifest creation entirely to Steam natively.
         #    Exception: pinned/older builds must use the fallback ACF writer so the pinned buildid
@@ -878,7 +869,7 @@ class PostInstallMixin:
                 if appid:
                     from utils.dlc_helpers import is_dlc_only_mode
                     if is_dlc_only_mode(str(appid)):
-                        logger.info("DLC Only mode active (ACF-Independent). Skipping base game install_via_sls.")
+                        logger.info(tr("DLC Only mode active (ACF-Independent). Skipping base game install_via_sls."))
                         return True
                 is_pinned = bool(
                     self.game_data.get("pin_build")
@@ -897,26 +888,25 @@ class PostInstallMixin:
 
                 if is_pinned:
                     logger.info(
-                        f"ACF-Independent Mode active but build is pinned for {appid} — "
-                        "using fallback ACF writer to preserve pinned buildid"
+                        tr('ACF-Independent Mode active but build is pinned for {0} — using fallback ACF writer to preserve pinned buildid').format(appid)
                     )
                     # Fall through to step 3 (write_acf_file with pinned buildid)
                 else:
-                    logger.info("ACF-Independent Mode is active. Delegating manifest creation to Steam natively.")
+                    logger.info(tr("ACF-Independent Mode is active. Delegating manifest creation to Steam natively."))
 
                     # Precondition check: warn the user if SLSsteam filewatcher is dead or SLSsteam is not running
                     if is_sls_filewatcher_dead():
                         warning_msg = "SLSsteam Filewatcher crashed in Steam. Restart Steam"
-                        logger.warning(f"WARNING: {warning_msg}")
+                        logger.warning(tr('WARNING: {0}').format(warning_msg))
                         if hasattr(self.main_window, "notify_sls_watcher_crashed_signal"):
                             self.main_window.notify_sls_watcher_crashed_signal.emit()
                     elif not _is_slssteam_available():
                         warning_msg = warn_sls_unavailable(context="post-install")
-                        logger.warning(f"WARNING: {warning_msg}")
+                        logger.warning(tr('WARNING: {0}').format(warning_msg))
 
                     job_type = self.game_data.get("job_type", "download") if self.game_data else "download"
                     if job_type == "verify":
-                        logger.info("Skipping SLS install API call for verify job — ACF already exists.")
+                        logger.info(tr("Skipping SLS install API call for verify job — ACF already exists."))
                         return True
                     if appid and appid not in ("0", "N/A", "unknown"):
                         return bool(install_via_sls(
@@ -929,7 +919,7 @@ class PostInstallMixin:
                         ))
                     return True
         except Exception as e:
-            logger.error(f"Error in SLSsteam install flow for {appid}: {e}")
+            logger.error(tr('Error in SLSsteam install flow for {0}: {1}').format(appid, e))
             return False
 
 
@@ -939,7 +929,7 @@ class PostInstallMixin:
             from utils.dlc_helpers import is_dlc_only_mode
             is_dlc_only = is_dlc_only_mode(str(appid))
             if is_dlc_only:
-                logger.info("DLC Only mode active. Skipping base game .acf manifest generation.")
+                logger.info(tr("DLC Only mode active. Skipping base game .acf manifest generation."))
                 return True
 
         try:
@@ -954,12 +944,12 @@ class PostInstallMixin:
                 include_depots=True,
             )
             if not written:
-                logger.error(f"Could not write .acf manifest file for {appid}")
+                logger.error(tr('Could not write .acf manifest file for {0}').format(appid))
                 return False
-            logger.info(f"Generated .acf manifest file for {appid}")
+            logger.info(tr('Generated .acf manifest file for {0}').format(appid))
             return True
         except Exception as e:
-            logger.error(f"Error creating .acf file for {appid}: {e}")
+            logger.error(tr('Error creating .acf file for {0}: {1}').format(appid, e))
             return False
     def _move_manifests_to_depotcache(self):
         if not self.game_data or not self.current_dest_path:
@@ -985,7 +975,7 @@ class PostInstallMixin:
                 try:
                     os.makedirs(central_depotcache_dir, exist_ok=True)
                 except Exception as e:
-                    logger.error(f"Failed to create central depotcache directory: {e}")
+                    logger.error(tr('Failed to create central depotcache directory: {0}').format(e))
                     central_depotcache_dir = None
 
         from utils.steam_manifest import get_install_folder_name
@@ -1019,20 +1009,20 @@ class PostInstallMixin:
                     if central_depotcache_dir:
                         try:
                             shutil.copy2(source_path, os.path.join(central_depotcache_dir, manifest_filename))
-                            logger.info(f"Copied manifest {manifest_filename} to Steam's central depotcache")
+                            logger.info(tr("Copied manifest {0} to Steam's central depotcache").format(manifest_filename))
                         except Exception as e:
-                            logger.error(f"Failed to copy manifest to central depotcache: {e}")
+                            logger.error(tr('Failed to copy manifest to central depotcache: {0}').format(e))
 
                     if not os.path.exists(dest_path) or not os.path.samefile(source_path, dest_path):
                         try:
                             shutil.copy2(source_path, dest_path)
                         except Exception as e:
-                            logger.error(f"Failed to copy manifest to target depotcache: {e}")
+                            logger.error(tr('Failed to copy manifest to target depotcache: {0}').format(e))
 
             if os.path.exists(temp_manifest_dir):
                 shutil.rmtree(temp_manifest_dir, ignore_errors=True)
         except OSError as e:
-            logger.error(f"Failed to move manifests to depotcache: {e}")
+            logger.error(tr('Failed to move manifests to depotcache: {0}').format(e))
     def _seed_ddm_delta_cache(self):
         """
         Copy the newly installed manifest files into the game's .DepotDownloader/
@@ -1069,7 +1059,7 @@ class PostInstallMixin:
         try:
             os.makedirs(ddm_dir, exist_ok=True)
         except OSError as e:
-            logger.warning(f"Could not create .DepotDownloader dir for delta cache: {e}")
+            logger.warning(tr('Could not create .DepotDownloader dir for delta cache: {0}').format(e))
             return
 
         seeded = 0
@@ -1081,7 +1071,7 @@ class PostInstallMixin:
                 if fallback_src.exists():
                     src = str(fallback_src)
                 else:
-                    logger.debug(f"Delta cache: manifest not found in depotcache, skipping: {manifest_filename}")
+                    logger.debug(tr('Delta cache: manifest not found in depotcache, skipping: {0}').format(manifest_filename))
                     continue
 
             dst = os.path.join(ddm_dir, manifest_filename)
@@ -1097,9 +1087,9 @@ class PostInstallMixin:
                 with open(sha_dst, "wb") as f:
                     f.write(sha1.digest())  # raw bytes, not hex — matches DDM's FileSHAHash()
                 seeded += 1
-                logger.debug(f"Delta cache seeded: {manifest_filename} → .DepotDownloader/")
+                logger.debug(tr('Delta cache seeded: {0} → .DepotDownloader/').format(manifest_filename))
             except OSError as e:
-                logger.warning(f"Failed to seed delta cache for {manifest_filename}: {e}")
+                logger.warning(tr('Failed to seed delta cache for {0}: {1}').format(manifest_filename, e))
 
         # Ensure .assella marker is written for ASSella managed games (never for AT0-M native Steam)
         if not self._is_native_steam_download():
@@ -1109,12 +1099,11 @@ class PostInstallMixin:
                     with open(marker_file, "w", encoding="utf-8") as f:
                         f.write(f"appid={self.game_data.get('appid')}\n")
             except Exception as e:
-                logger.debug(f"Failed writing .assella marker: {e}")
+                logger.debug(tr('Failed writing .assella marker: {0}').format(e))
 
         if seeded:
             logger.info(
-                f"DDM delta cache seeded for {self.game_data.get('game_name', '?')} "
-                f"({seeded} depot manifest(s)). Next update will use incremental delta download."
+                tr('DDM delta cache seeded for {0} ({1} depot manifest(s)). Next update will use incremental delta download.').format(self.game_data.get('game_name', '?'), seeded)
             )
     def _set_linux_binary_permissions(self):
         if not self.game_data or not self.current_dest_path:
@@ -1140,23 +1129,23 @@ class PostInstallMixin:
                 try:
                     from utils.plugin_games import convert_plugin_game_to_accela, get_plugin_game
                     if get_plugin_game(str(main_appid), active_only=False):
-                        logger.info(f"Converting previously registered plugin game {main_appid} to ACCELA managed mode")
+                        logger.info(tr('Converting previously registered plugin game {0} to ACCELA managed mode').format(main_appid))
                         convert_plugin_game_to_accela(str(main_appid))
                 except Exception as e:
-                    logger.debug(f"Could not convert plugin game {main_appid}: {e}")
+                    logger.debug(tr('Could not convert plugin game {0}: {1}').format(main_appid, e))
 
                 from utils.dlc_helpers import sync_dlc_only_sls_config
                 synced = sync_dlc_only_sls_config(
                     config_path, str(main_appid), game_name, self.game_data
                 )
                 logger.info(
-                    "[SLS Sync] Completed config synchronization for AppID %s (result=%s)",
+                    tr("[SLS Sync] Completed config synchronization for AppID %s (result=%s)"),
                     main_appid,
                     synced,
                 )
 
         except OSError as e:
-            logger.warning(f"Failed to add AppIDs to SLSsteam config: {e}")
+            logger.warning(tr('Failed to add AppIDs to SLSsteam config: {0}').format(e))
     def _create_greenluma_applist_files(self, steam_path, config_enabled=True):
         if not config_enabled:
             return
@@ -1179,7 +1168,7 @@ class PostInstallMixin:
                 with open(filepath, "w", encoding="utf-8") as f:
                     f.write(game_appid)
                 logger.info(
-                    f"Created GreenLuma file: {filepath} for AppID: {game_appid}"
+                    tr('Created GreenLuma file: {0} for AppID: {1}').format(filepath, game_appid)
                 )
 
             selected_dlcs: List[str] = self.game_data.get("selected_dlcs") or []
@@ -1189,10 +1178,10 @@ class PostInstallMixin:
                     filepath = os.path.join(app_list_dir, f"{next_num}.txt")
                     with open(filepath, "w", encoding="utf-8") as f:
                         f.write(str(dlc_id))
-                    logger.info(f"Created GreenLuma file: {filepath} for DLC: {dlc_id}")
+                    logger.info(tr('Created GreenLuma file: {0} for DLC: {1}').format(filepath, dlc_id))
 
         except OSError as e:
-            logger.error(f"Failed to create GreenLuma AppList files: {e}")
+            logger.error(tr('Failed to create GreenLuma AppList files: {0}').format(e))
     @staticmethod
     def _copy_greenluma_bin_files(steam_path, config_enabled=True):
         if sys.platform != "win32":
@@ -1211,7 +1200,7 @@ class PostInstallMixin:
                 if os.path.exists(source_path):
                     if not os.path.exists(dest_path):
                         shutil.copy2(source_path, dest_path)
-                        logger.info(f"Copied {filename} to Steam folder")
+                        logger.info(tr('Copied {0} to Steam folder').format(filename))
             except OSError:
                 pass
     @staticmethod

@@ -16,6 +16,7 @@ from ui.dialogs.game_details.depots_tab_mixins.widgets import (
 )
 from ui.dialogs.themed_message_box import confirm_steam_owned_override
 from utils.release_gate import STATUS_UNRELEASED, UNRELEASED_TAG, unreleased_tooltip
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -83,14 +84,14 @@ class DepotsTablesMixin:
                 id_item.setForeground(QColor("#777777"))
                 desc_item.setForeground(QColor("#777777"))
                 desc_item.setToolTip(
-                    "DLC has matching depot key. Decryption is handled via DecryptionKeys."
+                    tr("DLC has matching depot key. Decryption is handled via DecryptionKeys.")
                 )
 
             if item.get("is_dlc_base_locked") and is_base:
                 id_item.setForeground(QColor("#777777"))
                 desc_item.setForeground(QColor("#777777"))
                 desc_item.setToolTip(
-                    "DLC-Only Mode is active. Base game AppID cannot be added to AdditionalApps."
+                    tr("DLC-Only Mode is active. Base game AppID cannot be added to AdditionalApps.")
                 )
                 self.apps_table.setItem(row, 0, id_item)
                 self.apps_table.setItem(row, 1, desc_item)
@@ -99,7 +100,7 @@ class DepotsTablesMixin:
                 )
                 toggle.setEnabled(False)
                 toggle.setToolTip(
-                    "DLC-Only Mode is active. Base game AppID cannot be added to AdditionalApps."
+                    tr("DLC-Only Mode is active. Base game AppID cannot be added to AdditionalApps.")
                 )
                 self.app_toggles[aid] = toggle
                 self.apps_table.setCellWidget(row, 2, _ToggleContainer(toggle))
@@ -113,7 +114,7 @@ class DepotsTablesMixin:
                 id_item.setForeground(QColor("#777777"))
                 desc_item.setForeground(QColor("#777777"))
                 desc_item.setToolTip(
-                    "ASSella suspects this item is owned on Steam. Toggle only if you do not own it on Steam."
+                    tr("ASSella suspects this item is owned on Steam. Toggle only if you do not own it on Steam.")
                 )
 
             if item.get("is_unreleased"):
@@ -123,7 +124,7 @@ class DepotsTablesMixin:
                 f_desc.setItalic(True)
                 desc_item.setFont(f_desc)
                 desc_item.setToolTip(
-                    "DLC is unreleased on Steam (prerelease). Cannot be enabled."
+                    tr("DLC is unreleased on Steam (prerelease). Cannot be enabled.")
                 )
                 self.apps_table.setItem(row, 0, id_item)
                 self.apps_table.setItem(row, 1, desc_item)
@@ -132,7 +133,7 @@ class DepotsTablesMixin:
                 )
                 toggle.setEnabled(False)
                 toggle.setToolTip(
-                    "DLC is unreleased on Steam (prerelease). Cannot be enabled."
+                    tr("DLC is unreleased on Steam (prerelease). Cannot be enabled.")
                 )
                 self.app_toggles[aid] = toggle
                 self.apps_table.setCellWidget(row, 2, _ToggleContainer(toggle))
@@ -148,7 +149,7 @@ class DepotsTablesMixin:
             )
             if is_owned_app:
                 toggle.setToolTip(
-                    "ASSella suspects this item is owned on Steam. Enabling requires confirmation."
+                    tr("ASSella suspects this item is owned on Steam. Enabling requires confirmation.")
                 )
             self.app_toggles[aid] = toggle
 
@@ -185,10 +186,9 @@ class DepotsTablesMixin:
                 item = dict(
                     item,
                     missing_status="owned",
-                    missing_tag="[Steam Owned]",
+                    missing_tag=tr('[Steam Owned]'),
                     missing_tooltip=(
-                        f"ASSella suspects depot {did} belongs to content you own on Steam. "
-                        "Toggle only if you do not own it on Steam."
+                        tr('ASSella suspects depot {0} belongs to content you own on Steam. Toggle only if you do not own it on Steam.').format(did)
                     ),
                 )
 
@@ -204,7 +204,7 @@ class DepotsTablesMixin:
                 id_item.setFont(font_id)
                 id_item.setToolTip(
                     item.get("missing_tooltip")
-                    or f"Depot {did} key is missing / awaiting Hubcap."
+                    or tr('Depot {0} key is missing / awaiting Hubcap.').format(did)
                 )
 
             desc_text = item["desc"]
@@ -237,7 +237,7 @@ class DepotsTablesMixin:
                     tooltip_parts.append(f"Size: {item['size_str']}")
                 if item.get("is_shared"):
                     tooltip_parts.append(
-                        "Shared with another game / protected from removal"
+                        tr("Shared with another game / protected from removal")
                     )
                 desc_item.setToolTip("\n".join(tooltip_parts))
 
@@ -251,7 +251,7 @@ class DepotsTablesMixin:
                 toggle.setEnabled(False)
                 toggle.setToolTip(
                     item.get("missing_tooltip")
-                    or "Depot key is not available — cannot enable in AdditionalDepots."
+                    or tr("Depot key is not available — cannot enable in AdditionalDepots.")
                 )
                 self.depot_toggles[did] = toggle
                 self.depots_table.setCellWidget(row, 2, _ToggleContainer(toggle))
@@ -263,7 +263,7 @@ class DepotsTablesMixin:
                 if is_owned_row:
                     toggle.setToolTip(
                         item.get("missing_tooltip")
-                        or "ASSella suspects this depot is owned on Steam."
+                        or tr("ASSella suspects this depot is owned on Steam.")
                     )
                 self.depot_toggles[did] = toggle
 
@@ -328,7 +328,7 @@ class DepotsTablesMixin:
             self.keys_table.setItem(row, 0, id_item)
 
             if is_missing:
-                key_text = item.get("missing_tag", "[No Key]")
+                key_text = item.get("missing_tag", tr('[No Key]'))
                 key_item = QTableWidgetItem(key_text)
                 key_item.setFlags(
                     Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
@@ -345,7 +345,7 @@ class DepotsTablesMixin:
                 key_item.setFont(font_k)
                 key_item.setToolTip(
                     item.get("missing_tooltip")
-                    or "No AES decryption key available."
+                    or tr("No AES decryption key available.")
                 )
                 self.keys_table.setItem(row, 1, key_item)
 
@@ -355,7 +355,7 @@ class DepotsTablesMixin:
                 toggle.setEnabled(False)
                 toggle.setToolTip(
                     item.get("missing_tooltip")
-                    or "Decryption key not available — cannot enable."
+                    or tr("Decryption key not available — cannot enable.")
                 )
                 self.key_toggles[kid] = toggle
                 self.keys_table.setCellWidget(row, 2, _ToggleContainer(toggle))
@@ -399,14 +399,14 @@ class DepotsTablesMixin:
                 item.get("is_base_owned") and not item.get("key")
             ):
                 locked_tip = (
-                    "DLC-Only Mode is active. Base AppKey is not injected."
+                    tr("DLC-Only Mode is active. Base AppKey is not injected.")
                     if item.get("is_dlc_base_locked")
-                    else "Base game is owned legitimately on Steam and has no AppKey available."
+                    else tr("Base game is owned legitimately on Steam and has no AppKey available.")
                 )
                 key_item = QTableWidgetItem(
-                    "[Steam Owned]"
+                    tr('[Steam Owned]')
                     if item.get("is_base_owned")
-                    else "[No Key]"
+                    else tr('[No Key]')
                 )
                 key_item.setFlags(
                     Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
@@ -428,7 +428,7 @@ class DepotsTablesMixin:
                 )
                 self.keys_table.setCellWidget(row, 3, loc_ind)
             elif item.get("is_pure_license"):
-                key_item = QTableWidgetItem("[License Only]")
+                key_item = QTableWidgetItem(tr("[License Only]"))
                 key_item.setFlags(
                     Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
                 )
@@ -437,7 +437,7 @@ class DepotsTablesMixin:
                 f.setItalic(True)
                 key_item.setFont(f)
                 key_item.setToolTip(
-                    "Entitlement is granted via AdditionalApps / DlcData. No depot files or AES key required."
+                    tr("Entitlement is granted via AdditionalApps / DlcData. No depot files or AES key required.")
                 )
                 self.keys_table.setItem(row, 1, key_item)
 
@@ -446,7 +446,7 @@ class DepotsTablesMixin:
                 )
                 toggle.setEnabled(False)
                 toggle.setToolTip(
-                    "Entitlement is granted via AdditionalApps / DlcData. No depot files or AES key required."
+                    tr("Entitlement is granted via AdditionalApps / DlcData. No depot files or AES key required.")
                 )
                 self.key_toggles[kid] = toggle
                 self.keys_table.setCellWidget(row, 2, _ToggleContainer(toggle))
@@ -466,7 +466,7 @@ class DepotsTablesMixin:
                     else (raw_key or "N/A")
                 )
                 display_key = (
-                    f"[Steam Owned]  {short_key}".strip()
+                    tr('[Steam Owned]  {0}').format(short_key).strip()
                     if is_owned_key
                     else short_key
                 )
@@ -480,8 +480,7 @@ class DepotsTablesMixin:
                     f_o.setItalic(True)
                     key_item.setFont(f_o)
                     owned_tip = (
-                        f"ASSella suspects {kid} belongs to content you own on Steam. "
-                        "Toggle only if you do not own it on Steam."
+                        tr('ASSella suspects {0} belongs to content you own on Steam. Toggle only if you do not own it on Steam.').format(kid)
                     )
                     key_item.setToolTip(
                         f"{owned_tip}\n{raw_key}" if raw_key else owned_tip
@@ -497,7 +496,7 @@ class DepotsTablesMixin:
                 )
                 if is_owned_key:
                     toggle.setToolTip(
-                        "ASSella suspects this key belongs to content you own on Steam."
+                        tr("ASSella suspects this key belongs to content you own on Steam.")
                     )
                 self.key_toggles[kid] = toggle
 
@@ -615,7 +614,7 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"App {app_id} {'enabled (cascaded to depots/keys)' if checked else 'disabled (cascaded to depots/keys)'}. Click 'Sync Changes' to apply."
+            tr("App {0} {1}. Click 'Sync Changes' to apply.").format(app_id, tr('enabled (cascaded to depots/keys)') if checked else tr('disabled (cascaded to depots/keys)'))
         )
 
     def _on_depot_row_toggled(
@@ -634,11 +633,11 @@ class DepotsTablesMixin:
         self._update_bulk_states(state)
         if not checked and is_shared:
             self.status_lbl.setText(
-                f"Depot {depot_id} is shared with other games. It will remain protected in config."
+                tr('Depot {0} is shared with other games. It will remain protected in config.').format(depot_id,)
             )
         else:
             self.status_lbl.setText(
-                f"Depot {depot_id} {'enabled' if checked else 'disabled'}. Click 'Sync Changes' to apply."
+                tr("Depot {0} {1}. Click 'Sync Changes' to apply.").format(depot_id, 'enabled' if checked else 'disabled')
             )
 
     def _on_key_row_toggled(
@@ -656,7 +655,7 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"Key {key_id} {'enabled' if checked else 'disabled'}. Click 'Sync Changes' to apply."
+            tr("Key {0} {1}. Click 'Sync Changes' to apply.").format(key_id, 'enabled' if checked else 'disabled')
         )
 
     def _update_sync_button_label(self, state: Dict[str, Any]) -> None:
@@ -687,18 +686,18 @@ class DepotsTablesMixin:
         ready = {
             str(item["id"])
             for item in (state["depots"] + state["keys"])
-            if str(item.get("missing_tag") or "") == "[Key Ready]"
+            if str(item.get("missing_tag") or "") == tr('[Key Ready]')
         }
         if self.refetch_btn.isEnabled() or not self.refetch_btn.toolTip().startswith(
             ("Daily", "API token")
         ):
             if ready:
                 self.refetch_btn.setText(
-                    f"Refetch keys \u00b7 {len(ready)} ready"
+                    tr('Refetch keys · {0} ready').format(len(ready),)
                 )
                 self.refetch_btn.setStyleSheet(self._BTN_ATTENTION_STYLE)
             else:
-                self.refetch_btn.setText("Refetch keys")
+                self.refetch_btn.setText(tr("Refetch keys"))
                 self.refetch_btn.setStyleSheet(self._BTN_BASE_STYLE)
 
         if self.is_dlc_setup:
@@ -710,14 +709,14 @@ class DepotsTablesMixin:
                 and self.desired_apps.get(a["id"], False)
             )
             self.sync_btn.setText(
-                f"Register {n_sel} DLC{'s' if n_sel != 1 else ''}"
+                tr('Register {0} DLC{1}').format(n_sel, 's' if n_sel != 1 else '')
             )
             self.sync_btn.setEnabled(n_sel > 0 or is_dirty)
         else:
             self.sync_btn.setText(
-                f"Save {n_changes} change{'s' if n_changes != 1 else ''}"
+                tr('Save {0} change{1}').format(n_changes, 's' if n_changes != 1 else '')
                 if is_dirty
-                else "Save"
+                else tr("Save")
             )
             self.sync_btn.setEnabled(is_dirty)
 
@@ -912,7 +911,7 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"All AppIDs {'enabled (cascaded)' if checked else 'disabled (cascaded)'}. Click 'Sync Changes' to apply."
+            tr("All AppIDs {0}. Click 'Sync Changes' to apply.").format('enabled (cascaded)' if checked else 'disabled (cascaded)',)
         )
 
     def _on_bulk_toggle_depots(self, checked: bool) -> None:
@@ -946,7 +945,7 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"All Depots {'enabled' if checked else 'disabled'}. Click 'Sync Changes' to apply."
+            tr("All Depots {0}. Click 'Sync Changes' to apply.").format('enabled' if checked else 'disabled',)
         )
 
     def _on_bulk_toggle_keys(self, checked: bool) -> None:
@@ -989,7 +988,7 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"All Keys {'enabled' if checked else 'disabled'}. Click 'Sync Changes' to apply."
+            tr("All Keys {0}. Click 'Sync Changes' to apply.").format('enabled' if checked else 'disabled',)
         )
 
     def _on_bulk_toggle_all(self, checked: bool) -> None:
@@ -1063,5 +1062,5 @@ class DepotsTablesMixin:
         self._update_sync_button_label(state)
         self._update_bulk_states(state)
         self.status_lbl.setText(
-            f"All sections {'enabled' if checked else 'disabled'}. Click 'Sync Changes' to apply."
+            tr("All sections {0}. Click 'Sync Changes' to apply.").format('enabled' if checked else 'disabled',)
         )

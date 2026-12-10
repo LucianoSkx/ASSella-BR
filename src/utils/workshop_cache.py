@@ -5,6 +5,7 @@ Persistent SQLite cache for Steam Workshop metadata (titles, update timestamps, 
 Stores items in db/workshop_cache.db.
 """
 
+from utils.i18n import tr
 import sqlite3
 import threading
 import time
@@ -43,7 +44,7 @@ class WorkshopCacheManager:
                     """)
                     conn.commit()
             except Exception as e:
-                logger.error(f"Failed to initialize workshop_cache.db: {e}")
+                logger.error(tr('Failed to initialize workshop_cache.db: {0}').format(e))
 
     def get_cached_details(self, wids: List[str]) -> Dict[str, dict]:
         if not wids:
@@ -67,7 +68,7 @@ class WorkshopCacheManager:
                                 "file_size": int(file_size),
                             }
             except Exception as e:
-                logger.debug(f"Failed to read from workshop_cache.db: {e}")
+                logger.debug(tr('Failed to read from workshop_cache.db: {0}').format(e))
         return result
 
     def upsert_details(self, details: Dict[str, dict]):
@@ -98,4 +99,4 @@ class WorkshopCacheManager:
                         )
                     conn.commit()
             except Exception as e:
-                logger.error(f"Failed to write to workshop_cache.db: {e}")
+                logger.error(tr('Failed to write to workshop_cache.db: {0}').format(e))

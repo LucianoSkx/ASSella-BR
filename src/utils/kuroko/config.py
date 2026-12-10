@@ -1,5 +1,6 @@
 """Curve25519 keypair generation, Cloudflare WARP registration, and WireGuard config assembly."""
 
+from utils.i18n import tr
 import base64
 import json
 import logging
@@ -47,7 +48,7 @@ def _generate_x25519_keypair() -> Tuple[str, str]:
 
         return priv_b64, pub_b64
     except Exception as e:
-        logger.debug(f"[Kuroko] Pure-python cryptography keygen unavailable ({e}), trying wg CLI fallback...")
+        logger.debug(tr('[Kuroko] Pure-python cryptography keygen unavailable ({0}), trying wg CLI fallback...').format(e))
 
     # Fallback to wg binary if installed on the host
     wg_bin = shutil.which("wg")
@@ -59,7 +60,7 @@ def _generate_x25519_keypair() -> Tuple[str, str]:
             pub_key = pub_proc.stdout.strip()
             return priv_key, pub_key
         except Exception as e:
-            logger.debug(f"[Kuroko] wg CLI keygen failed: {e}")
+            logger.debug(tr('[Kuroko] wg CLI keygen failed: {0}').format(e))
 
     raise RuntimeError(
         "Failed to generate Curve25519 WireGuard keypair. "
@@ -115,10 +116,10 @@ def generate_warp_config(timeout: float = 10.0) -> str:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        logger.error(f"[Kuroko] WARP registration HTTP error {e.code}: {body}")
+        logger.error(tr('[Kuroko] WARP registration HTTP error {0}: {1}').format(e.code, body))
         raise RuntimeError(f"Cloudflare WARP registration failed (HTTP {e.code}): {body}") from e
     except Exception as e:
-        logger.error(f"[Kuroko] WARP registration failed: {e}")
+        logger.error(tr('[Kuroko] WARP registration failed: {0}').format(e))
         raise RuntimeError(f"Failed to connect to Cloudflare WARP API: {e}") from e
 
     config = data.get("config", {})
@@ -186,7 +187,7 @@ def get_or_create_warp_config(force_refresh: bool = False, timeout: float = 10.0
             if "[Interface]" in content and "[Peer]" in content:
                 return content
         except Exception as e:
-            logger.debug(f"[Kuroko] Failed to read cached WARP config: {e}")
+            logger.debug(tr('[Kuroko] Failed to read cached WARP config: {0}').format(e))
 
     gen_fn = generate_warp_config
     if gen_fn is _DEFAULT_GENERATE_WARP and pkg is not None:
@@ -202,7 +203,7 @@ def get_or_create_warp_config(force_refresh: bool = False, timeout: float = 10.0
             f.write(new_config)
         os.replace(tmp, conf_path)
     except Exception as e:
-        logger.warning(f"[Kuroko] Failed to persist WARP config cache: {e}")
+        logger.warning(tr('[Kuroko] Failed to persist WARP config cache: {0}').format(e))
 
     return new_config
 

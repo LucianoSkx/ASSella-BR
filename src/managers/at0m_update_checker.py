@@ -19,6 +19,7 @@ can use count - a Proton install never touches the Linux depot of a title
 that also ships one.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -147,7 +148,7 @@ class At0mUpdateChecker(QObject):
         try:
             _cached = get_games_cache().get_games() or []
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading games cache for exclusions: {e}")
+            logger.debug(tr('[At0mChecker] Error reading games cache for exclusions: {0}').format(e))
             _cached = []
         for g in _live + _cached:
             try:
@@ -171,7 +172,7 @@ class At0mUpdateChecker(QObject):
                             "is_dlc_only": bool(g.get("is_dlc_only")),
                         }
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error collecting installed AT0-M games: {e}")
+            logger.debug(tr('[At0mChecker] Error collecting installed AT0-M games: {0}').format(e))
 
         # 3. Add registered games from atom_games.json / plugin_library.json that are NOT ACCELA installs
         try:
@@ -187,7 +188,7 @@ class At0mUpdateChecker(QObject):
                             "is_dlc_only": False,
                         }
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading plugin library: {e}")
+            logger.debug(tr('[At0mChecker] Error reading plugin library: {0}').format(e))
 
         # 4. Check DLC-only games in settings (never ACCELA installs)
         settings = get_settings()
@@ -258,9 +259,9 @@ class At0mUpdateChecker(QObject):
                             "source": "config_atom",
                             "is_dlc_only": False,
                         }
-                        logger.debug(f"[At0mChecker] Smart discovered external AT0-M game from config: {name} ({aid_str})")
+                        logger.debug(tr('[At0mChecker] Smart discovered external AT0-M game from config: {0} ({1})').format(name, aid_str))
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error in smart config discovery: {e}")
+            logger.debug(tr('[At0mChecker] Error in smart config discovery: {0}').format(e))
 
         return discovered
 
@@ -283,7 +284,7 @@ class At0mUpdateChecker(QObject):
                 if k and len(str(k)) == 64:
                     known_keys[d_str] = str(k).lower()
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading DepotKeyManager for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Error reading DepotKeyManager for {0}: {1}').format(appid_str, e))
 
         # B. cached_luas/{appid}.lua
         try:
@@ -302,7 +303,7 @@ class At0mUpdateChecker(QObject):
                 for m in iter_live_matches(lua_text, r'addappid\((\d+)'):
                     known_depots.add(m.group(1))
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading cached lua for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Error reading cached lua for {0}: {1}').format(appid_str, e))
 
         # C. SLSsteam config.yaml DecryptionKeys & AdditionalDepots
         try:
@@ -319,7 +320,7 @@ class At0mUpdateChecker(QObject):
                 for d in cfg_depots:
                     known_depots.add(str(d))
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading config.yaml depots/keys: {e}")
+            logger.debug(tr('[At0mChecker] Error reading config.yaml depots/keys: {0}').format(e))
 
         # D. plugins/atom_games.json
         try:
@@ -341,7 +342,7 @@ class At0mUpdateChecker(QObject):
                     if k and len(str(k)) == 64:
                         known_keys[d_str] = str(k).lower()
         except Exception as e:
-            logger.debug(f"[At0mChecker] Error reading plugin_games for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Error reading plugin_games for {0}: {1}').format(appid_str, e))
 
         # Remove shared redists
         known_depots.difference_update(ALL_SHARED_REDISTS)
@@ -369,7 +370,7 @@ class At0mUpdateChecker(QObject):
                     return {str(d) for d in installed.keys()}
                 break
         except Exception as e:
-            logger.debug(f"[At0mChecker] Could not read the installed depots for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Could not read the installed depots for {0}: {1}').format(appid_str, e))
 
         try:
             from utils.steam_acf import find_appmanifest_path, parse_acf_file
@@ -382,7 +383,7 @@ class At0mUpdateChecker(QObject):
                 )
                 return {str(d) for d in installed.keys()}
         except Exception as e:
-            logger.debug(f"[At0mChecker] Could not read the appmanifest for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Could not read the appmanifest for {0}: {1}').format(appid_str, e))
         return set()
 
     def _detect_install_platform(self, appid: str, depots_dict: Dict[str, dict]) -> Optional[str]:
@@ -541,7 +542,7 @@ class At0mUpdateChecker(QObject):
                 if hubcap_depots:
                     ready = [d for d in ready if d in hubcap_depots]
         except Exception as e:
-            logger.debug(f"[At0mChecker] Could not verify Hubcap manifest contents during promote for {appid_str}: {e}")
+            logger.debug(tr('[At0mChecker] Could not verify Hubcap manifest contents during promote for {0}: {1}').format(appid_str, e))
 
         if not ready:
             return None
@@ -566,7 +567,7 @@ class At0mUpdateChecker(QObject):
             new_depots=depots_info + pending_info,
             cooldown_until=0,
         )
-        logger.info(f"[At0mChecker] {appid_str} keys are on Hubcap now ({len(depots_info)} depot(s)).")
+        logger.info(tr('[At0mChecker] {0} keys are on Hubcap now ({1} depot(s)).').format(appid_str, len(depots_info)))
         return "update_available", {
             "appid": appid_str,
             "game_title": app_name,
@@ -612,12 +613,12 @@ class At0mUpdateChecker(QObject):
                 promoted = self._promote_if_key_ready(appid_str, cached)
                 if promoted is not None:
                     return promoted
-                logger.debug(f"[At0mChecker] {appid_str} key_pending in cooldown ({c_cooldown - now}s left)")
+                logger.debug(tr('[At0mChecker] {0} key_pending in cooldown ({1}s left)').format(appid_str, c_cooldown - now))
                 return "key_pending", cached
 
             # B. If up_to_date and checked recently, skip
             if c_status == "up_to_date" and (now - c_checked) < UP_TO_DATE_TTL_SECONDS:
-                logger.debug(f"[At0mChecker] {appid_str} up_to_date cached (fresh)")
+                logger.debug(tr('[At0mChecker] {0} up_to_date cached (fresh)').format(appid_str))
                 return "up_to_date", cached
 
         # Step 2: Fetch Steam app metadata (Steam PICS / SteamCMD)
@@ -632,7 +633,7 @@ class At0mUpdateChecker(QObject):
         except (TypeError, ValueError):
             last_miss = 0
         if not force_refresh and last_miss and now - last_miss < NO_DEPOTS_RETRY_SECONDS:
-            logger.debug(f"[At0mChecker] {appid_str}: Steam had no depots recently, not asking again yet")
+            logger.debug(tr('[At0mChecker] {0}: Steam had no depots recently, not asking again yet').format(appid_str))
             steam_info = self.db.get_app_info(appid_str)
         else:
             from core.steam_api import fetch_steamcmd_info
@@ -653,7 +654,7 @@ class At0mUpdateChecker(QObject):
             # user there is nothing to do, which is not what we know.
             if not last_miss or now - last_miss >= NO_DEPOTS_RETRY_SECONDS:
                 settings.setValue(miss_key, now)
-            logger.info(f"[At0mChecker] Could not fetch Steam depots for {appid_str}")
+            logger.info(tr('[At0mChecker] Could not fetch Steam depots for {0}').format(appid_str))
             return "cannot_determine", {
                 "appid": appid_str,
                 "game_title": app_name,
@@ -683,7 +684,7 @@ class At0mUpdateChecker(QObject):
                             status="up_to_date",
                             new_depots=[],
                         )
-                        logger.debug(f"[At0mChecker] {appid_str} timeupdated unchanged ({time_updated}), skipping.")
+                        logger.debug(tr('[At0mChecker] {0} timeupdated unchanged ({1}), skipping.').format(appid_str, time_updated))
                         return "up_to_date", {"appid": appid_str, "status": "up_to_date"}
 
         # Step 4: Depot Delta calculation
@@ -707,8 +708,7 @@ class At0mUpdateChecker(QObject):
 
         # Step 6: ask Hubcap what it can do with the missing depots
         logger.info(
-            f"[At0mChecker] App {appid_str} ({app_name}) is missing the key for "
-            f"{len(missing_depots)} depot(s): {sorted(missing_depots)}"
+            tr('[At0mChecker] App {0} ({1}) is missing the key for {2} depot(s): {3}').format(appid_str, app_name, len(missing_depots), sorted(missing_depots))
         )
         sorted_missing = sorted(missing_depots)
         ready_depots, awaiting_depots, index_error = self._classify_depots(sorted_missing)
@@ -726,7 +726,7 @@ class At0mUpdateChecker(QObject):
                 "reason": index_error,
                 "install_platform": install_platform,
             }
-            logger.info(f"[At0mChecker] {appid_str} cannot be determined ({index_error}).")
+            logger.info(tr('[At0mChecker] {0} cannot be determined ({1}).').format(appid_str, index_error))
             return status, details
 
         if ready_depots:
@@ -742,13 +742,12 @@ class At0mUpdateChecker(QObject):
                         unverified = [d for d in ready_depots if d not in hubcap_depots]
                         if unverified:
                             logger.info(
-                                f"[At0mChecker] App {appid_str}: Depot(s) {unverified} have keys in index "
-                                f"but are missing from Hubcap manifest contents. Marking as awaiting."
+                                tr('[At0mChecker] App {0}: Depot(s) {1} have keys in index but are missing from Hubcap manifest contents. Marking as awaiting.').format(appid_str, unverified)
                             )
                             awaiting_depots.extend(unverified)
                             ready_depots = verified
             except Exception as e:
-                logger.debug(f"[At0mChecker] Could not verify Hubcap manifest contents for {appid_str}: {e}")
+                logger.debug(tr('[At0mChecker] Could not verify Hubcap manifest contents for {0}: {1}').format(appid_str, e))
 
         depots_info = self._depot_info(ready_depots, depots_dict, has_key=True)
         pending_info = self._depot_info(awaiting_depots, depots_dict, has_key=False)
@@ -782,12 +781,11 @@ class At0mUpdateChecker(QObject):
 
         if status == "update_available":
             logger.info(
-                f"[At0mChecker] Keys available for {appid_str}: {len(ready_depots)} depot(s) ready on Hubcap."
+                tr('[At0mChecker] Keys available for {0}: {1} depot(s) ready on Hubcap.').format(appid_str, len(ready_depots))
             )
         else:
             logger.info(
-                f"[At0mChecker] Keys Pending for {appid_str}: {len(awaiting_depots)} depot(s) "
-                f"pending on Hubcap (cooldown 6h)."
+                tr('[At0mChecker] Keys Pending for {0}: {1} depot(s) pending on Hubcap (cooldown 6h).').format(appid_str, len(awaiting_depots))
             )
         return status, details
 
@@ -797,7 +795,7 @@ class At0mUpdateChecker(QObject):
                               live_games: Optional[List[Dict[str, Any]]] = None) -> None:
         """Runs the update check asynchronously on a background thread."""
         if self._is_checking:
-            logger.info("[At0mChecker] Scan already running.")
+            logger.info(tr("[At0mChecker] Scan already running."))
             return
 
         self._is_checking = True
@@ -812,18 +810,16 @@ class At0mUpdateChecker(QObject):
                 index = get_index(allow_network=True)
                 if not index.loaded:
                     logger.warning(
-                        f"[At0mChecker] The Hubcap depot-key index is unavailable ({index.error}); "
-                        f"key states cannot be determined."
+                        tr('[At0mChecker] The Hubcap depot-key index is unavailable ({0}); key states cannot be determined.').format(index.error)
                     )
                 else:
                     logger.info(
-                        f"[At0mChecker] Hubcap index ready: {len(index.existing)} depot(s) with a key, "
-                        f"{len(index.pending)} awaiting one."
+                        tr('[At0mChecker] Hubcap index ready: {0} depot(s) with a key, {1} awaiting one.').format(len(index.existing), len(index.pending))
                     )
 
                 all_games = self.get_all_at0m_games(live_games=live_games)
                 total = len(all_games)
-                logger.info(f"[At0mChecker] Starting check for {total} AT0-M / DLC game(s)...")
+                logger.info(tr('[At0mChecker] Starting check for {0} AT0-M / DLC game(s)...').format(total))
 
                 is_atom_game_pinned_in_config = None
                 cfg_manifest_ids = {}
@@ -833,20 +829,20 @@ class At0mUpdateChecker(QObject):
 
                     cfg_manifest_ids = get_manifest_ids(get_user_config_path())
                 except Exception as e:
-                    logger.debug(f"[At0mChecker] ManifestIds pin detection unavailable: {e}")
+                    logger.debug(tr('[At0mChecker] ManifestIds pin detection unavailable: {0}').format(e))
                 settings = get_settings()
                 for idx, (aid, ginfo) in enumerate(all_games.items()):
                     if self._cancel_requested:
-                        logger.info("[At0mChecker] Scan cancelled.")
+                        logger.info(tr("[At0mChecker] Scan cancelled."))
                         break
 
                     if is_atom_game_pinned_in_config is not None and is_atom_game_pinned_in_config(
                         aid, game_data=ginfo, manifest_ids=cfg_manifest_ids
                     ):
-                        logger.debug(f"[At0mChecker] Skipping pinned build game {aid} (ManifestIds in config.yaml)")
+                        logger.debug(tr('[At0mChecker] Skipping pinned build game {0} (ManifestIds in config.yaml)').format(aid))
                         continue
                     if not force_refresh and settings.value(f"exclude_from_update_all/{aid}", False, type=bool):
-                        logger.debug(f"[At0mChecker] Skipping excluded game {aid}")
+                        logger.debug(tr('[At0mChecker] Skipping excluded game {0}').format(aid))
                         continue
 
                     name = ginfo.get("name", "")
@@ -854,7 +850,7 @@ class At0mUpdateChecker(QObject):
                         status, details = self.check_game(aid, game_title=name, force_refresh=force_refresh)
                         self.game_checked.emit(aid, status, details)
                     except Exception as e:
-                        logger.error(f"[At0mChecker] Error checking game {aid}: {e}")
+                        logger.error(tr('[At0mChecker] Error checking game {0}: {1}').format(aid, e))
 
                     self.progress.emit(idx + 1, total)
             finally:
@@ -883,7 +879,7 @@ class At0mUpdateChecker(QObject):
         5. Re-evaluates the game so the status reflects reality.
         """
         appid_str = str(appid)
-        logger.info(f"[At0mChecker] Syncing keys for {appid_str}...")
+        logger.info(tr('[At0mChecker] Syncing keys for {0}...').format(appid_str))
 
         try:
             from core import morrenus_api
@@ -922,7 +918,7 @@ class At0mUpdateChecker(QObject):
                 try:
                     existing_keys = get_decryption_keys(cfg_path) or {}
                 except Exception as e:
-                    logger.debug(f"[At0mChecker] Could not read the existing keys: {e}")
+                    logger.debug(tr('[At0mChecker] Could not read the existing keys: {0}').format(e))
                     existing_keys = {}
                 todo = {
                     did: k
@@ -949,7 +945,7 @@ class At0mUpdateChecker(QObject):
             try:
                 self.game_checked.emit(appid_str, status, details)
             except Exception as e:
-                logger.debug(f"[At0mChecker] Could not publish the status of {appid_str}: {e}")
+                logger.debug(tr('[At0mChecker] Could not publish the status of {0}: {1}').format(appid_str, e))
             if written:
                 return True, (
                     f"Keys synced for {details.get('game_title') or appid_str}. "
@@ -962,5 +958,5 @@ class At0mUpdateChecker(QObject):
                 )
             return True, "The configuration already holds every key for this game."
         except Exception as e:
-            logger.error(f"[At0mChecker] Error syncing keys for {appid_str}: {e}")
+            logger.error(tr('[At0mChecker] Error syncing keys for {0}: {1}').format(appid_str, e))
             return False, str(e)

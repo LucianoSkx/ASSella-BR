@@ -1,5 +1,6 @@
 """Endpoint cooldown management and benchmark score persistence in QSettings."""
 
+from utils.i18n import tr
 import json
 import logging
 import sys
@@ -39,7 +40,7 @@ def mark_endpoint_cooldown(endpoint_id: str) -> None:
     """Mark an endpoint in cooldown for COOLDOWN_DURATION seconds."""
     duration = _get_cooldown_duration()
     _endpoint_cooldowns[endpoint_id] = time.time()
-    logger.warning(f"[Kuroko] Endpoint '{endpoint_id}' placed in cooldown for {int(duration)}s.")
+    logger.warning(tr("[Kuroko] Endpoint '{0}' placed in cooldown for {1}s.").format(endpoint_id, int(duration)))
 
 
 def clear_endpoint_cooldowns() -> None:
@@ -66,7 +67,7 @@ def save_endpoint_score(
         raw = settings.value("stealth_endpoint_scores", "{}", type=str)
         scores = json.loads(raw) if raw else {}
     except Exception as e:
-        logger.debug(f"[Kuroko] Failed to load endpoint scores: {e}")
+        logger.debug(tr('[Kuroko] Failed to load endpoint scores: {0}').format(e))
         scores = {}
 
     entry = {
@@ -84,7 +85,7 @@ def save_endpoint_score(
     try:
         settings.setValue("stealth_endpoint_scores", json.dumps(scores))
     except Exception as e:
-        logger.debug(f"[Kuroko] Failed to persist endpoint scores: {e}")
+        logger.debug(tr('[Kuroko] Failed to persist endpoint scores: {0}').format(e))
 
 
 def get_endpoint_scores(settings=None) -> Dict[str, Dict[str, Any]]:
@@ -97,7 +98,7 @@ def get_endpoint_scores(settings=None) -> Dict[str, Dict[str, Any]]:
         raw = settings.value("stealth_endpoint_scores", "{}", type=str)
         return json.loads(raw) if raw else {}
     except Exception as e:
-        logger.debug(f"[Kuroko] Failed to read cached endpoint scores: {e}")
+        logger.debug(tr('[Kuroko] Failed to read cached endpoint scores: {0}').format(e))
         return {}
 
 
@@ -116,7 +117,7 @@ def safe_settings_string_list(settings, key: str, default: Optional[list] = None
                 if isinstance(parsed, list):
                     return [str(x).strip() for x in parsed if str(x).strip()]
             except Exception as e:
-                logger.debug(f"[Kuroko] Failed to parse settings string list for key '{key}': {e}")
+                logger.debug(tr("[Kuroko] Failed to parse settings string list for key '{0}': {1}").format(key, e))
         return [raw]
     if isinstance(raw, (list, tuple)):
         return [str(x).strip() for x in raw if str(x).strip()]

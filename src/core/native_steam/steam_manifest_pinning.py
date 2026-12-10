@@ -9,6 +9,7 @@ section of config.yaml, Steam will download historical or pinned versions
 via download.lua, and will be locked from auto-updating those depots.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -32,7 +33,7 @@ def get_manifest_ids_with_comments(config_path: Path) -> Dict[str, Tuple[str, st
             config_path.read_text(encoding="utf-8", errors="ignore")
         )
     except OSError as e:
-        logger.error(f"[ManifestPinning] Failed to read {config_path}: {e}")
+        logger.error(tr('[ManifestPinning] Failed to read {0}: {1}').format(config_path, e))
         return {}
 
     bounds = _get_section_bounds(content, "ManifestIds")
@@ -136,16 +137,16 @@ def set_manifest_ids(
             content = content.rstrip() + "\n\n" + new_block
 
         if not _atomic_write(config_path, content):
-            logger.error(f"[ManifestPinning] Failed to atomic-write {config_path}")
+            logger.error(tr('[ManifestPinning] Failed to atomic-write {0}').format(config_path))
             return False
 
         logger.info(
-            f"[ManifestPinning] Successfully updated {len(manifest_map)} manifest ID(s) in {config_path}"
+            tr('[ManifestPinning] Successfully updated {0} manifest ID(s) in {1}').format(len(manifest_map), config_path)
         )
         return True
 
     except Exception as e:
-        logger.exception(f"[ManifestPinning] Error setting manifest IDs: {e}")
+        logger.exception(tr('[ManifestPinning] Error setting manifest IDs: {0}').format(e))
         return False
 
 
@@ -188,11 +189,11 @@ def remove_manifest_ids(config_path: Path, depot_ids: List[str]) -> bool:
         if not _atomic_write(config_path, content):
             return False
 
-        logger.info(f"[ManifestPinning] Removed {len(depot_ids)} depot manifest(s) from {config_path}")
+        logger.info(tr('[ManifestPinning] Removed {0} depot manifest(s) from {1}').format(len(depot_ids), config_path))
         return True
 
     except Exception as e:
-        logger.exception(f"[ManifestPinning] Error removing manifest IDs: {e}")
+        logger.exception(tr('[ManifestPinning] Error removing manifest IDs: {0}').format(e))
         return False
 
 
@@ -213,7 +214,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
         _cfg_path = get_user_config_path()
         config_pins = get_manifest_ids(Path(_cfg_path)) if _cfg_path else {}
     except Exception as e:
-        logger.debug(f"[ManifestPinning] Could not read ManifestIds from config.yaml: {e}")
+        logger.debug(tr('[ManifestPinning] Could not read ManifestIds from config.yaml: {0}').format(e))
         config_pins = {}
 
     is_pinned = (
@@ -228,7 +229,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
                 appid_str, game_data=game_data, manifest_ids=config_pins
             )
         except Exception as e:
-            logger.debug(f"[ManifestPinning] Config pin detection failed for {appid_str}: {e}")
+            logger.debug(tr('[ManifestPinning] Config pin detection failed for {0}: {1}').format(appid_str, e))
 
     if not is_pinned:
         return {}
@@ -240,7 +241,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
     overrides = normalize_manifest_overrides(game_data.get("manifest_overrides"))
     if overrides:
         logger.info(
-            f"[ManifestPinning] Resolved {len(overrides)} explicit pinned manifest(s) for {appid_str}: {overrides}"
+            tr('[ManifestPinning] Resolved {0} explicit pinned manifest(s) for {1}: {2}').format(len(overrides), appid_str, overrides)
         )
         return overrides
 
@@ -253,7 +254,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
                 if gid and str(gid).isdigit() and int(str(gid)) > 0:
                     manifest_map[d] = str(gid)
         except Exception as e:
-            logger.debug(f"[ManifestPinning] Config pin seeding failed for {appid_str}: {e}")
+            logger.debug(tr('[ManifestPinning] Config pin seeding failed for {0}: {1}').format(appid_str, e))
 
     # 3. Check depots structure in game_data
     gd_depots = game_data.get("depots")
@@ -287,7 +288,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
                     ):
                         manifest_map[str(did)] = str(mid)
     except Exception as e:
-        logger.debug(f"[ManifestPinning] ACF manifest scan fallback error: {e}")
+        logger.debug(tr('[ManifestPinning] ACF manifest scan fallback error: {0}').format(e))
 
     # 5. Check local .DepotDownloader directory for *.manifest files
     try:
@@ -308,7 +309,7 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
                             ):
                                 manifest_map[did] = mid
     except Exception as e:
-        logger.debug(f"[ManifestPinning] .DepotDownloader manifest scan error: {e}")
+        logger.debug(tr('[ManifestPinning] .DepotDownloader manifest scan error: {0}').format(e))
 
     # 6. Supplement / discover from cached hubcap manifest bundles for this build/game
     try:
@@ -342,11 +343,11 @@ def resolve_pinned_manifests(game_data: Dict[str, Any], appid: str) -> Dict[str,
                 except Exception:
                     pass
     except Exception as e:
-        logger.debug(f"[ManifestPinning] Zip manifest scan fallback error: {e}")
+        logger.debug(tr('[ManifestPinning] Zip manifest scan fallback error: {0}').format(e))
 
     if manifest_map:
         logger.info(
-            f"[ManifestPinning] Resolved {len(manifest_map)} pinned manifest(s) for {appid_str}: {manifest_map}"
+            tr('[ManifestPinning] Resolved {0} pinned manifest(s) for {1}: {2}').format(len(manifest_map), appid_str, manifest_map)
         )
 
     return manifest_map
@@ -372,7 +373,7 @@ def get_atom_game_depot_ids(appid: str, game_data: Optional[Dict[str, Any]] = No
                     if ds.isdigit() and ds != appid_str and ds not in SHARED_REDISTS:
                         depots.add(ds)
         except Exception as e:
-            logger.debug(f"[ManifestPinning] plugin_library depot lookup failed for {appid_str}: {e}")
+            logger.debug(tr('[ManifestPinning] plugin_library depot lookup failed for {0}: {1}').format(appid_str, e))
 
     if isinstance(game_data, dict):
         raw_deps = game_data.get("depots")
@@ -397,7 +398,7 @@ def get_atom_game_depot_ids(appid: str, game_data: Optional[Dict[str, Any]] = No
                 if ds.isdigit() and ds != appid_str and ds not in SHARED_REDISTS:
                     depots.add(ds)
     except Exception as e:
-        logger.debug(f"[ManifestPinning] ACF depot lookup failed for {appid_str}: {e}")
+        logger.debug(tr('[ManifestPinning] ACF depot lookup failed for {0}: {1}').format(appid_str, e))
 
     return depots
 
@@ -419,7 +420,7 @@ def is_atom_game_pinned_in_config(
                 from utils.yaml_config_manager import get_user_config_path
                 config_path = get_user_config_path()
             except Exception as e:
-                logger.debug(f"[ManifestPinning] Could not resolve config path: {e}")
+                logger.debug(tr('[ManifestPinning] Could not resolve config path: {0}').format(e))
                 return False
         manifest_ids = get_manifest_ids(Path(config_path))
 

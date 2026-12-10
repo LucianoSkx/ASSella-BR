@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -34,7 +35,7 @@ def add_dlc_data(
     """Add a DLC entry to DlcData section in SLSsteam config.yaml."""
     if str(dlc_id).strip() == str(parent_app_id).strip():
         logger.warning(
-            "Refusing to add parent AppID %s as a DLC under DlcData", parent_app_id
+            tr('Refusing to add parent AppID %s as a DLC under DlcData'), parent_app_id
         )
         return False
     return add_dlc_data_batch(config_path, parent_app_id, {str(dlc_id): dlc_name})
@@ -70,7 +71,7 @@ def add_dlc_data_batch(
         return True
 
     except Exception as e:
-        logger.error(f"Failed to add DLC batch for '{parent_app_id}': {e}", exc_info=True)
+        logger.error(tr("Failed to add DLC batch for '{0}': {1}").format(parent_app_id, e), exc_info=True)
         return False
 
 def remove_dlc_data(
@@ -129,7 +130,7 @@ def remove_dlc_data(
             return True
 
     except Exception as e:
-        logger.error(f"Failed to remove DLC data for '{parent_app_id}': {e}", exc_info=True)
+        logger.error(tr("Failed to remove DLC data for '{0}': {1}").format(parent_app_id, e), exc_info=True)
         return False
 
 def get_dlc_data(config_path: Path, parent_app_id: str) -> Dict[str, str]:

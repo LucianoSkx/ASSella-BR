@@ -19,6 +19,7 @@ DLC's own app record is only consulted as a last resort, and memoised.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 from typing import Any, Dict, Optional, Tuple
 
@@ -98,7 +99,7 @@ class ReleaseGate:
                 raw = info.get("releasestate")
                 state = str(raw).strip().lower() if raw else None
             except Exception as e:
-                logger.debug(f"[ReleaseGate] App lookup failed for {dlc_id}: {e}")
+                logger.debug(tr('[ReleaseGate] App lookup failed for {0}: {1}').format(dlc_id, e))
         self._dlc_state[dlc_id] = state
         return state
 
@@ -143,7 +144,7 @@ class ReleaseGate:
 
                 self._key_index = get_index(allow_network=False)
             except Exception as e:
-                logger.debug(f"[ReleaseGate] Hubcap key index unavailable: {e}")
+                logger.debug(tr('[ReleaseGate] Hubcap key index unavailable: {0}').format(e))
                 self._key_index = False
         return self._key_index or None
 
@@ -159,7 +160,7 @@ class ReleaseGate:
         try:
             return index.state(str(depot_id))
         except Exception as _silent_err:
-            logger.debug("[release_gate] hubcap_state: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[release_gate] hubcap_state: ignored %s"), _silent_err, exc_info=False)
             return None
 
     def classify_missing(self, depot_id: Any, *, reported_missing: bool = False) -> Tuple[str, str, str]:

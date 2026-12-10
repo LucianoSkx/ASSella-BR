@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 from typing import List, Optional
 
@@ -201,7 +202,7 @@ class DialogRaiser(QObject):
             try:
                 parent_win.removeEventFilter(self)
             except (RuntimeError, TypeError) as exc:
-                logger.debug("[DialogRaiser] removeEventFilter failed: %s", exc)
+                logger.debug(tr("[DialogRaiser] removeEventFilter failed: %s"), exc)
         self._installed = False
         if not sip.isdeleted(self):
             self.deleteLater()
@@ -211,7 +212,7 @@ class DialogRaiser(QObject):
             if event is not None and event.type() == QEvent.Type.WindowActivate:
                 QTimer.singleShot(25, self._raise_child)
         except Exception as e:
-            logger.debug(f"[DialogRaiser] event error: {e}")
+            logger.debug(tr('[DialogRaiser] event error: {0}').format(e))
         return False
 
     def _raise_child(self):
@@ -228,4 +229,4 @@ class DialogRaiser(QObject):
             if not sip.isdeleted(leaf) and leaf.isVisible():
                 leaf.activateWindow()
         except RuntimeError as exc:
-            logger.debug(f"[DialogRaiser] raise error: {exc}")
+            logger.debug(tr('[DialogRaiser] raise error: {0}').format(exc))

@@ -16,6 +16,7 @@ the file needs rewriting.
 
 Qt-free on purpose: every rule is driven against plain dicts and a temp dir.
 """
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -47,7 +48,7 @@ def installed_manifest_id(install_path: Optional[str], depot_id: str) -> Optiona
             if len(parts) == 2:
                 return parts[1]
     except OSError as e:
-        logger.debug(f"[DepotReconcile] Could not read manifest candidates from {ddm_dir}: {e}")
+        logger.debug(tr('[DepotReconcile] Could not read manifest candidates from {0}: {1}').format(ddm_dir, e))
     return None
 
 
@@ -59,7 +60,7 @@ def _selected_depots(install_path: str) -> Optional[set]:
     try:
         data = json.loads(meta_json.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        logger.debug(f"[DepotReconcile] Could not read metadata.json: {e}")
+        logger.debug(tr('[DepotReconcile] Could not read metadata.json: {0}').format(e))
         return None
     selected = data.get("selected_depots_list")
     if not isinstance(selected, list) or not selected:

@@ -1,6 +1,7 @@
 """Registration of the checked depots / DLC entitlements into AT0-M mode."""
 
 import logging
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +19,8 @@ class MigrationMixin:
 
             ThemedMessageBox.warning(
                 self,
-                "Nothing Selected",
-                "Please select at least one depot or DLC to register into AT0-M mode.",
+                tr("Nothing Selected"),
+                tr("Please select at least one depot or DLC to register into AT0-M mode."),
             )
             return
 
@@ -32,19 +33,15 @@ class MigrationMixin:
         if not can_atom:
             ThemedMessageBox.warning(
                 self,
-                "AT0-M Setup Incomplete",
-                f"Cannot transition to AT0-M mode:\n\n{atom_err}\n\nPlease check your AT0-M and SLSsteam configuration in Settings.",
+                tr("AT0-M Setup Incomplete"),
+                tr('Cannot transition to AT0-M mode:\n\n{0}\n\nPlease check your AT0-M and SLSsteam configuration in Settings.').format(atom_err,),
             )
             return
 
         reply = ThemedMessageBox.question(
             self,
-            "Move to AT0-M (Steam Native)",
-            f"Are you sure you want to register '{self.game_name}' to AT0-M mode?\n\n"
-            f"• Mode: {'DLC-Only (Only DLC AppIDs injected)' if is_dlc_only else 'Full Game Install'}\n"
-            f"• Depots / DLCs: {len(selected_depots)} depot(s), {len(checked_dlcs)} DLC entitlement(s)\n"
-            "• SLSsteam config.yaml will be updated and reloaded.\n\n"
-            "Proceed with transition?",
+            tr("Move to AT0-M (Steam Native)"),
+            tr("Are you sure you want to register '{0}' to AT0-M mode?\n\n• Mode: {1}\n• Depots / DLCs: {2} depot(s), {3} DLC entitlement(s)\n• SLSsteam config.yaml will be updated and reloaded.\n\nProceed with transition?").format(self.game_name, tr('DLC-Only (Only DLC AppIDs injected)') if is_dlc_only else tr('Full Game Install'), len(selected_depots), len(checked_dlcs)),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes,
         )
@@ -74,10 +71,8 @@ class MigrationMixin:
             if not res.get("success"):
                 ThemedMessageBox.critical(
                     self,
-                    "AT0-M Transition Failed",
-                    f"Failed to write the AT0-M configuration for '{self.game_name}':\n\n"
-                    f"{res.get('error', 'Unknown error')}\n\n"
-                    "Nothing was changed. See the log for details.",
+                    tr("AT0-M Transition Failed"),
+                    tr("Failed to write the AT0-M configuration for '{0}':\n\n{1}\n\nNothing was changed. See the log for details.").format(self.game_name, res.get('error', 'Unknown error')),
                 )
                 return
 
@@ -95,16 +90,14 @@ class MigrationMixin:
 
             ThemedMessageBox.information(
                 self,
-                "AT0-M Registered",
-                f"✓ Successfully transitioned '{self.game_name}' to AT0-M mode!\n\n"
-                "Please restart Steam now so Steam client can adopt the game files and update your library.\n\n"
-                "After restarting, select your desired branch (Public/Beta/etc.) in Steam's library view.",
+                tr("AT0-M Registered"),
+                tr("✓ Successfully transitioned '{0}' to AT0-M mode!\n\nPlease restart Steam now so Steam client can adopt the game files and update your library.\n\nAfter restarting, select your desired branch (Public/Beta/etc.) in Steam's library view.").format(self.game_name,),
             )
             super().accept()
         except Exception as exc:
-            logger.error(f"[DepotSelectionDialog] Could not move to AT0-M: {exc}", exc_info=True)
+            logger.error(tr('[DepotSelectionDialog] Could not move to AT0-M: {0}').format(exc), exc_info=True)
             ThemedMessageBox.critical(
                 self,
-                "AT0-M Transition Failed",
-                f"Failed to register AT0-M configuration:\n\n{exc}",
+                tr("AT0-M Transition Failed"),
+                tr('Failed to register AT0-M configuration:\n\n{0}').format(exc,),
             )

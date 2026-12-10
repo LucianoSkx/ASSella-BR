@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
+from utils.i18n import tr
 
 ACTION_CANCEL = 0
 ACTION_DELETE_ACF = 1
@@ -41,7 +42,7 @@ class AtomManifestFixDialog(QDialog):
         acf_path: str = "",
     ):
         super().__init__(parent)
-        self.setWindowTitle("Fix Manifest")
+        self.setWindowTitle(tr("Fix Manifest"))
         self.setModal(True)
         self.setMinimumWidth(480)
         self.setMaximumWidth(520)
@@ -60,12 +61,12 @@ class AtomManifestFixDialog(QDialog):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        layout = install_themed_frame(self, "Fix Manifest", use_power_close=True)
+        layout = install_themed_frame(self, tr("Fix Manifest"), use_power_close=True)
         layout.setSpacing(14)
 
         # Header description
         desc_lbl = QLabel(
-            f"What would you like to do with the Steam manifest for <b>{self.game_name}</b> ({self.appid})?"
+            tr('What would you like to do with the Steam manifest for <b>{0}</b> ({1})?').format(self.game_name, self.appid)
         )
         desc_lbl.setWordWrap(True)
         desc_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -98,11 +99,11 @@ class AtomManifestFixDialog(QDialog):
         opt1_lay.setSpacing(6)
 
         opt1_hdr = QHBoxLayout()
-        opt1_title = QLabel("Delete Manifest (.acf)")
+        opt1_title = QLabel(tr("Delete Manifest (.acf)"))
         opt1_title.setStyleSheet("font-size: 10pt; font-weight: bold; color: #FFFFFF; background: transparent;")
         opt1_hdr.addWidget(opt1_title)
 
-        opt1_badge = QLabel("Recommended")
+        opt1_badge = QLabel(tr("Recommended"))
         opt1_badge.setStyleSheet(f"""
             background-color: {self.accent_color};
             color: {fg};
@@ -116,14 +117,14 @@ class AtomManifestFixDialog(QDialog):
         opt1_lay.addLayout(opt1_hdr)
 
         opt1_desc = QLabel(
-            "Deletes the manifest file so Steam natively rediscovers and adopts installed files "
-            "cleanly on next startup without carrying over corrupted state flags."
+            tr("Deletes the manifest file so Steam natively rediscovers and adopts installed files "
+            "cleanly on next startup without carrying over corrupted state flags.")
         )
         opt1_desc.setWordWrap(True)
         opt1_desc.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.75); background: transparent;")
         opt1_lay.addWidget(opt1_desc)
 
-        btn_delete = QPushButton("Delete Manifest (.acf)")
+        btn_delete = QPushButton(tr("Delete Manifest (.acf)"))
         btn_delete.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_delete.setFixedHeight(34)
         btn_delete.setStyleSheet(f"""
@@ -160,11 +161,11 @@ class AtomManifestFixDialog(QDialog):
         opt2_lay.setSpacing(6)
 
         opt2_hdr = QHBoxLayout()
-        opt2_title = QLabel("Mark Update Only")
+        opt2_title = QLabel(tr("Mark Update Only"))
         opt2_title.setStyleSheet("font-size: 10pt; font-weight: bold; color: #FFFFFF; background: transparent;")
         opt2_hdr.addWidget(opt2_title)
 
-        opt2_badge = QLabel("StateFlags = 6")
+        opt2_badge = QLabel(tr("StateFlags = 6"))
         opt2_badge.setStyleSheet("""
             background-color: rgba(255, 255, 255, 0.12);
             color: rgba(255, 255, 255, 0.85);
@@ -178,14 +179,14 @@ class AtomManifestFixDialog(QDialog):
         opt2_lay.addLayout(opt2_hdr)
 
         opt2_desc = QLabel(
-            "Modifies the manifest's StateFlags to 6 so Steam flags an update required to "
-            "verify and download missing files."
+            tr("Modifies the manifest's StateFlags to 6 so Steam flags an update required to "
+            "verify and download missing files.")
         )
         opt2_desc.setWordWrap(True)
         opt2_desc.setStyleSheet("font-size: 8.5pt; color: rgba(255, 255, 255, 0.75); background: transparent;")
         opt2_lay.addWidget(opt2_desc)
 
-        btn_update = QPushButton("Mark Update Only")
+        btn_update = QPushButton(tr("Mark Update Only"))
         btn_update.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_update.setFixedHeight(34)
         btn_update.setStyleSheet("""
@@ -208,7 +209,7 @@ class AtomManifestFixDialog(QDialog):
         layout.addLayout(options_layout)
 
         # Cancel button (full width at the bottom)
-        btn_cancel = QPushButton("Cancel")
+        btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setFixedHeight(34)
         btn_cancel.setStyleSheet("""

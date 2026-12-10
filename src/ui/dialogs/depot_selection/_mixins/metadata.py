@@ -14,6 +14,7 @@ from PyQt6.QtGui import QColor, QPalette
 
 from ui.dialogs.depot_selection import depot_metadata
 from ui.dialogs.depot_selection.rules import format_size
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class DepotMetadataMixin:
             if cached_enrichments:
                 self._apply_depot_enrichments(cached_enrichments)
         except Exception as e:
-            logger.debug(f"[DepotSelection] Could not load cached enrichments: {e}")
+            logger.debug(tr('[DepotSelection] Could not load cached enrichments: {0}').format(e))
 
     def _kick_off_enrichment_check(self) -> None:
         """Start background description/size enrichment for depots that need it."""
@@ -69,7 +70,7 @@ class DepotMetadataMixin:
                     db_depots = app_info.get("depots") or {}
                 cached_enrichments = db.get_depot_enrichments(str(self.app_id)) or {}
         except Exception as e:
-            logger.debug(f"[DepotSelection] Error loading DB info for missing depots: {e}")
+            logger.debug(tr('[DepotSelection] Error loading DB info for missing depots: {0}').format(e))
 
         resolved, missing_to_fetch = depot_metadata.resolve_missing_metadata(
             self.missing_hubcap_depots,
@@ -108,7 +109,7 @@ class DepotMetadataMixin:
                 if updated:
                     self._missing_depots_updated_signal.emit()
             except Exception as e:
-                logger.debug(f"[DepotSelection] Async missing depots fetch error: {e}")
+                logger.debug(tr('[DepotSelection] Async missing depots fetch error: {0}').format(e))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -124,7 +125,7 @@ class DepotMetadataMixin:
                     mname = minfo.get("name")
                     mraw_size = depot_metadata.manifest_size(minfo, self.branch)
                     msize_str = format_size(mraw_size) if mraw_size > 0 else "0 B"
-                    tag = "[Checking]" if getattr(self, "_is_checking_missing_contents", False) else "[Missing]"
+                    tag = tr('[Checking]') if getattr(self, "_is_checking_missing_contents", False) else tr('[Missing]')
                     base_cfg = self._build_config_text(did, minfo)
                     cfg_text = f"{tag}  {base_cfg}"
                     cfg_item = self.table_widget.item(row, 1)
@@ -149,9 +150,9 @@ class DepotMetadataMixin:
                 has_linux = self._has_native_linux_depots()
                 self.linux_button.setEnabled(has_linux)
                 if has_linux:
-                    self.linux_button.setToolTip("Smart select Linux installation (Native Linux if available; excludes media/32-bit)")
+                    self.linux_button.setToolTip(tr("Smart select Linux installation (Native Linux if available; excludes media/32-bit)"))
                 else:
-                    self.linux_button.setToolTip("No native Linux depots available for this game")
+                    self.linux_button.setToolTip(tr("No native Linux depots available for this game"))
 
     def _on_spinner_tick(self):
         """Advances the circular spinner animation angle and requests a redraw."""
@@ -178,7 +179,7 @@ class DepotMetadataMixin:
             key_states: Dict[str, str] = {}
             try:
                 from core import morrenus_api
-                logger.debug(f"[DepotSelection] Checking /contents for App {app_id_str} in background...")
+                logger.debug(tr('[DepotSelection] Checking /contents for App {0} in background...').format(app_id_str))
                 contents_data = morrenus_api.get_manifest_contents(app_id_str, branch=branch_str)
                 if isinstance(contents_data, dict) and "error" not in contents_data:
                     hubcap_depot_ids = contents_data.get("depot_ids", set())
@@ -217,13 +218,13 @@ class DepotMetadataMixin:
                     for did in target_dids:
                         did_str = str(did)
                         if did_str in existing_key_dids and not cached_keys.get(did_str):
-                            logger.info(f"[DepotSelection] Missing depot {did_str} now has an AES decryption key on Hubcap!")
+                            logger.info(tr('[DepotSelection] Missing depot {0} now has an AES decryption key on Hubcap!').format(did_str))
                             needs_bundle_refetch = True
                             break
 
                     # If Hubcap has added keys, refetch the fresh manifest zip to extract Lua keys and manifests
                     if needs_bundle_refetch:
-                        logger.info(f"[DepotSelection] Refetching fresh manifest bundle for App {app_id_str} to extract new keys...")
+                        logger.info(tr('[DepotSelection] Refetching fresh manifest bundle for App {0} to extract new keys...').format(app_id_str))
                         fresh_zip, _ = morrenus_api.download_manifest(app_id_str, branch=branch_str, force_update=True)
                         if fresh_zip and Path(fresh_zip).exists():
                             try:
@@ -241,7 +242,7 @@ class DepotMetadataMixin:
                                             if f_mid:
                                                 recovered[f_did_str] = str(f_mid)
                             except Exception as _pe:
-                                logger.warning(f"[DepotSelection] Error parsing freshly fetched zip: {_pe}")
+                                logger.warning(tr('[DepotSelection] Error parsing freshly fetched zip: {0}').format(_pe))
 
                         cached_keys = DepotKeyManager().get_depot_keys(app_id_str) or {}
                         for did in target_dids:
@@ -272,7 +273,7 @@ class DepotMetadataMixin:
                             if mid:
                                 recovered[did_str] = str(mid)
             except Exception as e:
-                logger.debug(f"[DepotSelection] Background /contents check error: {e}")
+                logger.debug(tr('[DepotSelection] Background /contents check error: {0}').format(e))
             finally:
                 self._missing_contents_checked_signal.emit(
                     {"recovered": recovered, "key_states": key_states}
@@ -312,29 +313,26 @@ class DepotMetadataMixin:
                         # Hubcap holds the key, but the manifest bundle in use
                         # is older than the key. Refetching the bundle picks it
                         # up - that is what the recovery above does.
-                        tag = "[Key Ready]"
+                        tag = tr('[Key Ready]')
                         tip = (
-                            f"Depot {did_str} has a decryption key on Hubcap. "
-                            f"Refresh the manifest bundle to pick it up."
+                            tr('Depot {0} has a decryption key on Hubcap. Refresh the manifest bundle to pick it up.').format(did_str)
                         )
                     elif state == "blacklisted":
-                        tag = "[Unavailable]"
+                        tag = tr('[Unavailable]')
                         tip = (
-                            f"Depot {did_str} decryption key exists on Hubcap but the depot "
-                            f"is omitted or blacklisted from the manifest bundle."
+                            tr('Depot {0} decryption key exists on Hubcap but the depot is omitted or blacklisted from the manifest bundle.').format(did_str)
                         )
                     elif state == "pending":
-                        tag = "[No Key]"
+                        tag = tr('[No Key]')
                         tip = (
-                            f"Hubcap knows depot {did_str} but has not published "
-                            f"a decryption key yet."
+                            tr('Hubcap knows depot {0} but has not published a decryption key yet.').format(did_str)
                         )
                     elif hubcap_status == "missing_key":
-                        tag = "[No Key]"
-                        tip = f"Depot {did_str} has a manifest on Hubcap but lacks an AES decryption key. It cannot be downloaded."
+                        tag = tr('[No Key]')
+                        tip = tr('Depot {0} has a manifest on Hubcap but lacks an AES decryption key. It cannot be downloaded.').format(did_str)
                     else:
-                        tag = "[Missing]"
-                        tip = "Checked: Hubcap does not know this depot yet"
+                        tag = tr('[Missing]')
+                        tip = tr("Checked: Hubcap does not know this depot yet")
 
                     base_cfg = self._build_config_text(did_str, minfo)
                     cfg_text = f"{tag}  {base_cfg}"
@@ -356,7 +354,7 @@ class DepotMetadataMixin:
         if not recovered_dict or not hasattr(self, "table_widget") or not self.table_widget:
             return
 
-        logger.info(f"[DepotSelection] Upgrading {len(recovered_dict)} recovered depot(s) in UI: {list(recovered_dict.keys())}")
+        logger.info(tr('[DepotSelection] Upgrading {0} recovered depot(s) in UI: {1}').format(len(recovered_dict), list(recovered_dict.keys())))
         for did, mid in recovered_dict.items():
             did_str = str(did)
             self._recovered_depots_map[did_str] = str(mid)
@@ -385,7 +383,7 @@ class DepotMetadataMixin:
                             if not d_data.get(k) and v:
                                 d_data[k] = v
             except Exception as e:
-                logger.debug(f"[DepotSelection] DB lookup for recovered depot {did_str} failed: {e}")
+                logger.debug(tr('[DepotSelection] DB lookup for recovered depot {0} failed: {1}').format(did_str, e))
 
             self.depots[did_str] = d_data
 
@@ -413,7 +411,7 @@ class DepotMetadataMixin:
 
                     if config_item:
                         base_txt = self._build_config_text(did_str, d_data)
-                        config_item.setText(f"[Recovered]  {base_txt}")
+                        config_item.setText(tr('[Recovered]  {0}').format(base_txt,))
                         config_item.setFlags(Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled)
                         config_item.setForeground(QColor(255, 255, 255))
                         f = config_item.font()
@@ -454,9 +452,9 @@ class DepotMetadataMixin:
                 has_linux = self._has_native_linux_depots()
                 self.linux_button.setEnabled(has_linux)
                 if has_linux:
-                    self.linux_button.setToolTip("Smart select Linux installation (Native Linux if available; excludes media/32-bit)")
+                    self.linux_button.setToolTip(tr("Smart select Linux installation (Native Linux if available; excludes media/32-bit)"))
                 else:
-                    self.linux_button.setToolTip("No native Linux depots available for this game")
+                    self.linux_button.setToolTip(tr("No native Linux depots available for this game"))
 
     def _start_enrichment_async(self, force: bool = False):
         """Asynchronously queries DB / SteamDB / Store API to enrich any generic or sizeless depots."""
@@ -478,7 +476,7 @@ class DepotMetadataMixin:
                 if not still_unresolved and not force:
                     return
         except Exception as e:
-            logger.debug(f"[DepotSelection] DB cache enrichment lookup error: {e}")
+            logger.debug(tr('[DepotSelection] DB cache enrichment lookup error: {0}').format(e))
 
         import threading
 
@@ -501,7 +499,7 @@ class DepotMetadataMixin:
                     db.save_depot_enrichments(str(self.app_id), depots_info)
                     self._depots_enriched_signal.emit(depots_info)
             except Exception as e:
-                logger.debug(f"[DepotSelection] Background depot enrichment failed: {e}")
+                logger.debug(tr('[DepotSelection] Background depot enrichment failed: {0}').format(e))
 
         t = threading.Thread(target=_worker, daemon=True)
         t.start()
@@ -536,7 +534,7 @@ class DepotMetadataMixin:
                 if role == "missing":
                     curr_config = config_item.text().strip() if config_item else ""
                     if info.get("name") and "Depot " in curr_config:
-                        tag = "[Checking]" if getattr(self, "_is_checking_missing_contents", False) else "[Missing]"
+                        tag = tr('[Checking]') if getattr(self, "_is_checking_missing_contents", False) else tr('[Missing]')
                         config_item.setText(f"{tag}  {info['name']}")
                         f = config_item.font()
                         f.setItalic(True)

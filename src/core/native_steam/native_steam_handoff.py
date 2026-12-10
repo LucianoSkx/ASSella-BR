@@ -9,6 +9,7 @@ Steam to install the game natively, then returns control immediately to
 ASSella without blocking the task runner.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -33,7 +34,7 @@ def check_slssteam_active() -> bool:
         from utils.slssteam_integration import is_slssteam_process_active
         return is_slssteam_process_active()
     except Exception as e:
-        logger.debug(f"[NativeHandoff] check_slssteam_active: {e}")
+        logger.debug(tr('[NativeHandoff] check_slssteam_active: {0}').format(e))
         return False
 
 
@@ -104,11 +105,11 @@ def send_sls_api(command: str) -> bool:
         from utils.slssteam_integration import _slssteam_api_send
         ok = _slssteam_api_send(command)
         if ok:
-            logger.info(f"[SteamHandoff] SLS sent: {command!r}")
+            logger.info(tr('[SteamHandoff] SLS sent: {0!r}').format(command))
             return True
-        logger.warning(f"[SteamHandoff] SLS pipe write failed or pipe unavailable for: {command!r}")
+        logger.warning(tr('[SteamHandoff] SLS pipe write failed or pipe unavailable for: {0r}').format(command))
     except Exception as e:
-        logger.warning(f"[SteamHandoff] SLS send failed: {e}")
+        logger.warning(tr('[SteamHandoff] SLS send failed: {0}').format(e))
     return False
 
 
@@ -121,7 +122,7 @@ def deploy_bundled_plugins(plugins_dir: Path) -> bool:
             logger.info(f"[SteamHandoff] {m}")
         return ok
     except Exception as e:
-        logger.error(f"[SteamHandoff] Failed deploying plugins: {e}")
+        logger.error(tr('[SteamHandoff] Failed deploying plugins: {0}').format(e))
         return False
 
 
@@ -185,7 +186,7 @@ def sync_manifests_to_depotcache(appid: str, dest_path: str = "") -> int:
                         data = tolerant_read_zip_member(zf, name, zip_path=str(zip_path))
                         data = sanitize_manifest_bytes(data)
                         if not is_valid_manifest(data):
-                            logger.warning(f"[SteamHandoff] Skipping invalid manifest {name} in {zip_path.name}")
+                            logger.warning(tr('[SteamHandoff] Skipping invalid manifest {0} in {1}').format(name, zip_path.name))
                             continue
                         base_name = os.path.basename(name)
                         for ddir in depotcache_dirs:
@@ -195,11 +196,11 @@ def sync_manifests_to_depotcache(appid: str, dest_path: str = "") -> int:
                                 if not target.exists() or target.stat().st_size != len(data):
                                     target.write_bytes(data)
                                     copied += 1
-                                    logger.info(f"[SteamHandoff] Synced manifest to depotcache: {target}")
+                                    logger.info(tr('[SteamHandoff] Synced manifest to depotcache: {0}').format(target))
                             except OSError as e:
-                                logger.debug(f"[SteamHandoff] Failed writing manifest to {ddir}: {e}")
+                                logger.debug(tr('[SteamHandoff] Failed writing manifest to {0}: {1}').format(ddir, e))
         except Exception as e:
-            logger.debug(f"[SteamHandoff] Error reading zip {zip_path}: {e}")
+            logger.debug(tr('[SteamHandoff] Error reading zip {0}: {1}').format(zip_path, e))
 
     return copied
 
@@ -258,7 +259,7 @@ def perform_steam_handoff(
                 _emit(f"Cleaning up stale stub ACF: {acf_path}")
                 acf_path.unlink()
         except OSError as e:
-            logger.warning(f"[SteamHandoff] Error checking existing ACF: {e}")
+            logger.warning(tr('[SteamHandoff] Error checking existing ACF: {0}').format(e))
 
     # 3. Retrieve depot keys and manifest GIDs (cache-first via _fetch_hubcap_keys)
     from core.tasks.native_steam_download_task import NativeSteamDownloadTask
@@ -326,8 +327,7 @@ def perform_steam_handoff(
         )
         _emit(f"Warning: {unkeyed_warning}")
         logger.warning(
-            f"[SteamHandoff] Excluded {len(unkeyed_depots)} unkeyed depot(s) "
-            f"for {appid}: {unkeyed_depots}"
+            tr('[SteamHandoff] Excluded {0} unkeyed depot(s) for {1}: {2}').format(len(unkeyed_depots), appid, unkeyed_depots)
         )
         if warnings_out is not None:
             warnings_out.append(unkeyed_warning)
@@ -404,11 +404,11 @@ def perform_steam_handoff(
             from utils.slssteam_integration import _silent_background_retry_pipe
             _silent_background_retry_pipe(appid, library_index, max_retries=6, library_path=dest_path)
         except Exception as e:
-            logger.debug(f"[SteamHandoff] Error scheduling background retry: {e}")
+            logger.debug(tr('[SteamHandoff] Error scheduling background retry: {0}').format(e))
 
         sent_pipe = send_sls_api(f"install|{appid}|{library_index}")
         if not sent_pipe:
-            logger.warning(f"[SteamHandoff] Named pipe send failed for {appid}; config is written, Steam will pick it up on start.")
+            logger.warning(tr('[SteamHandoff] Named pipe send failed for {0}; config is written, Steam will pick it up on start.').format(appid))
 
         success_msg = (
             f"Successfully handed off {game_name} ({appid}) to Steam! "
@@ -478,9 +478,9 @@ def perform_steam_handoff(
                                 shutil.rmtree(m_path, ignore_errors=True)
                             else:
                                 m_path.unlink(missing_ok=True)
-                            logger.info(f"[SteamHandoff] Cleaned legacy ACCELA marker {m_path}")
+                            logger.info(tr('[SteamHandoff] Cleaned legacy ACCELA marker {0}').format(m_path))
         except Exception as e:
-            logger.debug(f"[SteamHandoff] Could not clean legacy marker: {e}")
+            logger.debug(tr('[SteamHandoff] Could not clean legacy marker: {0}').format(e))
 
         # Clean legacy .depot file and update status cache
         try:
@@ -488,9 +488,9 @@ def perform_steam_handoff(
             depot_file = Path(get_base_path()) / "depots" / f"{appid}.depot"
             if depot_file.exists():
                 depot_file.unlink()
-                logger.info(f"[SteamHandoff] Removed legacy depot file {depot_file}")
+                logger.info(tr('[SteamHandoff] Removed legacy depot file {0}').format(depot_file))
         except Exception as e:
-            logger.debug(f"[SteamHandoff] Failed to remove legacy depot file: {e}")
+            logger.debug(tr('[SteamHandoff] Failed to remove legacy depot file: {0}').format(e))
 
         try:
             from utils.settings import get_settings
@@ -499,7 +499,7 @@ def perform_steam_handoff(
         except Exception:
             pass
     except Exception as e:
-        logger.warning(f"[SteamHandoff] Could not register into plugin_library: {e}")
+        logger.warning(tr('[SteamHandoff] Could not register into plugin_library: {0}').format(e))
 
     _emit(success_msg)
     return True, success_msg

@@ -5,6 +5,7 @@ When ACCELA is invoked with ZIP file arguments, this module takes over
 to provide a simplified CLI experience without the main window.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import shutil
@@ -152,7 +153,7 @@ def _clean_shutdown(app: QApplication):
 def _print_cli_help(console: Console):
     """Print formatted CLI command reference."""
     panel = Panel(
-        "[bold white]ASSella CLI — Command Reference[/bold white]\n\n"
+        tr("[bold white]ASSella CLI — Command Reference[/bold white]\n\n"
         "[bold cyan]Usage:[/bold cyan] assella -cli <command> [arguments] [options]\n\n"
         "[bold yellow]Commands:[/bold yellow]\n"
         "  [bold green]update-all[/bold green]                Check for updates across all installed ASSella games\n"
@@ -165,7 +166,7 @@ def _print_cli_help(console: Console):
         "  [cyan]--auto, --smart[/cyan]           Auto-select recommended depots for current OS\n"
         "  [cyan]--all[/cyan]                     Select all available depots\n"
         "  [cyan]--branch <name>[/cyan]           Specify target Steam branch (e.g. public, beta)\n"
-        "  [cyan]--dest <path>[/cyan]             Custom destination folder\n",
+        "  [cyan]--dest <path>[/cyan]             Custom destination folder\n"),
         title="[bold magenta]ASSella Command Line Interface[/bold magenta]",
         border_style="magenta",
     )
@@ -211,7 +212,7 @@ def run_download_with_rich_progress(
 
     def on_task_progress_msg(msg: str):
         if any(w in msg.lower() for w in ("error", "warning", "lancache", "fallback", "skipped")):
-            progress.console.print(f"[yellow]{msg}[/yellow]")
+            progress.console.print(tr('[yellow]{0}[/yellow]').format(msg))
         logger.debug(f"[DepotDownloader] {msg}")
 
     download_task.progress_percentage.connect(on_pct)
@@ -239,11 +240,11 @@ def run_download_with_rich_progress(
             loop.exec()
     except (KeyboardInterrupt, SystemExit):
         download_task.stop()
-        progress.console.print("\n[yellow]Download cancelled by user. Terminating background downloader...[/yellow]")
+        progress.console.print(tr("\n[yellow]Download cancelled by user. Terminating background downloader...[/yellow]"))
         return False
 
     if error_holder[0]:
-        console.print(f"[bold red]Download error: {error_holder[0][1]}[/bold red]")
+        console.print(tr('[bold red]Download error: {0}[/bold red]').format(error_holder[0][1]))
         return False
 
     return True
@@ -254,7 +255,7 @@ def run_cli_update_check(logger: logging.Logger, console: Optional[Console] = No
     if console is None:
         console = Console()
 
-    console.print(Panel("[bold magenta]ASSella Library Update Check[/bold magenta]", border_style="magenta"))
+    console.print(Panel(tr("[bold magenta]ASSella Library Update Check[/bold magenta]"), border_style="magenta"))
 
     from managers.game_manager import GameManager
     from core.tasks.manifest_check_task import ManifestCheckTask
@@ -276,10 +277,10 @@ def run_cli_update_check(logger: logging.Logger, console: Optional[Console] = No
     ]
 
     if not accela_games:
-        console.print("[yellow]No ASSella-managed games found in Steam libraries.[/yellow]")
+        console.print(tr("[yellow]No ASSella-managed games found in Steam libraries.[/yellow]"))
         return 0
 
-    console.print(f"Found [bold cyan]{len(accela_games)}[/bold cyan] managed game(s). Checking for updates...")
+    console.print(tr('Found [bold cyan]{0}[/bold cyan] managed game(s). Checking for updates...').format(len(accela_games)))
 
     check_results: Dict[str, str] = {}
     task = ManifestCheckTask(accela_games, trigger="USER_MANUAL")
@@ -308,7 +309,7 @@ def run_cli_update_check(logger: logging.Logger, console: Optional[Console] = No
         try:
             task.run()
         except Exception as e:
-            console.print(f"[bold red]Update check error: {e}[/bold red]")
+            console.print(tr('[bold red]Update check error: {0}[/bold red]').format(e))
             return 1
 
     get_update_cache().save()
@@ -320,11 +321,11 @@ def run_cli_update_check(logger: logging.Logger, console: Optional[Console] = No
         border_style="bright_black",
         show_header=True,
     )
-    table.add_column("#", style="bold cyan", justify="right", width=4)
-    table.add_column("AppID", style="green", width=12)
-    table.add_column("Game Name", style="white", min_width=25)
-    table.add_column("Installed Build", style="yellow", justify="center", width=16)
-    table.add_column("Status", justify="center", width=22)
+    table.add_column(tr("#"), style="bold cyan", justify="right", width=4)
+    table.add_column(tr("AppID"), style="green", width=12)
+    table.add_column(tr("Game Name"), style="white", min_width=25)
+    table.add_column(tr("Installed Build"), style="yellow", justify="center", width=16)
+    table.add_column(tr("Status"), justify="center", width=22)
 
     up_to_date_count = 0
     update_avail_count = 0
@@ -337,23 +338,23 @@ def run_cli_update_check(logger: logging.Logger, console: Optional[Console] = No
         status_code = check_results.get(aid, "cannot_determine")
 
         if status_code == "up_to_date":
-            status_text = "[green]✓ Up to date[/green]"
+            status_text = tr("[green]✓ Up to date[/green]")
             up_to_date_count += 1
         elif status_code == "update_available":
-            status_text = "[bold yellow]▲ Update Available[/bold yellow]"
+            status_text = tr("[bold yellow]▲ Update Available[/bold yellow]")
             update_avail_count += 1
         elif status_code == "at0m":
             status_text = "[cyan]AT0-M[/cyan]"
             up_to_date_count += 1
         else:
-            status_text = "[dim]? Unknown[/dim]"
+            status_text = tr("[dim]? Unknown[/dim]")
             unknown_count += 1
 
         table.add_row(str(idx), aid, name, build, status_text)
 
     console.print()
     console.print(table)
-    summary_str = f"[bold white]Summary:[/] [green]{up_to_date_count} Up to date[/green] • [bold yellow]{update_avail_count} Update(s) available[/bold yellow]"
+    summary_str = tr('[bold white]Summary:[/] [green]{0} Up to date[/green] • [bold yellow]{1} Update(s) available[/bold yellow]').format(up_to_date_count, update_avail_count)
     if unknown_count:
         summary_str += f" • [dim]{unknown_count} Unknown[/dim]"
     console.print(summary_str)
@@ -372,7 +373,7 @@ def run_cli_library_search(query: str, logger: logging.Logger, console: Optional
         def __init__(self):
             self.settings = get_settings()
 
-    with console.status(f"[bold cyan]Searching local Steam libraries for '{query}'...[/bold cyan]"):
+    with console.status(tr("[bold cyan]Searching local Steam libraries for '{0}'...[/bold cyan]").format(query)):
         game_manager = GameManager(MockMainWindow())
         game_manager._perform_scan()
 
@@ -385,20 +386,20 @@ def run_cli_library_search(query: str, logger: logging.Logger, console: Optional
             matches.append(g)
 
     if not matches:
-        console.print(f"[yellow]No installed games found matching '{query}'.[/yellow]")
+        console.print(tr("[yellow]No installed games found matching '{0}'.[/yellow]").format(query))
         return 0
 
     table = Table(
-        title=f"[bold white]Local Library Games matching '{query}'[/bold white]" if query else "[bold white]Installed Steam Games[/bold white]",
+        title=tr("[bold white]Local Library Games matching '{0}'[/bold white]").format(query) if query else "[bold white]Installed Steam Games[/bold white]",
         header_style="bold magenta",
         border_style="bright_black",
         show_header=True,
     )
-    table.add_column("AppID", style="green", width=12)
-    table.add_column("Game Name", style="white", min_width=25)
-    table.add_column("Build ID", style="yellow", justify="center", width=14)
-    table.add_column("Mode", justify="center", width=12)
-    table.add_column("Library Path", style="dim", min_width=30)
+    table.add_column(tr("AppID"), style="green", width=12)
+    table.add_column(tr("Game Name"), style="white", min_width=25)
+    table.add_column(tr("Build ID"), style="yellow", justify="center", width=14)
+    table.add_column(tr("Mode"), justify="center", width=12)
+    table.add_column(tr("Library Path"), style="dim", min_width=30)
 
     for g in matches:
         aid = str(g.get("appid", "-"))
@@ -417,7 +418,7 @@ def run_cli_library_search(query: str, logger: logging.Logger, console: Optional
 
     console.print()
     console.print(table)
-    console.print(f"[dim]Found {len(matches)} matching installed game(s).[/dim]")
+    console.print(tr('[dim]Found {0} matching installed game(s).[/dim]').format(len(matches)))
     return 0
 
 
@@ -429,12 +430,12 @@ def run_cli_manifest_search(query: str, logger: logging.Logger, console: Optiona
     from core import morrenus_api
     from utils.search_ranking import filter_and_rank_results
 
-    with console.status(f"[bold cyan]Searching Hubcap manifests for '{query}'...[/bold cyan]"):
+    with console.status(tr("[bold cyan]Searching Hubcap manifests for '{0}'...[/bold cyan]").format(query)):
         res = morrenus_api.search_games(query)
 
     if not isinstance(res, dict) or ("results" not in res and "games" not in res):
         err = res.get("error") if isinstance(res, dict) else "Unknown API error"
-        console.print(f"[bold red]Search failed: {err}[/bold red]")
+        console.print(tr('[bold red]Search failed: {0}[/bold red]').format(err))
         return 1
 
     raw_results = res.get("results") or res.get("games") or []
@@ -442,20 +443,20 @@ def run_cli_manifest_search(query: str, logger: logging.Logger, console: Optiona
     results = ranked_dict.get("results", [])
 
     if not results:
-        console.print(f"[yellow]No games found on Hubcap matching '{query}'.[/yellow]")
+        console.print(tr("[yellow]No games found on Hubcap matching '{0}'.[/yellow]").format(query))
         return 0
 
     table = Table(
-        title=f"[bold white]Hubcap Manifest Search: '{query}'[/bold white]",
+        title=tr("[bold white]Hubcap Manifest Search: '{0}'[/bold white]").format(query),
         header_style="bold magenta",
         border_style="bright_black",
         show_header=True,
     )
-    table.add_column("#", style="bold cyan", justify="right", width=4)
-    table.add_column("AppID", style="green", width=12)
-    table.add_column("Game Title", style="white", min_width=30)
-    table.add_column("Uploaded Date", style="dim", justify="center", width=15)
-    table.add_column("Manifest Status", justify="center", width=18)
+    table.add_column(tr("#"), style="bold cyan", justify="right", width=4)
+    table.add_column(tr("AppID"), style="green", width=12)
+    table.add_column(tr("Game Title"), style="white", min_width=30)
+    table.add_column(tr("Uploaded Date"), style="dim", justify="center", width=15)
+    table.add_column(tr("Manifest Status"), justify="center", width=18)
 
     for idx, item in enumerate(results[:25], start=1):
         aid = str(item.get("game_id") or item.get("appid") or "-")
@@ -468,8 +469,7 @@ def run_cli_manifest_search(query: str, logger: logging.Logger, console: Optiona
     console.print()
     console.print(table)
     console.print(
-        f"[dim]Showing {min(len(results), 25)} of {len(results)} match(es). "
-        f"To download: [bold cyan]assella -cli download <AppID>[/bold cyan][/dim]"
+        tr('[dim]Showing {0} of {1} match(es). To download: [bold cyan]assella -cli download <AppID>[/bold cyan][/dim]').format(min(len(results), 25), len(results))
     )
     return 0
 
@@ -502,30 +502,30 @@ def run_cli_download_flow(
         from core import morrenus_api
         from utils.search_ranking import filter_and_rank_results
 
-        with console.status(f"[bold cyan]Searching Hubcap for '{query_or_appid}'...[/bold cyan]"):
+        with console.status(tr("[bold cyan]Searching Hubcap for '{0}'...[/bold cyan]").format(query_or_appid)):
             res = morrenus_api.search_games(query_or_appid)
         raw = res.get("results") or res.get("games") or [] if isinstance(res, dict) else []
         ranked = filter_and_rank_results(raw, query_or_appid, filter_blacklist=True).get("results", [])
 
         if not ranked:
-            console.print(f"[bold red]No games found on Hubcap matching '{query_or_appid}'.[/bold red]")
+            console.print(tr("[bold red]No games found on Hubcap matching '{0}'.[/bold red]").format(query_or_appid))
             return 1
 
         if len(ranked) == 1:
             item = ranked[0]
             appid = int(item.get("game_id") or item.get("appid"))
             game_title = str(item.get("game_name") or "")
-            console.print(f"[green]Found game:[/] [bold white]{game_title}[/] (AppID: {appid})")
+            console.print(tr('[green]Found game:[/] [bold white]{0}[/] (AppID: {1})').format(game_title, appid))
         else:
             table = Table(
-                title=f"[bold white]Search Results for '{query_or_appid}'[/bold white]",
+                title=tr("[bold white]Search Results for '{0}'[/bold white]").format(query_or_appid),
                 header_style="bold magenta",
                 border_style="bright_black",
                 show_header=True,
             )
-            table.add_column("#", style="bold cyan", justify="right", width=4)
-            table.add_column("AppID", style="green", width=12)
-            table.add_column("Game Title", style="white", min_width=30)
+            table.add_column(tr("#"), style="bold cyan", justify="right", width=4)
+            table.add_column(tr("AppID"), style="green", width=12)
+            table.add_column(tr("Game Title"), style="white", min_width=30)
             for idx, item in enumerate(ranked[:15], start=1):
                 aid = str(item.get("game_id") or item.get("appid") or "-")
                 title = str(item.get("game_name") or "Unknown")
@@ -539,12 +539,12 @@ def run_cli_download_flow(
             else:
                 try:
                     choice = Prompt.ask(
-                        f"[bold magenta]Select game to download [1-{min(len(ranked), 15)}][/bold magenta]",
+                        tr('[bold magenta]Select game to download [1-{0}][/bold magenta]').format(min(len(ranked), 15)),
                         default="1",
                         console=console,
                     )
                 except (EOFError, KeyboardInterrupt):
-                    console.print("\n[yellow]Cancelled.[/yellow]")
+                    console.print(tr("\n[yellow]Cancelled.[/yellow]"))
                     return 0
 
                 val = choice.strip()
@@ -555,11 +555,11 @@ def run_cli_download_flow(
                     appid = int(item.get("game_id") or item.get("appid"))
                     game_title = str(item.get("game_name") or "")
                 else:
-                    console.print("[bold red]Invalid selection.[/bold red]")
+                    console.print(tr("[bold red]Invalid selection.[/bold red]"))
                     return 1
 
     if not appid:
-        console.print("[bold red]Could not determine valid AppID.[/bold red]")
+        console.print(tr("[bold red]Could not determine valid AppID.[/bold red]"))
         return 1
 
     # 2. Smart Branch Choose
@@ -572,28 +572,28 @@ def run_cli_download_flow(
         if auto_depots or not sys.stdin.isatty():
             target_branch = get_selected_branch(appid)
         else:
-            with console.status(f"[bold cyan]Checking Steam branches for AppID {appid}...[/bold cyan]"):
+            with console.status(tr('[bold cyan]Checking Steam branches for AppID {0}...[/bold cyan]').format(appid)):
                 branches = get_app_branches(str(appid))
             if branches and len(branches) > 1:
                 chosen = select_branch(str(appid), branches, console=console)
                 if not chosen:
-                    console.print("[yellow]Branch selection cancelled. Aborting.[/yellow]")
+                    console.print(tr("[yellow]Branch selection cancelled. Aborting.[/yellow]"))
                     return 0
                 target_branch = chosen
             else:
                 target_branch = get_selected_branch(appid)
 
-    console.print(f"[bold cyan]Branch:[/] [white]{target_branch}[/white]")
+    console.print(tr('[bold cyan]Branch:[/] [white]{0}[/white]').format(target_branch))
 
     # 3. Download Manifest
-    with console.status(f"[bold green]Fetching manifest for AppID {appid} (branch: {target_branch})...[/bold green]"):
+    with console.status(tr('[bold green]Fetching manifest for AppID {0} (branch: {1})...[/bold green]').format(appid, target_branch)):
         zip_path, err = download_manifest(str(appid), branch=target_branch)
 
     if err or not zip_path:
-        console.print(f"[bold red]Failed to download manifest bundle: {err or 'Unknown error'}[/bold red]")
+        console.print(tr('[bold red]Failed to download manifest bundle: {0}[/bold red]').format(err or 'Unknown error'))
         return 1
 
-    console.print(f"[green]✓ Manifest downloaded:[/] [dim]{os.path.basename(zip_path)}[/dim]")
+    console.print(tr('[green]✓ Manifest downloaded:[/] [dim]{0}[/dim]').format(os.path.basename(zip_path)))
 
     # 4. Parse ZIP via ProcessZipTask
     from core.tasks.process_zip_task import ProcessZipTask
@@ -613,7 +613,7 @@ def run_cli_download_flow(
 
     game_data = game_data_holder[0]
     if not game_data or not game_data.get("depots"):
-        console.print("[bold red]Error: No downloadable depots found in manifest bundle.[/bold red]")
+        console.print(tr("[bold red]Error: No downloadable depots found in manifest bundle.[/bold red]"))
         return 1
 
     game_name = game_data.get("game_name") or game_title or f"AppID {appid}"
@@ -627,15 +627,15 @@ def run_cli_download_flow(
 
     if all_depots:
         selected_depots = list(depots.keys())
-        console.print(f"[yellow]Selected all {len(selected_depots)} depot(s).[/yellow]")
+        console.print(tr('[yellow]Selected all {0} depot(s).[/yellow]').format(len(selected_depots)))
     elif auto_depots:
         selected_depots = rec_depots or list(depots.keys())
-        console.print(f"[green]Smart-selected {len(selected_depots)} recommended depot(s) for {platform}.[/green]")
+        console.print(tr('[green]Smart-selected {0} recommended depot(s) for {1}.[/green]').format(len(selected_depots), platform))
     else:
         # Interactive selection menu via Rich with smart recommendations
         selected_depots = select_depots(str(appid), game_name, depots, console=console, recommended=rec_depots)
         if not selected_depots:
-            console.print("[yellow]Depot selection cancelled. Aborting download.[/yellow]")
+            console.print(tr("[yellow]Depot selection cancelled. Aborting download.[/yellow]"))
             return 0
 
     # 6. Destination Path Selection
@@ -648,10 +648,10 @@ def run_cli_download_flow(
             target_dest = select_destination_path(console=console)
 
     if not target_dest:
-        console.print("[yellow]Destination folder not selected. Aborting download.[/yellow]")
+        console.print(tr("[yellow]Destination folder not selected. Aborting download.[/yellow]"))
         return 0
 
-    console.print(f"[bold cyan]Install target:[/] [green]{target_dest}[/green]")
+    console.print(tr('[bold cyan]Install target:[/] [green]{0}[/green]').format(target_dest))
 
     # 7. Start Download using DepotDownloader with Rich Live Progress
     game_data["selected_depots_list"] = selected_depots
@@ -663,17 +663,13 @@ def run_cli_download_flow(
         return 1
 
     # 8. Post-Processing
-    console.print("[bold cyan]Running post-processing (SLSsteam, manifests, emulator)...[/bold cyan]")
+    console.print(tr("[bold cyan]Running post-processing (SLSsteam, manifests, emulator)...[/bold cyan]"))
     settings = get_settings()
     cli_task_mgr = CLITaskManager(settings, logger)
     cli_task_mgr.run_post_processing(game_data, download_task, target_dest)
 
     panel = Panel(
-        f"[bold green]Successfully installed {game_name}![/bold green]\n\n"
-        f"• [bold white]AppID:[/bold white] {appid}\n"
-        f"• [bold white]Path:[/bold white] {target_dest}\n"
-        f"• [bold white]Depots:[/bold white] {len(selected_depots)} downloaded\n"
-        f"• [bold white]Branch:[/bold white] {target_branch}",
+        tr('[bold green]Successfully installed {0}![/bold green]\n\n• [bold white]AppID:[/bold white] {1}\n• [bold white]Path:[/bold white] {2}\n• [bold white]Depots:[/bold white] {3} downloaded\n• [bold white]Branch:[/bold white] {4}').format(game_name, appid, target_dest, len(selected_depots), target_branch),
         title="[bold magenta]ASSella Installation Complete[/bold magenta]",
         border_style="green",
     )
@@ -728,7 +724,7 @@ def run_cli_dispatcher(
 
     if first in ("search", "find"):
         if len(cli_args) < 2:
-            console.print("[bold red]Error: 'search' requires a search term (e.g. assella -cli search Elden)[/bold red]")
+            console.print(tr("[bold red]Error: 'search' requires a search term (e.g. assella -cli search Elden)[/bold red]"))
             _clean_shutdown(app)
             return 1
         query = " ".join(cli_args[1:])
@@ -741,7 +737,7 @@ def run_cli_dispatcher(
         if not sub_args or any(a in ("-h", "--help", "help") for a in sub_args):
             console.print(
                 Panel(
-                    "[bold white]ASSella CLI — Download Command[/bold white]\n\n"
+                    tr("[bold white]ASSella CLI — Download Command[/bold white]\n\n"
                     "[bold cyan]Usage:[/bold cyan] assella -cli download <title|appid> [options]\n\n"
                     "[bold yellow]Options:[/bold yellow]\n"
                     "  [green]--auto, --smart[/green]    Auto-select recommended depots for current OS\n"
@@ -751,7 +747,7 @@ def run_cli_dispatcher(
                     "[bold yellow]Examples:[/bold yellow]\n"
                     "  assella -cli download 1091500 --smart\n"
                     "  assella -cli download \"Hollow Knight\" --branch beta\n"
-                    "  assella -cli download 2868840 --dest /mnt/games",
+                    "  assella -cli download 2868840 --dest /mnt/games"),
                     title="[bold magenta]Download Options[/bold magenta]",
                     border_style="magenta",
                 )
@@ -784,7 +780,7 @@ def run_cli_dispatcher(
 
         target_query = " ".join(target_tokens).strip()
         if not target_query:
-            console.print("[bold red]Error: No game name or AppID provided to download.[/bold red]")
+            console.print(tr("[bold red]Error: No game name or AppID provided to download.[/bold red]"))
             _clean_shutdown(app)
             return 1
 
@@ -818,7 +814,7 @@ def run_cli_dispatcher(
         return code
 
     # If first argument is unquoted title, default to search & download
-    console.print(f"[dim]Interpreting command as: download '{' '.join(cli_args)}'[/dim]")
+    console.print(tr("[dim]Interpreting command as: download '{0}'[/dim]").format(' '.join(cli_args)))
     code = run_cli_download_flow(" ".join(cli_args), logger=logger, console=console)
     _clean_shutdown(app)
     return code
@@ -835,7 +831,7 @@ def run_cli_mode(
     console = Console()
 
     logger.info("=" * 50)
-    logger.info("ACCELA CLI Mode")
+    logger.info(tr("ACCELA CLI Mode"))
     logger.info("=" * 50)
 
     fix_greenluma_offline_mode()
@@ -885,7 +881,7 @@ def run_cli_mode(
         game_data = game_data_holder[0]
         if not game_data or not game_data.get("depots"):
             logger.warning(
-                f"No depots found in {os.path.basename(zip_path) if zip_path else 'Unknown'}"
+                tr('No depots found in {0}').format(os.path.basename(zip_path) if zip_path else 'Unknown')
             )
             continue
 
@@ -898,7 +894,7 @@ def run_cli_mode(
         )
 
         if not selected_depots:
-            logger.info("Depot selection cancelled or no depots selected, skipping this ZIP")
+            logger.info(tr("Depot selection cancelled or no depots selected, skipping this ZIP"))
             continue
 
         if (
@@ -912,7 +908,7 @@ def run_cli_mode(
 
         dest_path = get_destination_path_cli()
         if not dest_path:
-            logger.info("Destination folder not selected, skipping this ZIP")
+            logger.info(tr("Destination folder not selected, skipping this ZIP"))
             continue
 
         game_data["selected_depots_list"] = selected_depots
@@ -922,17 +918,17 @@ def run_cli_mode(
             download_task, game_data, selected_depots, dest_path, console, logger
         )
         if not success:
-            logger.error(f"Download failed for {game_data.get('game_name')}")
+            logger.error(tr('Download failed for {0}').format(game_data.get('game_name')))
             continue
 
         cli_task_manager = CLITaskManager(settings, logger)
         cli_task_manager.run_post_processing(game_data, download_task, dest_path)
 
         if game_data:
-            logger.info(f"Download complete: {game_data.get('game_name', 'Unknown')}")
+            logger.info(tr('Download complete: {0}').format(game_data.get('game_name', 'Unknown')))
 
     logger.info(f"\n{'=' * 50}")
-    logger.info(f"All {total_zips} ZIP(s) processed")
+    logger.info(tr('All {0} ZIP(s) processed').format(total_zips))
     logger.info(f"{'=' * 50}")
 
     _clean_shutdown(app)
@@ -970,7 +966,7 @@ class CLITaskManager:
         size_on_disk = 0
         if self.download_task:
             size_on_disk = self.download_task.total_download_size_for_this_job
-            self.logger.info(f"Retrieved SizeOnDisk from download task: {size_on_disk}")
+            self.logger.info(tr('Retrieved SizeOnDisk from download task: {0}').format(size_on_disk))
 
         # Move manifests to depotcache FIRST — depotcache must be populated before
         # the SLS install|appid|index command fires so Steam can verify local files.
@@ -1004,12 +1000,11 @@ class CLITaskManager:
 
             if not is_component_available("goldberg"):
                 self.logger.warning(
-                    "Goldberg is not downloaded - skipping auto-apply. "
-                    "Enable it from Settings -> Tools -> Optional Components."
+                    tr('Goldberg is not downloaded - skipping auto-apply. Enable it from Settings -> Tools -> Optional Components.')
                 )
             else:
                 game_directory = get_game_directory(self.current_dest_path, self.game_data)
-                self.logger.info("Auto-applying Goldberg after download completion")
+                self.logger.info(tr("Auto-applying Goldberg after download completion"))
                 self._apply_goldberg(
                     game_directory,
                     str(self.game_data.get("appid", "")),
@@ -1029,7 +1024,7 @@ class CLITaskManager:
             is_dlc_only = is_dlc_only_mode(str(appid))
 
         if steamless_enabled and not is_dlc_only and not self._is_current_job_linux():
-            self.logger.info("Steamless is enabled, starting DRM removal...")
+            self.logger.info(tr("Steamless is enabled, starting DRM removal..."))
             self._run_steamless()
 
         # Achievement generation
@@ -1037,7 +1032,7 @@ class CLITaskManager:
             "generate_achievements", False, type=bool
         )
         if achievements_enabled:
-            self.logger.info("Achievement generation is enabled...")
+            self.logger.info(tr("Achievement generation is enabled..."))
             self._run_achievement_generation()
 
         # EOSProxy auto-apply
@@ -1049,26 +1044,26 @@ class CLITaskManager:
                     status = EOSDetector.get_proxy_status(game_directory)
                     if status in ("inactive", "stale"):
                         if EOSDetector.apply_proxy(game_directory):
-                            self.logger.info(f"Automatically applied EOSProxy to {game_directory}")
+                            self.logger.info(tr('Automatically applied EOSProxy to {0}').format(game_directory))
             except Exception as e:
-                self.logger.debug(f"Error applying EOSProxy in CLI: {e}")
+                self.logger.debug(tr('Error applying EOSProxy in CLI: {0}').format(e))
 
         # GreenLuma AppList files (Windows + GreenLuma wrapper)
         if self.slssteam_mode_was_active:
             if sys.platform == "win32":
                 self.logger.info(
-                    "Windows GreenLuma wrapper active. Creating AppList files..."
+                    tr("Windows GreenLuma wrapper active. Creating AppList files...")
                 )
                 self._create_greenluma_files()
             elif sys.platform == "linux":
                 self.logger.info(
-                    "Linux Steam integration active, GreenLuma files skipped"
+                    tr("Linux Steam integration active, GreenLuma files skipped")
                 )
                 from utils.yaml_config_manager import is_slssteam_config_management_enabled
                 if is_slssteam_config_management_enabled():
                     self._add_appids_to_slssteam_config()
 
-        self.logger.info("All post-processing steps completed")
+        self.logger.info(tr("All post-processing steps completed"))
 
     def _create_acf_file(self, size_on_disk: int):
         """Create Steam ACF manifest file"""
@@ -1082,13 +1077,13 @@ class CLITaskManager:
             from utils.assella_metadata import write_accela_metadata
             write_accela_metadata(self.current_dest_path, self.game_data, size_on_disk)
         except Exception as e:
-            self.logger.error(f"Failed to write metadata JSON file: {e}")
+            self.logger.error(tr('Failed to write metadata JSON file: {0}').format(e))
 
         # 2. If ACF-Independent mode is active, delegate manifest creation entirely to Steam natively
         try:
             from utils.slssteam_integration import install_via_sls, _experimental_mode_enabled
             if _experimental_mode_enabled():
-                self.logger.info("ACF-Independent Mode is active. Delegating manifest creation to Steam natively.")
+                self.logger.info(tr("ACF-Independent Mode is active. Delegating manifest creation to Steam natively."))
                 if appid and appid not in ("0", "N/A", "unknown"):
                     install_via_sls(
                         appid=str(appid),
@@ -1099,17 +1094,17 @@ class CLITaskManager:
                     )
                 return
         except Exception as e:
-            self.logger.error(f"Error in SLSsteam install flow for {appid}: {e}")
+            self.logger.error(tr('Error in SLSsteam install flow for {0}: {1}').format(appid, e))
 
         # 3. Fallback: Write standard Steam .acf manifest file when experimental mode is disabled
         if appid:
             from utils.dlc_helpers import is_dlc_only_mode
             is_dlc_only = is_dlc_only_mode(str(appid))
             if is_dlc_only:
-                self.logger.info("DLC Only mode active. Skipping base game .acf manifest generation.")
+                self.logger.info(tr("DLC Only mode active. Skipping base game .acf manifest generation."))
                 return
 
-        self.logger.info("Generating Steam .acf manifest file...")
+        self.logger.info(tr("Generating Steam .acf manifest file..."))
 
         try:
             acf_path = write_acf_file(
@@ -1120,9 +1115,9 @@ class CLITaskManager:
                 log_proton=True,
             )
             if acf_path:
-                self.logger.info(f"Created .acf file at {acf_path}")
+                self.logger.info(tr('Created .acf file at {0}').format(acf_path))
         except OSError as e:
-            self.logger.error(f"Error creating .acf file: {e}")
+            self.logger.error(tr('Error creating .acf file: {0}').format(e))
 
     def _write_app_token(self, dest_path: str):
         """Write app token to file for non-integrated installs."""
@@ -1143,9 +1138,9 @@ class CLITaskManager:
             os.makedirs(game_dir, exist_ok=True)
             with open(token_file, "w") as f:
                 f.write(app_token)
-            self.logger.info(f"Wrote app token to {token_file}")
+            self.logger.info(tr('Wrote app token to {0}').format(token_file))
         except OSError as e:
-            self.logger.error(f"Failed to write app token to file: {e}")
+            self.logger.error(tr('Failed to write app token to file: {0}').format(e))
 
     def _move_manifests_to_depotcache(self):
         """Move manifests from temp to depotcache"""
@@ -1177,10 +1172,10 @@ class CLITaskManager:
                     shutil.move(source_path, dest)
                     moved_count += 1
 
-            self.logger.info(f"Moved {moved_count} manifest files to depotcache.")
+            self.logger.info(tr('Moved {0} manifest files to depotcache.').format(moved_count))
             shutil.rmtree(temp_manifest_dir)
         except (OSError, shutil.Error) as e:
-            self.logger.error(f"Failed to move manifests to depotcache: {e}")
+            self.logger.error(tr('Failed to move manifests to depotcache: {0}').format(e))
 
     def _save_main_depot_info(self):
         """Save main depot ID and manifest to persistent file"""
@@ -1216,7 +1211,7 @@ class CLITaskManager:
                         if len(parts) >= 2:
                             existing_entries[parts[0]] = line
                 except Exception as read_err:
-                    self.logger.debug(f"Could not read existing entries from {depot_file}: {read_err}")
+                    self.logger.debug(tr('Could not read existing entries from {0}: {1}').format(depot_file, read_err))
 
             selected_set = {str(d) for d in selected_depots}
             for did in list(existing_entries.keys()):
@@ -1239,9 +1234,9 @@ class CLITaskManager:
                 for entry_line in existing_entries.values():
                     f.write(entry_line + "\n")
 
-            self.logger.info(f"Saved depot info for app {appid}: {len(existing_entries)} depot(s)")
+            self.logger.info(tr('Saved depot info for app {0}: {1} depot(s)').format(appid, len(existing_entries)))
         except OSError as e:
-            self.logger.error(f"Failed to save depot info: {e}")
+            self.logger.error(tr('Failed to save depot info: {0}').format(e))
 
     def _persist_wrapper_metadata(self):
         """Persist selected DLC IDs into game metadata for uninstall cleanup."""
@@ -1257,7 +1252,7 @@ class CLITaskManager:
         if persist_selected_dlcs(game_directory, selected_dlcs):
             appid = self.game_data.get("appid", "unknown")
             self.logger.debug(
-                f"Persisted wrapper metadata for AppID {appid} with {len(selected_dlcs)} DLC ID(s)"
+                tr('Persisted wrapper metadata for AppID {0} with {1} DLC ID(s)').format(appid, len(selected_dlcs))
             )
 
     def _set_linux_binary_permissions(self):
@@ -1275,11 +1270,11 @@ class CLITaskManager:
     def _apply_goldberg(self, game_directory: str, appid: str, game_name: str) -> bool:
         """Apply Goldberg files to a game directory (CLI mode)."""
         self.logger.info(
-            f"Applying Goldberg for game: {game_name} (AppID: {appid}) in {game_directory}"
+            tr('Applying Goldberg for game: {0} (AppID: {1}) in {2}').format(game_name, appid, game_directory)
         )
 
         if not game_directory or not os.path.exists(game_directory):
-            self.logger.warning(f"Game directory not found: {game_directory}")
+            self.logger.warning(tr('Game directory not found: {0}').format(game_directory))
             return False
 
         is_windows = sys.platform == "win32"
@@ -1301,17 +1296,16 @@ class CLITaskManager:
 
         if not found_dirs:
             if is_windows:
-                self.logger.info("No steam_api DLLs found in game directory tree")
+                self.logger.info(tr("No steam_api DLLs found in game directory tree"))
             else:
-                self.logger.info("No libsteam_api.so or steam_api DLL found in game directory tree")
+                self.logger.info(tr("No libsteam_api.so or steam_api DLL found in game directory tree"))
             return False
 
         # Source Goldberg directory (optional component, downloaded on demand)
         goldberg_src = Paths.deps("Goldberg")
         if not goldberg_src.exists():
             self.logger.error(
-                f"Goldberg is not installed: {goldberg_src}. "
-                "Download it from Settings -> Tools -> Optional Components."
+                tr('Goldberg is not installed: {0}. Download it from Settings -> Tools -> Optional Components.').format(goldberg_src)
             )
             return False
 
@@ -1348,7 +1342,7 @@ class CLITaskManager:
                                     os.replace(src_path, target_path)
                                     self.logger.info(f"Renamed {src_path} -> {target_path}")
                             except OSError as e:
-                                self.logger.warning(f"Failed to rename {src_path}: {e}")
+                                self.logger.warning(tr('Failed to rename {0}: {1}').format(src_path, e))
 
                     for base in original_dlls_in_dir:
                         src_dll = goldberg_src / "windows" / base
@@ -1356,11 +1350,11 @@ class CLITaskManager:
                         try:
                             if src_dll.exists():
                                 shutil.copy2(str(src_dll), dest_dll)
-                                self.logger.info(f"Copied Goldberg DLL {src_dll} -> {dest_dll}")
+                                self.logger.info(tr('Copied Goldberg DLL {0} -> {1}').format(src_dll, dest_dll))
                             else:
-                                self.logger.warning(f"Goldberg DLL not found in deps: {src_dll}")
+                                self.logger.warning(tr('Goldberg DLL not found in deps: {0}').format(src_dll))
                         except (OSError, shutil.Error) as e:
-                            self.logger.warning(f"Failed to copy Goldberg DLL: {e}")
+                            self.logger.warning(tr('Failed to copy Goldberg DLL: {0}').format(e))
                 
                 elif is_linux:
                     # Check if this directory has native .so files or DLLs
@@ -1373,7 +1367,7 @@ class CLITaskManager:
                         original_so_path = os.path.join(dest_dir, "libsteam_api.so")
                         if os.path.exists(original_so_path):
                             detected_arch = detect_elf_architecture(original_so_path)
-                            self.logger.info(f"Detected {detected_arch}-bit ELF in {dest_dir}")
+                            self.logger.info(tr('Detected {0}-bit ELF in {1}').format(detected_arch, dest_dir))
 
                             try:
                                 target_path = original_so_path + ".valve"
@@ -1381,7 +1375,7 @@ class CLITaskManager:
                                     os.replace(original_so_path, target_path)
                                     self.logger.info(f"Renamed {original_so_path} -> {target_path}")
                             except OSError as e:
-                                self.logger.warning(f"Failed to rename {original_so_path}: {e}")
+                                self.logger.warning(tr('Failed to rename {0}: {1}').format(original_so_path, e))
 
                             if detected_arch == "64":
                                 src_so = goldberg_src / "linux" / "libsteam_api64.so"
@@ -1392,11 +1386,11 @@ class CLITaskManager:
                             try:
                                 if src_so.exists():
                                     shutil.copy2(str(src_so), dest_so)
-                                    self.logger.info(f"Copied {src_so.name} to {dest_so}")
+                                    self.logger.info(tr('Copied {0} to {1}').format(src_so.name, dest_so))
                                 else:
-                                    self.logger.warning(f"Source .so not found: {src_so}")
+                                    self.logger.warning(tr('Source .so not found: {0}').format(src_so))
                             except OSError as e:
-                                self.logger.warning(f"Failed to copy Goldberg SO: {e}")
+                                self.logger.warning(tr('Failed to copy Goldberg SO: {0}').format(e))
 
                     if has_dll:
                         # DLL logic (Proton/Wine)
@@ -1415,7 +1409,7 @@ class CLITaskManager:
                                         os.replace(src_dll_path, target_path)
                                         self.logger.info(f"Renamed {src_dll_path} -> {target_path}")
                                 except OSError as e:
-                                    self.logger.warning(f"Failed to rename {src_dll_path}: {e}")
+                                    self.logger.warning(tr('Failed to rename {0}: {1}').format(src_dll_path, e))
 
                         for base in original_dlls_in_dir:
                             src_dll = goldberg_src / "windows" / base
@@ -1423,11 +1417,11 @@ class CLITaskManager:
                             try:
                                 if src_dll.exists():
                                     shutil.copy2(str(src_dll), dest_dll)
-                                    self.logger.info(f"Copied Goldberg DLL {src_dll} -> {dest_dll}")
+                                    self.logger.info(tr('Copied Goldberg DLL {0} -> {1}').format(src_dll, dest_dll))
                                 else:
-                                    self.logger.warning(f"Goldberg DLL not found in deps: {src_dll}")
+                                    self.logger.warning(tr('Goldberg DLL not found in deps: {0}').format(src_dll))
                             except (OSError, shutil.Error) as e:
-                                self.logger.warning(f"Failed to copy Goldberg DLL: {e}")
+                                self.logger.warning(tr('Failed to copy Goldberg DLL: {0}').format(e))
 
                 goldberg_platform_src = goldberg_src / ("windows" if is_windows else "linux")
                 
@@ -1443,12 +1437,12 @@ class CLITaskManager:
                     try:
                         if item.is_dir():
                             shutil.copytree(str(item), dest_path, dirs_exist_ok=True)
-                            self.logger.info(f"Copied dir {item} -> {dest_path}")
+                            self.logger.info(tr('Copied dir {0} -> {1}').format(item, dest_path))
                         else:
                             shutil.copy2(str(item), dest_path)
-                            self.logger.info(f"Copied file {item} -> {dest_path}")
+                            self.logger.info(tr('Copied file {0} -> {1}').format(item, dest_path))
                     except (OSError, shutil.Error) as e:
-                        self.logger.warning(f"Failed to copy {item} to {dest_path}: {e}")
+                        self.logger.warning(tr('Failed to copy {0} to {1}: {2}').format(item, dest_path, e))
 
                 if goldberg_platform_src.exists():
                     for item in goldberg_platform_src.iterdir():
@@ -1470,21 +1464,21 @@ class CLITaskManager:
                             else:
                                 shutil.copy2(str(item), dest_path)
                         except (OSError, shutil.Error) as e:
-                            self.logger.warning(f"Failed to copy {item}: {e}")
+                            self.logger.warning(tr('Failed to copy {0}: {1}').format(item, e))
 
                 try:
                     appid_file = os.path.join(dest_dir, "steam_appid.txt")
                     with open(appid_file, "w", encoding="utf-8") as f:
                         f.write(str(appid))
-                    self.logger.info(f"Wrote steam_appid.txt to {appid_file}")
+                    self.logger.info(tr('Wrote steam_appid.txt to {0}').format(appid_file))
                 except OSError as e:
-                    self.logger.warning(f"Failed to write steam_appid.txt: {e}")
+                    self.logger.warning(tr('Failed to write steam_appid.txt: {0}').format(e))
 
                 processed += 1
 
-            self.logger.info(f"Applied Goldberg files to {processed} folder(s).")
+            self.logger.info(tr('Applied Goldberg files to {0} folder(s).').format(processed))
             
-            self.logger.info("Generating interface headers for Goldberg...")
+            self.logger.info(tr("Generating interface headers for Goldberg..."))
             try:
                 from managers.task_manager import TaskManager
                 
@@ -1521,16 +1515,16 @@ class CLITaskManager:
                                         os.makedirs(steam_settings_dir, exist_ok=True)
                                         dest_interfaces = os.path.join(steam_settings_dir, "steam_interfaces.txt")
                                         shutil.move(interfaces_file, dest_interfaces)
-                                        self.logger.info(f"Moved steam_interfaces.txt to {steam_settings_dir}")
+                                        self.logger.info(tr('Moved steam_interfaces.txt to {0}').format(steam_settings_dir))
                                     except OSError as e:
-                                        self.logger.warning(f"Failed to move steam_interfaces.txt: {e}")
+                                        self.logger.warning(tr('Failed to move steam_interfaces.txt: {0}').format(e))
             except Exception as e:
-                self.logger.warning(f"Failed to generate interfaces: {e}")
+                self.logger.warning(tr('Failed to generate interfaces: {0}').format(e))
             
             return True
 
         except (OSError, shutil.Error) as e:
-            self.logger.exception(f"Error applying Goldberg: {e}")
+            self.logger.exception(tr('Error applying Goldberg: {0}').format(e))
             return False
 
     def _is_current_job_linux(self) -> bool:
@@ -1554,16 +1548,16 @@ class CLITaskManager:
 
     def _set_linux_permissions(self, game_directory: str):
         """Set executable permissions for Linux binaries."""
-        self.logger.info(f"Setting executable permissions in: {game_directory}")
+        self.logger.info(tr('Setting executable permissions in: {0}').format(game_directory))
         try:
             from managers.emulation.chmod import ChmodMixin
             chmod_count = ChmodMixin._run_chmod_recursive(game_directory)
             if chmod_count > 0:
                 self.logger.info(
-                    f"Set executable permissions for {chmod_count} Linux binaries"
+                    tr('Set executable permissions for {0} Linux binaries').format(chmod_count)
                 )
         except Exception as e:
-            self.logger.warning(f"Failed to set Linux binary permissions: {e}")
+            self.logger.warning(tr('Failed to set Linux binary permissions: {0}').format(e))
 
     def _add_appids_to_slssteam_config(self):
         """Add downloaded AppIDs to SLSsteam config.yaml on Linux"""
@@ -1587,9 +1581,9 @@ class CLITaskManager:
                 from utils.dlc_helpers import sync_dlc_only_sls_config
                 sync_dlc_only_sls_config(config_path, str(main_appid), game_name, self.game_data)
 
-            self.logger.info("AppIDs added to SLSsteam config")
+            self.logger.info(tr("AppIDs added to SLSsteam config"))
         except (OSError, ValueError) as e:
-            self.logger.warning(f"Failed to add AppIDs to SLSsteam config: {e}")
+            self.logger.warning(tr('Failed to add AppIDs to SLSsteam config: {0}').format(e))
 
     def _run_steamless(self):
         """Run Steamless DRM removal"""
@@ -1603,8 +1597,8 @@ class CLITaskManager:
 
         from core.tasks.steamless_task import SteamlessTask
 
-        self.logger.info("Starting Steamless DRM Removal...")
-        self.logger.info(f"Processing directory: {game_directory}")
+        self.logger.info(tr("Starting Steamless DRM Removal..."))
+        self.logger.info(tr('Processing directory: {0}').format(game_directory))
 
         steamless_task = SteamlessTask()
         steamless_task.progress.connect(self.logger.info)
@@ -1616,7 +1610,7 @@ class CLITaskManager:
         steamless_task.start()
         loop.exec()
 
-        self.logger.info("Steamless processing completed")
+        self.logger.info(tr("Steamless processing completed"))
 
     def _run_achievement_generation(self):
         """Generate achievements using SLScheevo"""
@@ -1629,7 +1623,7 @@ class CLITaskManager:
 
         from core.tasks.generate_achievements_task import GenerateAchievementsTask
 
-        self.logger.info("Generating achievements...")
+        self.logger.info(tr("Generating achievements..."))
 
         achievement_task = GenerateAchievementsTask()
         achievement_task.progress.connect(self.logger.info)
@@ -1639,11 +1633,11 @@ class CLITaskManager:
         def on_achievement_complete(result):
             if result and result.get("success"):
                 self.logger.info(
-                    f"Achievement generation completed: {result.get('message')}"
+                    tr('Achievement generation completed: {0}').format(result.get('message'))
                 )
             else:
                 self.logger.info(
-                    f"Achievement generation failed: {result.get('message') if result else 'Unknown error'}"
+                    tr('Achievement generation failed: {0}').format(result.get('message') if result else 'Unknown error')
                 )
 
         achievement_runner = TaskRunner()
@@ -1665,21 +1659,21 @@ class CLITaskManager:
             # Check if config management is enabled
             if not is_slssteam_config_management_enabled():
                 self.logger.debug(
-                    "GreenLuma config management is disabled, skipping AppList file creation"
+                    tr("GreenLuma config management is disabled, skipping AppList file creation")
                 )
                 return
 
             steam_path = steam_helpers.find_steam_install()
             if not steam_path:
                 self.logger.error(
-                    "Could not find Steam path. Skipping GreenLuma file creation."
+                    tr("Could not find Steam path. Skipping GreenLuma file creation.")
                 )
                 return
 
             app_list_dir = os.path.join(steam_path, "AppList")
             if not os.path.exists(app_list_dir):
                 os.makedirs(app_list_dir)
-                self.logger.info(f"Created AppList directory at: {app_list_dir}")
+                self.logger.info(tr('Created AppList directory at: {0}').format(app_list_dir))
 
             game_appid = self.game_data.get("appid")
             if not game_appid:
@@ -1702,20 +1696,20 @@ class CLITaskManager:
                     if os.path.exists(source_path):
                         if not os.path.exists(dest_path):
                             shutil.copy2(source_path, dest_path)
-                            self.logger.info(f"Copied {filename} to Steam folder")
+                            self.logger.info(tr('Copied {0} to Steam folder').format(filename))
                         else:
                             self.logger.info(
-                                f"{filename} already exists in Steam folder, skipping"
+                                tr('{0} already exists in Steam folder, skipping').format(filename)
                             )
                     else:
                         self.logger.warning(
-                            f"Source {filename} not found in deps folder"
+                            tr('Source {0} not found in deps folder').format(filename)
                         )
                 except (OSError, shutil.Error) as e:
-                    self.logger.error(f"Failed to copy {filename}: {e}")
+                    self.logger.error(tr('Failed to copy {0}: {1}').format(filename, e))
 
         except (OSError, shutil.Error, ValueError) as e:
-            self.logger.error(f"Failed to create GreenLuma files: {e}", exc_info=True)
+            self.logger.error(tr('Failed to create GreenLuma files: {0}').format(e), exc_info=True)
 
     def _create_applist_file(self, app_list_dir: str, appid: str, is_dlc: bool = False):
         """Helper function to create a GreenLuma AppList file."""
@@ -1724,11 +1718,11 @@ class CLITaskManager:
             filepath = os.path.join(app_list_dir, f"{next_num}.txt")
             with open(filepath, "w", encoding="utf-8") as f:
                 f.write(str(appid))
-            log_msg = f"Created GreenLuma file: {filepath} for "
+            log_msg = tr('Created GreenLuma file: {0} for ').format(filepath)
             log_msg += f"DLC: {appid}" if is_dlc else f"AppID: {appid}"
             self.logger.info(log_msg)
         else:
-            log_msg = f"AppID {appid} already exists in AppList folder. Skipping file creation."
+            log_msg = tr('AppID {0} already exists in AppList folder. Skipping file creation.').format(appid)
             if is_dlc:
                 log_msg = f"DLC {log_msg}"
             self.logger.info(log_msg)

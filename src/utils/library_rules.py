@@ -6,6 +6,7 @@ GameManager, acf_scanner, filter_sort, and disk caches stay instant on startup.
 
 from __future__ import annotations
 
+from utils.i18n import tr
 import logging
 import os
 import re
@@ -89,7 +90,7 @@ def resolve_best_game_name(
                 if isinstance(db_name, str) and not is_placeholder_game_name(db_name, valid_aid):
                     return db_name.strip()
         except Exception as _silent_err:
-            logger.debug("[library_rules] DB name lookup skipped for %s: %s", valid_aid, _silent_err)
+            logger.debug(tr("[library_rules] DB name lookup skipped for %s: %s"), valid_aid, _silent_err)
 
     if isinstance(fallback_installdir, str) and not is_placeholder_game_name(fallback_installdir, appid_str):
         cleaned = fallback_installdir.strip()
@@ -116,7 +117,7 @@ def extract_depot_ids_from_file(depot_file_path: str) -> List[str]:
                     seen.add(did)
                     depots.append(did)
     except OSError as _silent_err:
-        logger.debug("[library_rules] extract_depot_ids_from_file %s: %s", depot_file_path, _silent_err)
+        logger.debug(tr("[library_rules] extract_depot_ids_from_file %s: %s"), depot_file_path, _silent_err)
     return depots
 
 
@@ -126,7 +127,7 @@ def all_depots_are_dlc(depot_ids: Iterable[Any]) -> bool:
         from utils.dlc_helpers import is_dlc_depot
         from utils.yaml_config_manager import SHARED_REDISTS
     except Exception as e:
-        logger.debug("[library_rules] all_depots_are_dlc imports failed: %s", e)
+        logger.debug(tr("[library_rules] all_depots_are_dlc imports failed: %s"), e)
         return False
 
     valid = [
@@ -151,7 +152,7 @@ def has_decryption_key_for_game(
     try:
         from utils.yaml_config_manager import SHARED_REDISTS
     except Exception as _silent_err:
-        logger.debug("[library_rules] SHARED_REDISTS unavailable: %s", _silent_err)
+        logger.debug(tr("[library_rules] SHARED_REDISTS unavailable: %s"), _silent_err)
         SHARED_REDISTS = set()
 
     if isinstance(decryption_keys, Mapping):
@@ -190,10 +191,10 @@ def compute_directory_size(root_path: str) -> int:
                         elif entry.is_file(follow_symlinks=False):
                             total += entry.stat(follow_symlinks=False).st_size
                     except OSError as _silent_err:
-                        logger.debug("[library_rules] skip unreadable entry in %s: %s", current, _silent_err)
+                        logger.debug(tr("[library_rules] skip unreadable entry in %s: %s"), current, _silent_err)
                         continue
         except OSError as _silent_err:
-            logger.debug("[library_rules] skip unreadable directory %s: %s", current, _silent_err)
+            logger.debug(tr("[library_rules] skip unreadable directory %s: %s"), current, _silent_err)
             continue
     return total
 
@@ -223,7 +224,7 @@ def repair_cached_game_names(games: Iterable[dict], db_manager: Any = None) -> b
 
                 db = DatabaseManager()
             except Exception as _silent_err:
-                logger.debug("[library_rules] DatabaseManager unavailable during cache repair: %s", _silent_err)
+                logger.debug(tr("[library_rules] DatabaseManager unavailable during cache repair: %s"), _silent_err)
                 db = None
         fallback_dir = str(g.get("install_dir") or "").strip()
         new_name = resolve_best_game_name(

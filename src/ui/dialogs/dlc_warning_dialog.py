@@ -16,6 +16,7 @@ from PyQt6.QtGui import QColor
 
 from ui.dialogs.themed_dialog import install_themed_frame
 from utils.settings import get_settings
+from utils.i18n import tr
 
 
 class DlcModeWarningDialog(QDialog):
@@ -25,7 +26,7 @@ class DlcModeWarningDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("DLC Mode")
+        self.setWindowTitle(tr("DLC Mode"))
         self.setModal(True)
         self.setMinimumWidth(440)
         self.setMaximumWidth(520)
@@ -41,14 +42,14 @@ class DlcModeWarningDialog(QDialog):
         # The window is frameless now, and the title bar carries no close
         # button while the lockout is running (the flag juggling that used to
         # block the desktop's X is gone with it).
-        layout = install_themed_frame(self, "DLC Mode", use_power_close=False)
+        layout = install_themed_frame(self, tr("DLC Mode"), use_power_close=False)
         layout.setSpacing(20)
 
         # Content message
         msg_lbl = QLabel(
-            "DLC mode allows you to download and install dlc files for the games <b><u>YOU OWN</u></b>.<br><br>"
+            tr("DLC mode allows you to download and install dlc files for the games <b><u>YOU OWN</u></b>.<br><br>"
             "Make sure that you select all the dlc depots you want without the base game files "
-            "and download it to the folder you have installed the base game!"
+            "and download it to the folder you have installed the base game!")
         )
         msg_lbl.setWordWrap(True)
         msg_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -66,7 +67,7 @@ class DlcModeWarningDialog(QDialog):
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
-        self.ok_btn = QPushButton("Understood (3s)")
+        self.ok_btn = QPushButton(tr("Understood (3s)"))
         self.ok_btn.setFixedHeight(34)
         self.ok_btn.setMinimumWidth(150)
         self.ok_btn.setEnabled(False)
@@ -128,10 +129,10 @@ class DlcModeWarningDialog(QDialog):
     def _on_tick(self):
         self._countdown -= 1
         if self._countdown > 0:
-            self.ok_btn.setText(f"Understood ({self._countdown}s)")
+            self.ok_btn.setText(tr('Understood ({0}s)').format(self._countdown,))
         else:
             self._timer.stop()
-            self.ok_btn.setText("Understood")
+            self.ok_btn.setText(tr("Understood"))
             self.ok_btn.setEnabled(True)
             self._update_button_style()
 

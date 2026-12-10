@@ -50,6 +50,7 @@ from ui.dialogs.depot_selection._mixins import (
     BranchBuildMixin,
     MigrationMixin,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +159,7 @@ class DepotSelectionDialog(
         root_layout.setSpacing(0)
 
         from ui.dialog_titlebar import DialogTitleBar
-        bar_title = "Select DLC Depots (AT0-M)" if (self._is_atom_mode and self._dlc_only_mode) else ("Configure AT0-M Depots" if self._is_atom_mode else "Select Depots to Download")
+        bar_title = tr("Select DLC Depots (AT0-M)") if (self._is_atom_mode and self._dlc_only_mode) else (tr("Configure AT0-M Depots") if self._is_atom_mode else tr("Select Depots to Download"))
         self.title_bar = DialogTitleBar(
             self,
             title=bar_title,
@@ -214,7 +215,7 @@ class DepotSelectionDialog(
         self._missing_contents_checked_signal.connect(self._on_missing_contents_check_finished)
         self._missing_depots_updated_signal.connect(self._on_missing_depots_updated)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
-        self.setWindowTitle("Select Depots to Download")
+        self.setWindowTitle(tr("Select Depots to Download"))
         self.app_id = app_id
         self.depots = {k: v for k, v in (depots or {}).items() if str(k) != str(app_id)}
         self.game_name = game_name
@@ -288,7 +289,7 @@ class DepotSelectionDialog(
             from core.steam_helpers import get_owned_steam_appids
             self._is_base_owned = str(self.app_id) in get_owned_steam_appids()
         except Exception as _dlc_init_err:
-            logger.debug(f"[DepotSelectionDialog] Could not load owned/injected DLCs: {_dlc_init_err}")
+            logger.debug(tr('[DepotSelectionDialog] Could not load owned/injected DLCs: {0}').format(_dlc_init_err))
             self._steam_owned_dlcs = set()
             self._injected_dlcs = set()
             self._is_base_owned = False
@@ -403,7 +404,7 @@ class DepotSelectionDialog(
         checked_dlcs = self.get_selected_dlc_data()
 
         if not selected_depots and not checked_dlcs:
-            ThemedMessageBox.warning(self, "No Depots Selected", "Please select at least one depot or DLC to proceed.")
+            ThemedMessageBox.warning(self, tr("No Depots Selected"), tr("Please select at least one depot or DLC to proceed."))
             return
 
         # In DLC-only mode, ensure the base AppID never enters AdditionalApps and persist dlc_only_mode
@@ -415,7 +416,7 @@ class DepotSelectionDialog(
                     remove_additional_app(config_path, self.app_id)
                 get_settings().setValue(f"dlc_only_mode/{self.app_id}", True)
             except Exception as e:
-                logger.warning(f"[DepotSelectionDialog] DLC-only config update failed: {e}")
+                logger.warning(tr('[DepotSelectionDialog] DLC-only config update failed: {0}').format(e))
 
         # Auto-inject any checked DLC entitlements into SLSsteam config
         if checked_dlcs:
@@ -428,16 +429,14 @@ class DepotSelectionDialog(
                     add_dlc_data_batch(config_path, self.app_id, checked_dlcs)
                     self._config_written = True
             except Exception as e:
-                logger.warning(f"[DepotSelectionDialog] Auto-injecting checked DLC data failed: {e}")
+                logger.warning(tr('[DepotSelectionDialog] Auto-injecting checked DLC data failed: {0}').format(e))
 
         # If only depotless DLCs were selected (no files to download)
         if not selected_depots:
             ThemedMessageBox.information(
                 self,
-                "DLC Mode Saved",
-                f"DLC mode is enabled for '{self.game_name}'.\n\n"
-                f"✓ Injected {len(checked_dlcs)} DLC(s) into SLSsteam config.\n"
-                f"No downloads were queued because no downloadable depot files were selected.",
+                tr("DLC Mode Saved"),
+                tr("DLC mode is enabled for '{0}'.\n\n✓ Injected {1} DLC(s) into SLSsteam config.\nNo downloads were queued because no downloadable depot files were selected.").format(self.game_name, len(checked_dlcs)),
             )
             super().accept()
             return
@@ -454,13 +453,13 @@ class DepotSelectionDialog(
                 import tempfile
                 from utils.helpers import get_base_path
                 from core import morrenus_api
-                progress = ThemedProgressDialog(f"Generating manifest for {len(needs_gen)} recovered depot(s)...", None, 0, len(needs_gen), self)
+                progress = ThemedProgressDialog(tr('Generating manifest for {0} recovered depot(s)...').format(len(needs_gen),), None, 0, len(needs_gen), self)
                 progress.setWindowModality(Qt.WindowModality.WindowModal)
                 progress.show()
                 for idx, r_did in enumerate(needs_gen):
                     r_mid = self._recovered_depots_map[r_did]
                     progress.setValue(idx)
-                    progress.setLabelText(f"Generating manifest for depot {r_did}...")
+                    progress.setLabelText(tr('Generating manifest for depot {0}...').format(r_did,))
                     QApplication.processEvents()
                     raw_bytes, g_err = morrenus_api.generate_single_manifest(r_did, r_mid)
                     if raw_bytes:
@@ -476,9 +475,9 @@ class DepotSelectionDialog(
                             except Exception:
                                 pass
                         self._manifest_overrides[str(r_did)] = str(r_mid)
-                        logger.info(f"[DepotSelection] Generated manifest for recovered depot {r_did}_{r_mid}")
+                        logger.info(tr('[DepotSelection] Generated manifest for recovered depot {0}_{1}').format(r_did, r_mid))
                     else:
-                        logger.warning(f"[DepotSelection] Failed to generate manifest for recovered depot {r_did}: {g_err}")
+                        logger.warning(tr('[DepotSelection] Failed to generate manifest for recovered depot {0}: {1}').format(r_did, g_err))
                 progress.close()
 
         # 1b. Missing executable pre-flight guard
@@ -491,7 +490,7 @@ class DepotSelectionDialog(
         # 2. Validate storage selection if enabled
         if self.show_storage:
             if not self.selected_storage_path:
-                ThemedMessageBox.warning(self, "No Storage Selected", "Please select a storage location before proceeding.")
+                ThemedMessageBox.warning(self, tr("No Storage Selected"), tr("Please select a storage location before proceeding."))
                 return
 
         # Ensure chosen storage library is registered in Steam libraryfolders.vdf (skip for standalone custom folders)
@@ -502,7 +501,7 @@ class DepotSelectionDialog(
                 if not is_standalone:
                     ensure_steam_library(self.selected_storage_path)
             except Exception as e:
-                logger.warning(f"[DepotSelection] Failed to register library in Steam config: {e}")
+                logger.warning(tr('[DepotSelection] Failed to register library in Steam config: {0}').format(e))
 
         # 3. Promote header image to permanent cache since user is downloading
         if hasattr(self, "app_id") and self.app_id:
@@ -515,7 +514,7 @@ class DepotSelectionDialog(
                 from utils.library_choice import remember_library
 
                 remember_library(chosen, self._settings)
-                logger.info(f"[DepotSelection] Remembered default storage library: {chosen}")
+                logger.info(tr('[DepotSelection] Remembered default storage library: {0}').format(chosen))
 
         super().accept()
 

@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 
 from ui.dialogs.themed_dialog import ThemedDialog
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
     ):
         super().__init__(
             parent,
-            title="Move Games to AT0-M",
+            title=tr("Move Games to AT0-M"),
             can_minimize=False,
             can_maximize=False,
             use_power_close=True,
@@ -61,9 +62,9 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
     def _build_content(self) -> None:
         # 1. Header explanation text
         desc_lbl = QLabel(
-            "Move selected games from ASSella-managed to <b>AT0-M (Steam Native)</b> mode.<br>"
+            tr("Move selected games from ASSella-managed to <b>AT0-M (Steam Native)</b> mode.<br>"
             "Local marker files (<code>.DepotDownloader</code>) will be removed, and required "
-            "AppIDs, Depots, and DecryptionKeys will be registered into SLSsteam config."
+            "AppIDs, Depots, and DecryptionKeys will be registered into SLSsteam config.")
         )
         desc_lbl.setWordWrap(True)
         desc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.75); font-size: 9pt; line-height: 1.4;")
@@ -73,8 +74,8 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         #    user-visible settings, so they are listed instead of being
         #    applied silently.
         changes_lbl = QLabel(
-            "<b>Also applied to every game:</b> excluded from Update&nbsp;All "
-            "(AT0-M games are updated by Steam), and the existing branch selection is kept."
+            tr("<b>Also applied to every game:</b> excluded from Update&nbsp;All "
+            "(AT0-M games are updated by Steam), and the existing branch selection is kept.")
         )
         changes_lbl.setWordWrap(True)
         changes_lbl.setStyleSheet(
@@ -84,7 +85,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
 
         # 3. Eligible Games Section
         eligible_count = len(self.eligible_games)
-        lbl_eligible_hdr = QLabel(f"Eligible for Migration ({eligible_count})")
+        lbl_eligible_hdr = QLabel(tr('Eligible for Migration ({0})').format(eligible_count,))
         lbl_eligible_hdr.setStyleSheet(
             f"font-size: 10pt; font-weight: bold; color: {self.accent_color}; margin-top: 4px;"
         )
@@ -102,13 +103,13 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         eligible_lay.setSpacing(6)
 
         if eligible_count == 0:
-            no_elig = QLabel("No eligible games selected.")
+            no_elig = QLabel(tr("No eligible games selected."))
             no_elig.setStyleSheet("color: rgba(255, 255, 255, 0.4); font-style: italic; padding: 8px 4px;")
             eligible_lay.addWidget(no_elig)
         else:
             for g in self.eligible_games:
                 if g.get("acf_pending"):
-                    status_text = "Re-run: adopt Steam manifest"
+                    status_text = tr("Re-run: adopt Steam manifest")
                     status_color = "#f59e0b"  # amber
                     bg_badge = "rgba(245, 158, 11, 0.15)"
                 else:
@@ -130,7 +131,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         # 4. Skipped / Excluded Games Section (if any)
         skipped_count = len(self.skipped_games)
         if skipped_count > 0:
-            lbl_skipped_hdr = QLabel(f"Excluded Games ({skipped_count})")
+            lbl_skipped_hdr = QLabel(tr('Excluded Games ({0})').format(skipped_count,))
             lbl_skipped_hdr.setStyleSheet(
                 "font-size: 10pt; font-weight: bold; color: rgba(255, 255, 255, 0.85); margin-top: 6px;"
             )
@@ -168,7 +169,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         btn_layout.setSpacing(10)
         btn_layout.addStretch()
 
-        btn_cancel = QPushButton("Cancel" if eligible_count > 0 else "Close")
+        btn_cancel = QPushButton(tr("Cancel") if eligible_count > 0 else tr("Close"))
         btn_cancel.setFixedHeight(34)
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setStyleSheet("""
@@ -188,7 +189,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         btn_layout.addWidget(btn_cancel)
 
         if eligible_count > 0:
-            btn_proceed = QPushButton(f"Move {eligible_count} Game{'s' if eligible_count > 1 else ''} to AT0-M")
+            btn_proceed = QPushButton(tr('Move {0} Game{1} to AT0-M').format(eligible_count, 's' if eligible_count > 1 else ''))
             btn_proceed.setFixedHeight(34)
             btn_proceed.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_proceed.setStyleSheet(f"""
@@ -239,7 +240,7 @@ class BatchAtomMigrationConfirmDialog(ThemedDialog):
         hlay.addWidget(lbl_title, 1)
 
         # AppID
-        lbl_aid = QLabel(f"AppID: {appid}")
+        lbl_aid = QLabel(tr('AppID: {0}').format(appid,))
         lbl_aid.setStyleSheet("color: rgba(255, 255, 255, 0.4); font-size: 8pt;")
         hlay.addWidget(lbl_aid)
 
@@ -313,13 +314,13 @@ class BatchAtomMigrationWorker(QThread):
             )
         except Exception as e:
             # A raise here would leave the progress dialog spinning forever.
-            logger.exception("[BatchAtomMigration] Batch migration crashed")
+            logger.exception(tr("[BatchAtomMigration] Batch migration crashed"))
             results = {
                 "migrated": [],
                 "failed": [
                     {
                         "appid": "",
-                        "name": "Batch migration",
+                        "name": tr("Batch migration"),
                         "reason": f"Unexpected error: {e}",
                     }
                 ],

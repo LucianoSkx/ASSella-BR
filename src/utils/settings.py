@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 import threading
@@ -89,7 +90,7 @@ def get_settings() -> QSettings:
                 p = Path(path)
                 if p.exists() and (p.stat().st_mode & 0o077):
                     os.chmod(p, 0o600)
-                    logger.info(f"Restricted settings file permissions to 0600: {p}")
+                    logger.info(tr('Restricted settings file permissions to 0600: {0}').format(p))
         except Exception:
             pass
 
@@ -103,7 +104,7 @@ def get_settings() -> QSettings:
         try:
             check_and_apply_christmas_theme(_settings_local.instance)
         except Exception as e:
-            logger.debug(f"Christmas theme auto-activation skipped: {e}")
+            logger.debug(tr('Christmas theme auto-activation skipped: {0}').format(e))
 
         # Migrate default download plugin to spacebunny.lua starting this version
         try:
@@ -164,7 +165,7 @@ def check_and_apply_halloween_theme(settings: QSettings) -> bool:
                 settings.sync()
                 return True
     except Exception as e:
-        logger.debug(f"Failed to check/apply Halloween theme: {e}")
+        logger.debug(tr('Failed to check/apply Halloween theme: {0}').format(e))
     return False
 
 
@@ -195,7 +196,7 @@ def check_and_apply_christmas_theme(settings: QSettings) -> bool:
                 settings.sync()
                 return True
     except Exception as e:
-        logger.debug(f"Failed to check/apply Christmas theme: {e}")
+        logger.debug(tr('Failed to check/apply Christmas theme: {0}').format(e))
     return False
 
 

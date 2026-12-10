@@ -21,6 +21,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from core.lua_tools_api import LuaToolsAPI
 from utils.task_runner import TaskRunner
 from utils.font_safety import status_dot
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ def create_luatools_tab(dialog) -> QWidget:
     main_lay.setContentsMargins(15, 15, 15, 15)
     main_lay.setSpacing(12)
 
-    card, card_lay = dialog._create_card_frame("lua.tools Integration")
+    card, card_lay = dialog._create_card_frame(tr('lua.tools Integration'))
     card.setStyleSheet("""
         QFrame#SectionCard {
             background-color: rgba(255, 255, 255, 0.03);
@@ -103,8 +104,8 @@ def create_luatools_tab(dialog) -> QWidget:
     """)
 
     intro_lbl = QLabel(
-        "Connect your lua.tools account to download community fixes, online multiplayer bypasses, "
-        "and patches directly from the LuaFix game details tab."
+        tr("Connect your lua.tools account to download community fixes, online multiplayer bypasses, "
+        "and patches directly from the LuaFix game details tab.")
     )
     intro_lbl.setWordWrap(True)
     intro_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt; line-height: 1.4; border: none; background: transparent;")
@@ -124,12 +125,12 @@ def create_luatools_tab(dialog) -> QWidget:
     dialog.luatools_status_dot.setStyleSheet("color: #ef4444; font-size: 14pt; border: none; background: transparent;")
     status_lay.addWidget(dialog.luatools_status_dot)
 
-    dialog.luatools_status_text = QLabel("Checking status...")
+    dialog.luatools_status_text = QLabel(tr("Checking status..."))
     dialog.luatools_status_text.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
     status_lay.addWidget(dialog.luatools_status_text)
     status_lay.addStretch()
 
-    dialog.luatools_disconnect_btn = QPushButton("Disconnect")
+    dialog.luatools_disconnect_btn = QPushButton(tr("Disconnect"))
     dialog.luatools_disconnect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.luatools_disconnect_btn.setStyleSheet(DANGER_BTN_STYLE)
     dialog.luatools_disconnect_btn.setVisible(False)
@@ -141,11 +142,11 @@ def create_luatools_tab(dialog) -> QWidget:
     card_lay.addSpacing(4)
     from utils.helpers import create_checkbox_setting
     dialog.ignore_online_fixes_checkbox = create_checkbox_setting(
-        "Ignore Online Fixes",
+        tr('Ignore Online Fixes'),
         "luatools_ignore_online_fixes",
         False,
         dialog,
-        "Hide fixes that only contain online multiplayer patches. If a game has only online fixes, the LuaFix tab will remain hidden.",
+        tr('Hide fixes that only contain online multiplayer patches. If a game has only online fixes, the LuaFix tab will remain hidden.'),
     )
     card_lay.addWidget(dialog.ignore_online_fixes_checkbox)
 
@@ -158,24 +159,24 @@ def create_luatools_tab(dialog) -> QWidget:
 
 
     # 1. 1-Click Browser Login
-    browser_title = QLabel("1-Click Browser Login")
+    browser_title = QLabel(tr("1-Click Browser Login"))
     browser_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600;")
     login_lay.addWidget(browser_title)
 
     browser_desc = QLabel(
-        "Opens your default browser to authorize via Discord. ASSella captures the login callback automatically."
+        tr("Opens your default browser to authorize via Discord. ASSella captures the login callback automatically.")
     )
     browser_desc.setWordWrap(True)
     browser_desc.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt;")
     login_lay.addWidget(browser_desc)
 
     browser_btn_row = QHBoxLayout()
-    dialog.luatools_browser_btn = QPushButton("Log In with Browser")
+    dialog.luatools_browser_btn = QPushButton(tr("Log In with Browser"))
     dialog.luatools_browser_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.luatools_browser_btn.setStyleSheet(PRIMARY_BTN_STYLE)
     browser_btn_row.addWidget(dialog.luatools_browser_btn)
 
-    dialog.luatools_cancel_pkce_btn = QPushButton("Cancel")
+    dialog.luatools_cancel_pkce_btn = QPushButton(tr("Cancel"))
     dialog.luatools_cancel_pkce_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.luatools_cancel_pkce_btn.setStyleSheet(NORMAL_BTN_STYLE)
     dialog.luatools_cancel_pkce_btn.setVisible(False)
@@ -200,19 +201,19 @@ def create_luatools_tab(dialog) -> QWidget:
     login_lay.addSpacing(6)
 
     # 2. 6-Character Redeem Code
-    code_title = QLabel("Or Enter 6-Character Login Code")
+    code_title = QLabel(tr("Or Enter 6-Character Login Code"))
     code_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600;")
     login_lay.addWidget(code_title)
 
     code_desc = QLabel(
-        "If you are already logged in to lua.tools on another device or browser, enter your 6-character connect code:"
+        tr("If you are already logged in to lua.tools on another device or browser, enter your 6-character connect code:")
     )
     code_desc.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt;")
     login_lay.addWidget(code_desc)
 
     code_row = QHBoxLayout()
     dialog.luatools_code_input = QLineEdit()
-    dialog.luatools_code_input.setPlaceholderText("e.g. A7X9Q2")
+    dialog.luatools_code_input.setPlaceholderText(tr("e.g. A7X9Q2"))
     dialog.luatools_code_input.setMaxLength(6)
     dialog.luatools_code_input.setFixedWidth(140)
     dialog.luatools_code_input.setStyleSheet("""
@@ -229,7 +230,7 @@ def create_luatools_tab(dialog) -> QWidget:
     """)
     code_row.addWidget(dialog.luatools_code_input)
 
-    dialog.luatools_redeem_btn = QPushButton("Connect Code")
+    dialog.luatools_redeem_btn = QPushButton(tr("Connect Code"))
     dialog.luatools_redeem_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.luatools_redeem_btn.setStyleSheet(NORMAL_BTN_STYLE)
     code_row.addWidget(dialog.luatools_redeem_btn)
@@ -250,13 +251,13 @@ def create_luatools_tab(dialog) -> QWidget:
         if status.get("authenticated"):
             name = status.get("display_name", "Connected")
             dialog.luatools_status_dot.setStyleSheet("color: #22c55e; font-size: 14pt;")
-            dialog.luatools_status_text.setText(f"Connected: {name}")
+            dialog.luatools_status_text.setText(tr('Connected: {0}').format(name,))
             dialog.luatools_disconnect_btn.setVisible(True)
             dialog.luatools_login_container.setVisible(False)
             stop_pkce_polling()
         else:
             dialog.luatools_status_dot.setStyleSheet("color: #ef4444; font-size: 14pt;")
-            dialog.luatools_status_text.setText("Not connected to lua.tools")
+            dialog.luatools_status_text.setText(tr("Not connected to lua.tools"))
             dialog.luatools_disconnect_btn.setVisible(False)
             dialog.luatools_login_container.setVisible(True)
 
@@ -279,7 +280,7 @@ def create_luatools_tab(dialog) -> QWidget:
         if not validate:
             return
 
-        dialog.luatools_status_text.setText("Checking account…")
+        dialog.luatools_status_text.setText(tr("Checking account…"))
         runner = getattr(dialog, "luatools_status_runner", None)
         if runner is None:
             runner = TaskRunner(dialog)
@@ -293,7 +294,7 @@ def create_luatools_tab(dialog) -> QWidget:
         def _validation_failed(error):
             if generation != status_generation["value"]:
                 return
-            logger.warning(f"[LuaTools] Could not validate the session: {error}")
+            logger.warning(tr('[LuaTools] Could not validate the session: {0}').format(error))
             _paint_status(LuaToolsAPI.get_auth_status(allow_cached=True))
 
         runner.run(
@@ -306,12 +307,12 @@ def create_luatools_tab(dialog) -> QWidget:
     def start_browser_login():
         ok, auth_url = LuaToolsAPI.start_pkce_login()
         if not ok:
-            ThemedMessageBox.critical(dialog, "Login Error", auth_url)
+            ThemedMessageBox.critical(dialog, tr("Login Error"), auth_url)
             return
 
         dialog.luatools_browser_btn.setEnabled(False)
         dialog.luatools_cancel_pkce_btn.setVisible(True)
-        dialog.luatools_pkce_status.setText("Opening browser... Waiting for authorization...")
+        dialog.luatools_pkce_status.setText(tr("Opening browser... Waiting for authorization..."))
         dialog.luatools_pkce_status.setVisible(True)
 
         # Open browser
@@ -328,13 +329,13 @@ def create_luatools_tab(dialog) -> QWidget:
         if status == "success":
             stop_pkce_polling()
             update_ui_status()
-            ThemedMessageBox.information(dialog, "Success", "Successfully connected to lua.tools!")
+            ThemedMessageBox.information(dialog, tr("Success"), tr("Successfully connected to lua.tools!"))
         elif status == "error":
             stop_pkce_polling()
-            ThemedMessageBox.warning(dialog, "Login Failed", res.get("error", "Unknown error during authorization."))
+            ThemedMessageBox.warning(dialog, tr("Login Failed"), res.get("error", tr("Unknown error during authorization.")))
         elif status == "timeout":
             stop_pkce_polling()
-            ThemedMessageBox.warning(dialog, "Login Timeout", "Authorization timed out. Please try again.")
+            ThemedMessageBox.warning(dialog, tr("Login Timeout"), tr("Authorization timed out. Please try again."))
 
     def stop_pkce_polling():
         dialog.luatools_poll_timer.stop()
@@ -346,28 +347,28 @@ def create_luatools_tab(dialog) -> QWidget:
     def redeem_code():
         code = dialog.luatools_code_input.text().strip().upper()
         if len(code) != 6:
-            ThemedMessageBox.warning(dialog, "Code Required", "Please enter a valid 6-character login code.")
+            ThemedMessageBox.warning(dialog, tr("Code Required"), tr("Please enter a valid 6-character login code."))
             return
 
         dialog.luatools_redeem_btn.setEnabled(False)
-        dialog.luatools_redeem_btn.setText("Connecting...")
+        dialog.luatools_redeem_btn.setText(tr('Connecting...'))
         try:
             ok, msg = LuaToolsAPI.sign_in_with_code(code)
             if ok:
                 dialog.luatools_code_input.clear()
                 update_ui_status()
-                ThemedMessageBox.information(dialog, "Connected", msg)
+                ThemedMessageBox.information(dialog, tr("Connected"), msg)
             else:
-                ThemedMessageBox.warning(dialog, "Connection Failed", msg)
+                ThemedMessageBox.warning(dialog, tr("Connection Failed"), msg)
         finally:
             dialog.luatools_redeem_btn.setEnabled(True)
-            dialog.luatools_redeem_btn.setText("Connect Code")
+            dialog.luatools_redeem_btn.setText(tr("Connect Code"))
 
     def disconnect_account():
         reply = ThemedMessageBox.question(
             dialog,
-            "Disconnect",
-            "Are you sure you want to log out from lua.tools?",
+            tr("Disconnect"),
+            tr("Are you sure you want to log out from lua.tools?"),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )

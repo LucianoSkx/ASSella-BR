@@ -5,6 +5,7 @@ Provides beautiful, accessible terminal menus for selecting depots,
 DLCs, Steam libraries, and destination paths.
 """
 
+from utils.i18n import tr
 import logging
 import os
 import sys
@@ -140,7 +141,7 @@ def _parse_numeric_selection(
                     if 1 <= idx <= max_count:
                         selected.add(idx - 1)
                     else:
-                        raise ValueError(f"Number {idx} is out of range (1-{max_count})")
+                        raise ValueError(tr('Number {0} is out of range (1-{1})').format(idx, max_count))
             else:
                 raise ValueError(f"Invalid range '{token}'")
         elif token.isdigit():
@@ -148,7 +149,7 @@ def _parse_numeric_selection(
             if 1 <= idx <= max_count:
                 selected.add(idx - 1)
             else:
-                raise ValueError(f"Number {idx} is out of range (1-{max_count})")
+                raise ValueError(tr('Number {0} is out of range (1-{1})').format(idx, max_count))
         else:
             raise ValueError(f"Unrecognized option '{token}'")
 
@@ -190,7 +191,7 @@ def select_depots(
     if len(depots) == 1:
         depot_id = list(depots.keys())[0]
         depot_desc = depots[depot_id].get("desc", "Unknown")
-        logger.info(f"Auto-selected single depot: {depot_id} - {depot_desc}")
+        logger.info(tr('Auto-selected single depot: {0} - {1}').format(depot_id, depot_desc))
         return [str(depot_id)]
 
     sorted_depots = _sort_depots(depots)
@@ -201,7 +202,7 @@ def select_depots(
             plat = "linux" if sys.platform == "linux" else "windows"
             recommended = recommended_depots(str(app_id), depots, platform=plat)
         except Exception as e:
-            logger.debug(f"Could not compute recommended depots: {e}")
+            logger.debug(tr('Could not compute recommended depots: {0}').format(e))
             recommended = None
 
     rec_set = {str(d) for d in recommended} if recommended else set()
@@ -218,7 +219,7 @@ def select_depots(
             default_prompt = ",".join(str(i + 1) for i in rec_indices)
 
     table = Table(
-        title=f"[bold white]{game_name}[/bold white] [dim](AppID: {app_id})[/dim] — Select Depots to Download",
+        title=tr('[bold white]{0}[/bold white] [dim](AppID: {1})[/dim] — Select Depots to Download').format(game_name, app_id),
         header_style="bold magenta",
         border_style="bright_black",
         show_header=True,
@@ -244,15 +245,15 @@ def select_depots(
     console.print(table)
     if rec_indices and default_prompt != "all":
         console.print(
-            f"[dim]Auto-selected recommendation: [bold green]{default_prompt}[/bold green] (Press Enter to accept)[/dim]"
+            tr('[dim]Auto-selected recommendation: [bold green]{0}[/bold green] (Press Enter to accept)[/dim]').format(default_prompt)
         )
     console.print(
-        "[dim]Enter depot numbers (e.g. [bold cyan]1,2,4[/bold cyan] or [bold cyan]1-3[/bold cyan]), "
-        "[bold cyan]all[/bold cyan] for all, [bold cyan]none[/bold cyan] for none, or [bold red]q[/bold red] to cancel.[/dim]"
+        tr("[dim]Enter depot numbers (e.g. [bold cyan]1,2,4[/bold cyan] or [bold cyan]1-3[/bold cyan]), "
+        "[bold cyan]all[/bold cyan] for all, [bold cyan]none[/bold cyan] for none, or [bold red]q[/bold red] to cancel.[/dim]")
     )
 
     if not sys.stdin.isatty():
-        logger.info("Non-interactive terminal detected: auto-selecting recommended depots")
+        logger.info(tr("Non-interactive terminal detected: auto-selecting recommended depots"))
         if rec_indices:
             return [str(sorted_depots[i][0]) for i in rec_indices]
         return [str(depot_id) for depot_id, _ in sorted_depots]
@@ -260,7 +261,7 @@ def select_depots(
     while True:
         try:
             user_input = Prompt.ask(
-                "[bold magenta]Select depots[/bold magenta]",
+                tr("[bold magenta]Select depots[/bold magenta]"),
                 default=default_prompt,
                 console=console,
             )
@@ -282,7 +283,7 @@ def select_depots(
                 console.print(f"[green]Selected {len(selected)} depot(s).[/green]")
             return selected
         except ValueError as err:
-            console.print(f"[bold red]Invalid input:[/bold red] {err}. Please try again.")
+            console.print(tr('[bold red]Invalid input:[/bold red] {0}. Please try again.').format(err))
 
 
 def select_dlcs(
@@ -305,9 +306,9 @@ def select_dlcs(
         console = Console()
 
     title = (
-        "Select DLC for GreenLuma Wrapper"
+        tr("Select DLC for GreenLuma Wrapper")
         if sys.platform == "win32"
-        else "Select DLC for SLSsteam Wrapper"
+        else tr("Select DLC for SLSsteam Wrapper")
     )
 
     table = Table(
@@ -327,18 +328,18 @@ def select_dlcs(
     console.print()
     console.print(table)
     console.print(
-        "[dim]Enter DLC numbers (e.g. [bold cyan]1,2[/bold cyan] or [bold cyan]1-3[/bold cyan]), "
-        "[bold cyan]all[/bold cyan] for all, [bold cyan]none[/bold cyan] for none, or [bold red]q[/bold red] to cancel.[/dim]"
+        tr("[dim]Enter DLC numbers (e.g. [bold cyan]1,2[/bold cyan] or [bold cyan]1-3[/bold cyan]), "
+        "[bold cyan]all[/bold cyan] for all, [bold cyan]none[/bold cyan] for none, or [bold red]q[/bold red] to cancel.[/dim]")
     )
 
     if not sys.stdin.isatty():
-        logger.info("Non-interactive terminal detected: auto-selecting all DLCs")
+        logger.info(tr("Non-interactive terminal detected: auto-selecting all DLCs"))
         return [appid for appid, _ in dlc_list]
 
     while True:
         try:
             user_input = Prompt.ask(
-                "[bold magenta]Select DLCs[/bold magenta]",
+                tr("[bold magenta]Select DLCs[/bold magenta]"),
                 default="all",
                 console=console,
             )
@@ -356,7 +357,7 @@ def select_dlcs(
             selected = [dlc_list[i][0] for i in indices]
             return selected
         except ValueError as err:
-            console.print(f"[bold red]Invalid input:[/bold red] {err}. Please try again.")
+            console.print(tr('[bold red]Invalid input:[/bold red] {0}. Please try again.').format(err))
 
 
 def select_branch(
@@ -398,7 +399,7 @@ def select_branch(
     default_idx = sorted_branches.index(saved_branch) + 1
 
     table = Table(
-        title=f"[bold white]Available Branches for AppID {app_id}[/bold white]",
+        title=tr('[bold white]Available Branches for AppID {0}[/bold white]').format(app_id),
         header_style="bold magenta",
         border_style="bright_black",
         show_header=True,
@@ -413,24 +414,23 @@ def select_branch(
         bdata = branches.get(bname, {})
         bid = str(bdata.get("buildid", "-")) if isinstance(bdata, dict) else "-"
         desc = str(bdata.get("description", "")) if isinstance(bdata, dict) else ""
-        is_default = "[bold green]★ Current[/bold green]" if bname == saved_branch else ""
+        is_default = tr("[bold green]★ Current[/bold green]") if bname == saved_branch else ""
         table.add_row(str(idx), bname, bid, desc, is_default)
 
     console.print()
     console.print(table)
     console.print(
-        f"[dim]Select branch [1-{len(sorted_branches)}], press Enter for current ([bold cyan]{saved_branch}[/bold cyan]), "
-        f"or [bold red]q[/bold red] to cancel.[/dim]"
+        tr('[dim]Select branch [1-{0}], press Enter for current ([bold cyan]{1}[/bold cyan]), or [bold red]q[/bold red] to cancel.[/dim]').format(len(sorted_branches), saved_branch)
     )
 
     if not sys.stdin.isatty():
-        logger.info(f"Non-interactive terminal: auto-selecting branch '{saved_branch}'")
+        logger.info(tr("Non-interactive terminal: auto-selecting branch '{0}'").format(saved_branch))
         return saved_branch
 
     while True:
         try:
             choice = Prompt.ask(
-                "[bold magenta]Select branch[/bold magenta]",
+                tr("[bold magenta]Select branch[/bold magenta]"),
                 default=str(default_idx),
                 console=console,
             )
@@ -446,8 +446,8 @@ def select_branch(
             try:
                 settings.setValue(f"selected_branch/{app_id}", chosen)
             except Exception as e:
-                logger.debug(f"Could not save selected branch {chosen} for AppID {app_id}: {e}")
-            console.print(f"[green]Selected branch:[/] [bold white]{chosen}[/bold white]")
+                logger.debug(tr('Could not save selected branch {0} for AppID {1}: {2}').format(chosen, app_id, e))
+            console.print(tr('[green]Selected branch:[/] [bold white]{0}[/bold white]').format(chosen))
             return chosen
 
         for b in sorted_branches:
@@ -455,11 +455,11 @@ def select_branch(
                 try:
                     settings.setValue(f"selected_branch/{app_id}", b)
                 except Exception as e:
-                    logger.debug(f"Could not save selected branch {b} for AppID {app_id}: {e}")
-                console.print(f"[green]Selected branch:[/] [bold white]{b}[/bold white]")
+                    logger.debug(tr('Could not save selected branch {0} for AppID {1}: {2}').format(b, app_id, e))
+                console.print(tr('[green]Selected branch:[/] [bold white]{0}[/bold white]').format(b))
                 return b
 
-        console.print(f"[bold red]Invalid selection '{val}'.[/bold red] Please enter 1-{len(sorted_branches)} or branch name.")
+        console.print(tr("[bold red]Invalid selection '{0}'.[/bold red] Please enter 1-{1} or branch name.").format(val, len(sorted_branches)))
 
 
 def select_steam_library(
@@ -479,14 +479,14 @@ def select_steam_library(
         return None
 
     if len(library_paths) == 1:
-        logger.info(f"Auto-selected single Steam library: {library_paths[0]}")
+        logger.info(tr('Auto-selected single Steam library: {0}').format(library_paths[0]))
         return library_paths[0]
 
     if console is None:
         console = Console()
 
     table = Table(
-        title="[bold white]Select Steam Library[/bold white]",
+        title=tr("[bold white]Select Steam Library[/bold white]"),
         header_style="bold magenta",
         border_style="bright_black",
         show_header=True,
@@ -499,16 +499,16 @@ def select_steam_library(
 
     console.print()
     console.print(table)
-    console.print("[dim]Press Enter to accept default [1], or 'q' to cancel.[/dim]")
+    console.print(tr("[dim]Press Enter to accept default [1], or 'q' to cancel.[/dim]"))
 
     if not sys.stdin.isatty():
-        logger.info(f"Non-interactive terminal detected: auto-selecting first library: {library_paths[0]}")
+        logger.info(tr('Non-interactive terminal detected: auto-selecting first library: {0}').format(library_paths[0]))
         return library_paths[0]
 
     while True:
         try:
             choice = Prompt.ask(
-                f"[bold magenta]Select library [1-{len(library_paths)}][/bold magenta]",
+                tr('[bold magenta]Select library [1-{0}][/bold magenta]').format(len(library_paths)),
                 default="1",
                 console=console,
             )
@@ -525,7 +525,7 @@ def select_steam_library(
             if 1 <= idx <= len(library_paths):
                 return library_paths[idx - 1]
         console.print(
-            f"[bold red]Please enter a valid number between 1 and {len(library_paths)} (or 'q').[/bold red]"
+            tr("[bold red]Please enter a valid number between 1 and {0} (or 'q').[/bold red]").format(len(library_paths))
         )
 
 
@@ -551,9 +551,8 @@ def select_destination_path(
         console = Console()
 
     panel = Panel(
-        f"[bold white]Current / Default Path:[/bold white] [cyan]{resolved_default}[/cyan]\n"
-        "[dim]Press Enter to accept default, enter a new path ('~' for home), or 'q' to cancel.[/dim]",
-        title="[bold magenta]Select Destination Folder[/bold magenta]",
+        tr("[bold white]Current / Default Path:[/bold white] [cyan]{0}[/cyan]\n[dim]Press Enter to accept default, enter a new path ('~' for home), or 'q' to cancel.[/dim]").format(resolved_default),
+        title=tr("[bold magenta]Select Destination Folder[/bold magenta]"),
         border_style="magenta",
     )
     console.print()
@@ -561,7 +560,7 @@ def select_destination_path(
 
     try:
         user_input = Prompt.ask(
-            "[bold magenta]Destination path[/bold magenta]",
+            tr("[bold magenta]Destination path[/bold magenta]"),
             default=resolved_default,
             console=console,
         )
@@ -614,7 +613,7 @@ class DepotSelectionMenu(CheckboxSelectionMenu):
         depots: Dict[str, Any],
         header_url: Optional[str] = None,
     ):
-        super().__init__(f"Select Depots to Download - {game_name}", f"AppID: {app_id}")
+        super().__init__(tr('Select Depots to Download - {0}').format(game_name), f"AppID: {app_id}")
         self.app_id = app_id
         self.game_name = game_name
         self.depots = depots
@@ -639,7 +638,7 @@ class BranchSelectionMenu(BaseTextMenu):
     """Branch selection menu class wrapper."""
 
     def __init__(self, app_id: str, branches: Dict[str, Any]):
-        super().__init__(f"Select Branch - AppID {app_id}")
+        super().__init__(tr('Select Branch - AppID {0}').format(app_id))
         self.app_id = app_id
         self.branches = branches
 

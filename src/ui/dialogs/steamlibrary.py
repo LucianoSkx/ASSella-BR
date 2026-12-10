@@ -31,6 +31,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialog_titlebar import DialogTitleBar
 from utils.settings import get_settings
 from utils.color_utils import get_best_foreground_color
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ class SteamLibraryDialog(QDialog):
             c = QColor("#6c5ce7")
         self._r, self._g, self._b = c.red(), c.green(), c.blue()
 
-        self.setWindowTitle("Select Steam Library")
+        self.setWindowTitle(tr("Select Steam Library"))
         self.setFixedWidth(460)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -136,7 +137,7 @@ class SteamLibraryDialog(QDialog):
         # Custom Themed Title Bar
         self.title_bar = DialogTitleBar(
             self,
-            title="Select Steam Library",
+            title=tr("Select Steam Library"),
             can_minimize=False,
             can_maximize=False,
             use_power_close=True,
@@ -150,7 +151,7 @@ class SteamLibraryDialog(QDialog):
         container_lay.addLayout(body_lay)
 
         # Header Title
-        title_lbl = QLabel("Choose Destination Library")
+        title_lbl = QLabel(tr("Choose Destination Library"))
         title_lbl.setStyleSheet(
             "font-size: 11pt; font-weight: bold; color: rgba(255, 255, 255, 0.95); border: none; background: transparent;"
         )
@@ -223,7 +224,7 @@ class SteamLibraryDialog(QDialog):
         body_lay.addWidget(scroll)
 
         # Custom folder button (hidden in AT0-M mode)
-        self.add_custom_btn = QPushButton("+ Select Custom Folder...")
+        self.add_custom_btn = QPushButton(tr("+ Select Custom Folder..."))
         self.add_custom_btn.setFixedHeight(30)
         self.add_custom_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_custom_btn.setStyleSheet("""
@@ -247,15 +248,15 @@ class SteamLibraryDialog(QDialog):
             from utils.paths import is_valid_download_directory
             from core.steam_helpers import is_path_in_steam_library
 
-            chosen = ThemedFileDialog.getExistingDirectory(self, "Select Custom Folder / Steam Library")
+            chosen = ThemedFileDialog.getExistingDirectory(self, tr("Select Custom Folder / Steam Library"))
             if not chosen:
                 return
             real_p = os.path.realpath(os.path.expanduser(chosen))
             if not is_valid_download_directory(real_p):
                 ThemedMessageBox.warning(
                     self,
-                    "Invalid Location",
-                    "System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location.",
+                    tr("Invalid Location"),
+                    tr("System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location."),
                 )
                 return
 
@@ -279,7 +280,7 @@ class SteamLibraryDialog(QDialog):
         body_lay.addWidget(self.add_custom_btn)
 
         # Remember my choice Checkbox
-        self.remember_chk = QCheckBox("Remember my choice")
+        self.remember_chk = QCheckBox(tr("Remember my choice"))
         self.remember_chk.setChecked(False)
         self.remember_chk.setCursor(Qt.CursorShape.PointingHandCursor)
         self.remember_chk.setStyleSheet("""
@@ -303,7 +304,7 @@ class SteamLibraryDialog(QDialog):
         bot_layout.setContentsMargins(0, 8, 0, 0)
         bot_layout.setSpacing(10)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setObjectName("cancel_btn")
         self.cancel_btn.setFixedHeight(38)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -332,7 +333,7 @@ class SteamLibraryDialog(QDialog):
         # Foreground color chosen for maximum contrast against accent
         btn_fg = get_best_foreground_color(self.accent_color, dark_color="#121214", light_color="#FFFFFF")
 
-        self.proceed_btn = QPushButton("Proceed")
+        self.proceed_btn = QPushButton(tr("Proceed"))
         self.proceed_btn.setObjectName("proceed_btn")
         self.proceed_btn.setFixedHeight(38)
         self.proceed_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -500,7 +501,7 @@ class SteamLibraryDialog(QDialog):
                 break
 
         if not self.selected_path:
-            ThemedMessageBox.warning(self, "No Selection", "Please select a Steam library folder.")
+            ThemedMessageBox.warning(self, tr("No Selection"), tr("Please select a Steam library folder."))
             return
 
         self._selected_is_standalone = bool(selected_card and selected_card.get("is_standalone"))
@@ -509,7 +510,7 @@ class SteamLibraryDialog(QDialog):
             from utils.library_choice import remember_library
 
             remember_library(self.selected_path, self.settings)
-            logger.info(f"[SteamLibraryDialog] Remembered default storage library: {self.selected_path}")
+            logger.info(tr('[SteamLibraryDialog] Remembered default storage library: {0}').format(self.selected_path))
 
         if self.selected_path and not self._selected_is_standalone:
             try:
@@ -517,9 +518,9 @@ class SteamLibraryDialog(QDialog):
                 if is_path_in_steam_library(self.selected_path):
                     ensure_steam_library(self.selected_path)
             except Exception as e:
-                logger.warning(f"[SteamLibraryDialog] Failed to register library in Steam config: {e}")
+                logger.warning(tr('[SteamLibraryDialog] Failed to register library in Steam config: {0}').format(e))
 
-        logger.info(f"User selected Steam library: {self.selected_path} (standalone={self._selected_is_standalone})")
+        logger.info(tr('User selected Steam library: {0} (standalone={1})').format(self.selected_path, self._selected_is_standalone))
         super().accept()
 
     def is_standalone_selected(self) -> bool:

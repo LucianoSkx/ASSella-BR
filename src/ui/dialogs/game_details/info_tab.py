@@ -42,6 +42,7 @@ from utils.yaml_config_manager import (
     get_user_config_path, add_fake_app_id, remove_fake_app_id,
     get_fake_appid, is_slssteam_config_management_enabled,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +51,13 @@ def _install_drive_label(dialog) -> str:
     """Which drive the game is on ("Primary", "SD Card", ...)."""
     path = dialog.game_data.get("library_path") or dialog.game_data.get("install_path") or ""
     if not path:
-        return "Not found"
+        return tr('Not found')
     try:
         from ui.dialogs.depot_selection.storage_targets import drive_label
 
-        return drive_label(str(path)) or "Open"
+        return drive_label(str(path)) or tr('Open')
     except Exception:
-        return "Open"
+        return tr('Open')
 
 
 def _is_vapor_mode(dialog, status: Optional[str] = None) -> bool:
@@ -83,8 +84,8 @@ def _build_uninstall_tile(dialog, is_vapor_mode: bool) -> MaterialTile:
     """Uninstall tile: opens the unified uninstallation modal."""
     from utils.dlc_helpers import is_dlc_only_mode
 
-    tile = MaterialTile("Uninstall", "Standard", dialog, is_toggle=False)
-    tile.update_state(False, dialog.accent_color, inactive_sub="Standard")
+    tile = MaterialTile(tr('Uninstall'), tr('Standard'), dialog, is_toggle=False)
+    tile.update_state(False, dialog.accent_color, inactive_sub=tr('Standard'))
     tile.title_lbl.setStyleSheet("font-weight: bold; font-size: 8.5pt; color: #E57373; background: transparent;")
     is_vapor_dlc = is_vapor_mode and (
         is_dlc_only_mode(dialog.appid)
@@ -93,10 +94,10 @@ def _build_uninstall_tile(dialog, is_vapor_mode: bool) -> MaterialTile:
     )
     if is_vapor_dlc:
         tile.setEnabled(False)
-        tile.setToolTip("Uninstall DLC-only AT0-M games from Steam.")
+        tile.setToolTip(tr("Uninstall DLC-only AT0-M games from Steam."))
         return tile
 
-    tile.setToolTip("Uninstall game files and configure cleanup options.")
+    tile.setToolTip(tr("Uninstall game files and configure cleanup options."))
     tile.clicked.connect(lambda: do_standard_uninstall(dialog))
     return tile
 
@@ -137,7 +138,7 @@ def _append_duplicate_install_banner(dialog, lay) -> None:
     banner_layout.setContentsMargins(12, 10, 12, 10)
     banner_layout.setSpacing(4)
 
-    title = QLabel("Duplicate install of this game")
+    title = QLabel(tr("Duplicate install of this game"))
     title.setStyleSheet("color: #FFB74D; font-size: 11pt; font-weight: bold;")
     banner_layout.addWidget(title)
 
@@ -147,14 +148,14 @@ def _append_duplicate_install_banner(dialog, lay) -> None:
     banner_layout.addWidget(body)
 
     if install_path:
-        this_path = QLabel(f"<span style='color:rgba(255,255,255,0.45)'>This folder:</span> {html.escape(install_path)}")
+        this_path = QLabel(tr("<span style='color:rgba(255,255,255,0.45)'>This folder:</span> {0}").format(html.escape(install_path),))
         this_path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         this_path.setWordWrap(True)
         this_path.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 9pt;")
         banner_layout.addWidget(this_path)
 
     if tracked_path:
-        tracked_lbl = QLabel(f"<span style='color:rgba(255,255,255,0.45)'>Steam's folder:</span> {html.escape(tracked_path)}")
+        tracked_lbl = QLabel(tr("<span style='color:rgba(255,255,255,0.45)'>Steam's folder:</span> {0}").format(html.escape(tracked_path),))
         tracked_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         tracked_lbl.setWordWrap(True)
         tracked_lbl.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 9pt;")
@@ -221,14 +222,14 @@ def init_info_tab(dialog) -> None:
     dialog.branch_combo.setMaxVisibleItems(5)
     if is_vapor_mode:
         dialog.branch_combo.setEnabled(False)
-        dialog.branch_combo.setToolTip("Branch selection is disabled for AT0-M games.")
+        dialog.branch_combo.setToolTip(tr("Branch selection is disabled for AT0-M games."))
     actions_row.addWidget(dialog.branch_combo, 1)  # equal halves with the action button
 
-    dialog.validate_btn = ProgressButton("Verify Build" if is_vapor_mode else "Verify Files", dialog)
+    dialog.validate_btn = ProgressButton(tr("Verify Build") if is_vapor_mode else tr("Verify Files"), dialog)
     dialog.validate_btn.setFixedHeight(32)
     if is_vapor_mode:
         dialog.validate_btn.setEnabled(False)
-        dialog.validate_btn.setToolTip("Build verification is not available for AT0-M games.")
+        dialog.validate_btn.setToolTip(tr("Build verification is not available for AT0-M games."))
         dialog.validate_btn.setStyleSheet("""
             QPushButton, QPushButton:disabled {
                 background-color: rgba(255, 255, 255, 0.04);
@@ -247,7 +248,7 @@ def init_info_tab(dialog) -> None:
         # Steam owns branch, updates and verification for AT0-M games.
         dialog.branch_combo.setVisible(False)
         dialog.validate_btn.setVisible(False)
-        note = QLabel("Steam client manages the properties of the game.")
+        note = QLabel(tr("Steam client manages the properties of the game."))
         note.setWordWrap(True)
         note.setStyleSheet("color: rgba(255,255,255,0.6); font-size: 9pt; border: 1px dashed rgba(255,255,255,0.14);"
                            " border-radius: 8px; padding: 8px 12px; background: transparent;")
@@ -267,11 +268,11 @@ def init_info_tab(dialog) -> None:
     hidden_tiles.setVisible(False)
     hidden_layout = QHBoxLayout(hidden_tiles)
 
-    dialog.status_tile = MaterialTile("STATUS UNKNOWN", "Click to check", dialog, is_toggle=False)
+    dialog.status_tile = MaterialTile(tr('STATUS UNKNOWN'), tr('Click to check'), dialog, is_toggle=False)
     dialog.status_tile.clicked.connect(lambda: on_status_btn_clicked(dialog))
     hidden_layout.addWidget(dialog.status_tile)
 
-    dialog.folder_tile = MaterialTile("Open folder", "", dialog, is_toggle=False)
+    dialog.folder_tile = MaterialTile(tr('Open folder'), "", dialog, is_toggle=False)
     dialog.folder_tile.update_state(False, dialog.accent_color, inactive_sub=_install_drive_label(dialog))
 
     def _open_game_folder():
@@ -290,13 +291,13 @@ def init_info_tab(dialog) -> None:
     top_tiles_layout.addWidget(dialog.folder_tile, 1)
     dialog.folder_tile.setToolTip(str(dialog.game_data.get("install_path") or ""))
 
-    dialog.dlc_tile = MaterialTile("DLC Mode", "Inactive", dialog, is_toggle=True)
+    dialog.dlc_tile = MaterialTile(tr('DLC Mode'), tr('Inactive'), dialog, is_toggle=True)
     is_dlc = dialog.settings.value(f"dlc_only_mode/{dialog.appid}", False, type=bool) if dialog.settings else False
     dialog.dlc_tile.update_state(is_dlc, dialog.accent_color)
     dialog.dlc_tile.clicked.connect(lambda: on_dlc_only_toggled(dialog, dialog.dlc_tile.isChecked()))
     hidden_layout.addWidget(dialog.dlc_tile)
 
-    dialog.pin_tile = MaterialTile("Pin Build", "Inactive", dialog, is_toggle=True)
+    dialog.pin_tile = MaterialTile(tr('Pin Build'), tr('Inactive'), dialog, is_toggle=True)
     if is_vapor_mode:
         from core.native_steam.steam_manifest_pinning import is_atom_game_pinned_in_config
         is_pinned = is_atom_game_pinned_in_config(dialog.appid, game_data=dialog.game_data)
@@ -307,14 +308,14 @@ def init_info_tab(dialog) -> None:
     top_tiles_layout.addWidget(dialog.pin_tile, 1)
 
     is_exclude = dialog.settings.value(f"exclude_from_update_all/{dialog.appid}", False, type=bool) if dialog.settings else False
-    dialog.update_all_tile = MaterialTile("Update-All", "Include" if not is_exclude else "Exclude", dialog, is_toggle=True)
+    dialog.update_all_tile = MaterialTile(tr('Update-All'), tr('Include') if not is_exclude else tr('Exclude'), dialog, is_toggle=True)
     dialog.exclude_tile = dialog.update_all_tile
     dialog.update_all_tile.setChecked(not is_exclude)
-    dialog.update_all_tile.update_state(not is_exclude, dialog.accent_color if not is_exclude else "#e05a47", active_sub="Include", inactive_sub="Exclude")
+    dialog.update_all_tile.update_state(not is_exclude, dialog.accent_color if not is_exclude else "#e05a47", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
 
     if is_vapor_mode:
         dialog.update_all_tile.setChecked(False)
-        dialog.update_all_tile.update_state(False, "#757575", active_sub="Include", inactive_sub="Exclude")
+        dialog.update_all_tile.update_state(False, "#757575", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
         dialog.update_all_tile.setEnabled(False)
         dialog.update_all_tile.setStyleSheet("""
             QPushButton, QPushButton:disabled {
@@ -325,19 +326,19 @@ def init_info_tab(dialog) -> None:
         """)
         dialog.update_all_tile.title_lbl.setStyleSheet("font-weight: bold; font-size: 8.5pt; color: rgba(255, 255, 255, 0.3); background: transparent;")
         dialog.update_all_tile.sub_lbl.setStyleSheet("font-size: 7.5pt; color: rgba(255, 255, 255, 0.2); background: transparent;")
-        dialog.update_all_tile.setToolTip("AT0-M games are excluded from Update All.")
+        dialog.update_all_tile.setToolTip(tr("AT0-M games are excluded from Update All."))
         if dialog.settings:
             dialog.settings.setValue(f"exclude_from_update_all/{dialog.appid}", True)
     elif is_pinned:
         dialog.update_all_tile.setChecked(False)
-        dialog.update_all_tile.update_state(False, "#e05a47", active_sub="Include", inactive_sub="Exclude")
+        dialog.update_all_tile.update_state(False, "#e05a47", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
         dialog.update_all_tile.setEnabled(False)
         if dialog.settings:
             dialog.settings.setValue(f"exclude_from_update_all/{dialog.appid}", True)
 
     def _update_all_toggled(checked):
         is_exc = not checked
-        dialog.update_all_tile.update_state(checked, dialog.accent_color if checked else "#e05a47", active_sub="Include", inactive_sub="Exclude")
+        dialog.update_all_tile.update_state(checked, dialog.accent_color if checked else "#e05a47", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
         if dialog.settings:
             dialog.settings.setValue(f"exclude_from_update_all/{dialog.appid}", is_exc)
 
@@ -353,7 +354,7 @@ def init_info_tab(dialog) -> None:
 
 
     # ── Online: SLSonline · Id · Netsock · EOS Proxy · EOS Experimental ───
-    online_lbl = QLabel("ONLINE")
+    online_lbl = QLabel(tr("ONLINE"))
     online_lbl.setStyleSheet("color: rgba(255,255,255,0.45); font-size: 7.5pt; font-weight: 700; letter-spacing: 1px; background: transparent;")
     lay.addWidget(online_lbl)
     lay.addSpacing(6)
@@ -370,7 +371,7 @@ def init_info_tab(dialog) -> None:
     online_col.addLayout(eos_row)
 
     dialog.sls_container = QFrame()  # kept for older callers
-    dialog.sls_tile = SwitchTile("SLSonline", "Inactive", dialog, is_toggle=True)
+    dialog.sls_tile = SwitchTile(tr('SLSonline'), tr('Inactive'), dialog, is_toggle=True)
     dialog.bottom_tiles_layout.addWidget(dialog.sls_tile)
 
     dialog.sls_input_container = QFrame()
@@ -381,13 +382,13 @@ def init_info_tab(dialog) -> None:
     sls_input_lay = QHBoxLayout(dialog.sls_input_container)
     sls_input_lay.setContentsMargins(10, 0, 6, 0)
     sls_input_lay.setSpacing(6)
-    fl = QLabel("Id:")
+    fl = QLabel(tr("Id:"))
     fl.setStyleSheet("color: rgba(255,255,255,0.75); font-size: 8.5pt; font-weight: 600; border: none; background: transparent;")
     dialog.sls_input = QLineEdit()
     dialog.sls_input.setPlaceholderText("480")
     dialog.sls_input.setValidator(QIntValidator(0, 9999999))
     dialog.sls_input.setFixedSize(64, 24)
-    dialog.sls_input.setToolTip("Fake AppID SLSonline uses for this game")
+    dialog.sls_input.setToolTip(tr("Fake AppID SLSonline uses for this game"))
     dialog.sls_input.setStyleSheet(f"""
         QLineEdit {{ background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.15); border-radius: 5px;
             color: #FFFFFF; font-size: 9pt; font-weight: 600; padding: 0 6px; }}
@@ -399,21 +400,21 @@ def init_info_tab(dialog) -> None:
     dialog.sls_input_container.setVisible(False)
     dialog.bottom_tiles_layout.addWidget(dialog.sls_input_container)
 
-    dialog.netsock_tile = SwitchTile("Netsock", "Inactive", dialog, is_toggle=True)
+    dialog.netsock_tile = SwitchTile(tr('Netsock'), tr('Inactive'), dialog, is_toggle=True)
     dialog.netsock_tile.setVisible(False)
     dialog.bottom_tiles_layout.addWidget(dialog.netsock_tile)
 
-    dialog.eos_tile = SwitchTile("EOS Proxy", "Inactive", dialog, is_toggle=True)
+    dialog.eos_tile = SwitchTile(tr('EOS Proxy'), tr('Inactive'), dialog, is_toggle=True)
     dialog.eos_tile.setVisible(False)
     dialog.bottom_tiles_layout.addWidget(dialog.eos_tile)
 
-    dialog.bypass_tile = SwitchTile("Bypass", "Inactive", dialog, is_toggle=True)
+    dialog.bypass_tile = SwitchTile(tr('Bypass'), tr('Inactive'), dialog, is_toggle=True)
     dialog.bypass_tile.setVisible(False)
     dialog.bottom_tiles_layout.addWidget(dialog.bypass_tile)
 
-    dialog.eos_exp_tile = SwitchTile("EOS Experimental", "", dialog, is_toggle=False)
+    dialog.eos_exp_tile = SwitchTile(tr('EOS Experimental'), "", dialog, is_toggle=False)
     dialog.eos_exp_tile.setEnabled(False)
-    dialog.eos_exp_tile.setToolTip("Experimental EOS proxy (coming later)")
+    dialog.eos_exp_tile.setToolTip(tr("Experimental EOS proxy (coming later)"))
     dialog.eos_exp_tile.setVisible(False)
     eos_row.addWidget(dialog.eos_exp_tile)  # not offered yet; stays hidden
     dialog.bottom_tiles_layout.addStretch(1)
@@ -432,11 +433,11 @@ def init_info_tab(dialog) -> None:
     vapor_actions_layout.setContentsMargins(12, 6, 6, 6)
     vapor_actions_layout.setSpacing(10)
 
-    dialog.move_to_vapor_btn = QPushButton("Move to AT0-M")
+    dialog.move_to_vapor_btn = QPushButton(tr("Move to AT0-M"))
     dialog.move_to_vapor_btn.setFixedHeight(30)
     dialog.move_to_vapor_btn.setCursor(Qt.CursorShape.PointingHandCursor if not is_vapor_mode else Qt.CursorShape.ArrowCursor)
 
-    dialog.remove_from_vapor_btn = QPushButton("Move to ASSella")
+    dialog.remove_from_vapor_btn = QPushButton(tr("Move to ASSella"))
     dialog.remove_from_vapor_btn.setFixedHeight(30)
     dialog.remove_from_vapor_btn.setCursor(Qt.CursorShape.PointingHandCursor if is_vapor_mode else Qt.CursorShape.ArrowCursor)
 
@@ -483,34 +484,34 @@ def init_info_tab(dialog) -> None:
     if is_standalone_game(dialog.game_data):
         dialog.move_to_vapor_btn.setEnabled(False)
         dialog.move_to_vapor_btn.setStyleSheet(trans_disabled_style)
-        dialog.move_to_vapor_btn.setToolTip("Standalone custom folder games cannot be moved to AT0-M.")
+        dialog.move_to_vapor_btn.setToolTip(tr("Standalone custom folder games cannot be moved to AT0-M."))
 
         dialog.remove_from_vapor_btn.setEnabled(False)
         dialog.remove_from_vapor_btn.setStyleSheet(trans_disabled_style)
-        dialog.remove_from_vapor_btn.setToolTip("Game is installed standalone in a custom folder.")
+        dialog.remove_from_vapor_btn.setToolTip(tr("Game is installed standalone in a custom folder."))
     elif is_vapor_mode:
         dialog.move_to_vapor_btn.setEnabled(False)
         dialog.move_to_vapor_btn.setStyleSheet(trans_disabled_style)
-        dialog.move_to_vapor_btn.setToolTip("Game is already in AT0-M (Steam Native) mode.")
+        dialog.move_to_vapor_btn.setToolTip(tr("Game is already in AT0-M (Steam Native) mode."))
 
         dialog.remove_from_vapor_btn.setEnabled(True)
         dialog.remove_from_vapor_btn.setStyleSheet(accent_trans_active_style)
-        dialog.remove_from_vapor_btn.setToolTip("Convert game back to ASSella managed.")
+        dialog.remove_from_vapor_btn.setToolTip(tr("Convert game back to ASSella managed."))
     else:
         dialog.move_to_vapor_btn.setEnabled(True)
         dialog.move_to_vapor_btn.setStyleSheet(accent_trans_active_style)
-        dialog.move_to_vapor_btn.setToolTip("Convert game to plugin AT0-M (Steam Native) mode.")
+        dialog.move_to_vapor_btn.setToolTip(tr("Convert game to plugin AT0-M (Steam Native) mode."))
 
         dialog.remove_from_vapor_btn.setEnabled(False)
         dialog.remove_from_vapor_btn.setStyleSheet(trans_disabled_style)
-        dialog.remove_from_vapor_btn.setToolTip("Game is currently ASSella managed, not in plugin AT0-M.")
+        dialog.remove_from_vapor_btn.setToolTip(tr("Game is currently ASSella managed, not in plugin AT0-M."))
 
     dialog.move_to_vapor_btn.clicked.connect(lambda: on_move_to_vapor_clicked(dialog))
     dialog.remove_from_vapor_btn.clicked.connect(lambda: on_remove_from_vapor_clicked(dialog))
 
     mode_text = QLabel(
-        "Managed by <b>AT0-M</b> (Steam native)." if is_vapor_mode
-        else "Managed by <b>ASSella</b>. Updates come from ASSella."
+        tr("Managed by <b>AT0-M</b> (Steam native).") if is_vapor_mode
+        else tr("Managed by <b>ASSella</b>. Updates come from ASSella.")
     )
     mode_text.setStyleSheet("color: rgba(255,255,255,0.6); font-size: 9pt; background: transparent; border: none;")
     vapor_actions_layout.addWidget(mode_text, 1)
@@ -538,11 +539,11 @@ def init_info_tab(dialog) -> None:
                 try:
                     dialog.parent_window.game_manager.game_update_status_changed.disconnect(dialog._on_status_changed)
                 except Exception as e:
-                    logger.debug(f"[GameDetails] Could not disconnect game_update_status_changed: {e}")
+                    logger.debug(tr('[GameDetails] Could not disconnect game_update_status_changed: {0}').format(e))
                 try:
                     dialog.parent_window.game_manager.game_hubcap_status_checked.disconnect(dialog._on_hubcap_status_changed)
                 except Exception as e:
-                    logger.debug(f"[GameDetails] Could not disconnect game_hubcap_status_checked: {e}")
+                    logger.debug(tr('[GameDetails] Could not disconnect game_hubcap_status_checked: {0}').format(e))
         dialog.finished.connect(_cleanup_signals)
 
     info_tab_container = QWidget()
@@ -575,7 +576,7 @@ def load_branches_immediate(dialog) -> None:
             fallback = {"public": {"buildid": str(dialog.game_data.get("buildid"))}}
             on_branches_loaded(dialog, fallback)
     except Exception as e:
-        logger.debug(f"[GameDetails] Could not load the branch list: {e}")
+        logger.debug(tr('[GameDetails] Could not load the branch list: {0}').format(e))
 
     if loaded_from_cache:
         threading.Thread(target=lambda: silent_refresh_branches(dialog), daemon=True).start()
@@ -583,8 +584,8 @@ def load_branches_immediate(dialog) -> None:
         dialog._is_fetching_branches = True
         if hasattr(dialog, "validate_btn"):
             dialog.validate_btn.setEnabled(False)
-            dialog.validate_btn.setText("Fetching...")
-            dialog.validate_btn.setToolTip("Fetching branch and depot data from Steam...")
+            dialog.validate_btn.setText(tr('Fetching...'))
+            dialog.validate_btn.setToolTip(tr("Fetching branch and depot data from Steam..."))
         load_branches_async(dialog, force_refresh=True)
 
 
@@ -609,14 +610,14 @@ def load_branches_async(dialog, force_refresh: bool = False) -> None:
                 threading.Thread(target=lambda: silent_refresh_branches(dialog), daemon=True).start()
                 return
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not read the cached build id: {e}")
+            logger.debug(tr('[GameDetails] Could not read the cached build id: {0}').format(e))
 
     def _fetch():
         try:
             from core.steam_api import get_app_branches
             return get_app_branches(appid, force_refresh=True)
         except BaseException as e:
-            logger.error(f"Error fetching branches for {appid}: {e}")
+            logger.error(tr('Error fetching branches for {0}: {1}').format(appid, e))
             return {"public": {"buildid": ""}}
 
     def run_thread():
@@ -634,7 +635,7 @@ def silent_refresh_branches(dialog) -> None:
         if fresh and not sip.isdeleted(dialog):
             dialog.branches_loaded.emit(fresh)
     except BaseException as e:
-        logger.debug(f"[GameDetails] Background branch refresh failed: {e}")
+        logger.debug(tr('[GameDetails] Background branch refresh failed: {0}').format(e))
 
 
 def on_branches_loaded(dialog, branches_dict: dict) -> None:
@@ -674,8 +675,7 @@ def on_branches_loaded(dialog, branches_dict: dict) -> None:
                 branches_dict[saved_branch] = {"buildid": installed_bid or ""}
                 sorted_keys.append(saved_branch)
                 logger.info(
-                    f"Branch '{saved_branch}' for {dialog.appid} not in fetched branch list "
-                    f"({list(branches_dict.keys())}); keeping user's selection."
+                    tr("Branch '{0}' for {1} not in fetched branch list ({2}); keeping user's selection.").format(saved_branch, dialog.appid, list(branches_dict.keys()))
                 )
 
         select_idx = 0
@@ -690,9 +690,9 @@ def on_branches_loaded(dialog, branches_dict: dict) -> None:
         dialog.branch_combo.setCurrentIndex(select_idx)
         if is_vm:
             dialog.branch_combo.setEnabled(False)
-            dialog.branch_combo.setToolTip("Branch selection is disabled for AT0-M games.")
+            dialog.branch_combo.setToolTip(tr("Branch selection is disabled for AT0-M games."))
     except Exception as e:
-        logger.error(f"Error in _on_branches_loaded: {e}", exc_info=True)
+        logger.error(tr('Error in _on_branches_loaded: {0}').format(e), exc_info=True)
         dialog.branch_combo.clear()
         fallback_branch = dialog.settings.value(f"selected_branch/{dialog.appid}", "", type=str) if dialog.settings else "public"
         installed_bid = dialog.settings.value(f"installed_buildid/{dialog.appid}", str(dialog.game_data.get("buildid") or "")) if dialog.settings else ""
@@ -702,7 +702,7 @@ def on_branches_loaded(dialog, branches_dict: dict) -> None:
         try:
             on_branch_combo_changed(dialog)
         except Exception as e:
-            logger.error(f"Error in on_branch_combo_changed: {e}", exc_info=True)
+            logger.error(tr('Error in on_branch_combo_changed: {0}').format(e), exc_info=True)
 
 
 def on_branch_combo_changed(dialog) -> None:
@@ -755,11 +755,11 @@ def on_branch_combo_changed(dialog) -> None:
                     is_older = (branch_bid != installed_bid)
             if is_older:
                 set_build_snippet(dialog, installed_bid, "update",
-                                  f"Installed build {installed_bid}\nLatest on Steam ({sel_branch}): {branch_bid}{date_part}")
+                                  tr('Installed build {0}\nLatest on Steam ({1}): {2}{3}').format(installed_bid, sel_branch, branch_bid, date_part))
             else:
-                set_build_snippet(dialog, installed_bid, "ok", f"Installed build {installed_bid}{date_part} - up to date")
+                set_build_snippet(dialog, installed_bid, "ok", tr('Installed build {0}{1} - up to date').format(installed_bid, date_part))
         elif branch_bid:
-            set_build_snippet(dialog, "", "unknown", f"Latest on Steam ({sel_branch}): {branch_bid}{date_part}")
+            set_build_snippet(dialog, "", "unknown", tr('Latest on Steam ({0}): {1}{2}').format(sel_branch, branch_bid, date_part))
         else:
             set_build_snippet(dialog, "", "unknown")
 
@@ -773,8 +773,8 @@ def update_validate_button(dialog) -> None:
     is_vm = _is_vapor_mode(dialog)
     if is_vm:
         dialog.validate_btn.setEnabled(False)
-        dialog.validate_btn.setText("Verify Build")
-        dialog.validate_btn.setToolTip("Build verification is not available for AT0-M games.")
+        dialog.validate_btn.setText(tr("Verify Build"))
+        dialog.validate_btn.setToolTip(tr("Build verification is not available for AT0-M games."))
         dialog.validate_btn.setStyleSheet("""
             QPushButton, QPushButton:disabled {
                 background-color: rgba(255, 255, 255, 0.04);
@@ -788,8 +788,8 @@ def update_validate_button(dialog) -> None:
 
     if getattr(dialog, "_is_fetching_branches", False):
         dialog.validate_btn.setEnabled(False)
-        dialog.validate_btn.setText("Fetching...")
-        dialog.validate_btn.setToolTip("Fetching branch and depot data from Steam...")
+        dialog.validate_btn.setText(tr('Fetching...'))
+        dialog.validate_btn.setToolTip(tr("Fetching branch and depot data from Steam..."))
         return
 
     sel_branch = dialog.branch_combo.currentData() or "public" if hasattr(dialog, "branch_combo") else "public"
@@ -869,10 +869,10 @@ def update_validate_button(dialog) -> None:
     is_installed = dialog.game_data.get("is_installed", True) and bool(dialog.game_data.get("install_path"))
 
     if not is_installed:
-        dialog.validate_btn.setText("Install Game")
+        dialog.validate_btn.setText(tr("Install Game"))
         set_btn_style(accent_hex)
     elif pinned and has_cache and not is_missing_manifest_or_lua:
-        dialog.validate_btn.setText("Verify Pinned Build")
+        dialog.validate_btn.setText(tr("Verify Pinned Build"))
         set_btn_style(accent_hex)
     elif not same_branch:
         b_dict = getattr(dialog, "_branches_dict", {})
@@ -887,7 +887,7 @@ def update_validate_button(dialog) -> None:
         dialog.validate_btn.setText(label)
         set_btn_style(accent_hex)
     elif is_missing_manifest_or_lua:
-        dialog.validate_btn.setText("Refetch")
+        dialog.validate_btn.setText(tr("Refetch"))
         set_btn_style(accent_hex)
     elif dialog.game_data.get("update_status") == "update_available":
         b_dict = getattr(dialog, "_branches_dict", {})
@@ -902,14 +902,14 @@ def update_validate_button(dialog) -> None:
         dialog.validate_btn.setText(label)
         set_btn_style(accent_hex)
     else:
-        dialog.validate_btn.setText("Verify Files")
+        dialog.validate_btn.setText(tr("Verify Files"))
         set_btn_style(accent_hex)
 
 
 def on_validate_btn_clicked(dialog) -> None:
     parent = getattr(dialog, "parent_window", None)
     if not parent or not hasattr(parent, "_fetch_game_manifest"):
-        logger.warning(f"parent_window._fetch_game_manifest unavailable for AppID {dialog.appid}")
+        logger.warning(tr('parent_window._fetch_game_manifest unavailable for AppID {0}').format(dialog.appid))
         return
 
     sel_branch = dialog.branch_combo.currentData() or "public" if hasattr(dialog, "branch_combo") else "public"
@@ -917,15 +917,15 @@ def on_validate_btn_clicked(dialog) -> None:
 
     dialog.validate_btn.set_loading(True)
     dialog.validate_btn.setEnabled(False)
-    dialog.validate_btn.setToolTip("Task in progress...")
+    dialog.validate_btn.setToolTip(tr("Task in progress..."))
     if "Install" in btn_text:
-        dialog.validate_btn.setText("Starting Installation...")
+        dialog.validate_btn.setText(tr("Starting Installation..."))
     elif "Update" in btn_text:
-        dialog.validate_btn.setText("Preparing Update...")
+        dialog.validate_btn.setText(tr("Preparing Update..."))
     elif btn_text == "Refetch":
-        dialog.validate_btn.setText("Refetching...")
+        dialog.validate_btn.setText(tr('Refetching...'))
     else:
-        dialog.validate_btn.setText("Verifying...")
+        dialog.validate_btn.setText(tr('Verifying...'))
 
     is_verify_action = "Verify" in btn_text
     try:
@@ -952,7 +952,7 @@ def on_validate_btn_clicked(dialog) -> None:
                 is_verify=is_verify_action
             )
     except Exception as e:
-        logger.error(f"Failed to start manifest fetch/action for AppID {dialog.appid}: {e}", exc_info=True)
+        logger.error(tr('Failed to start manifest fetch/action for AppID {0}: {1}').format(dialog.appid, e), exc_info=True)
         dialog.validate_btn.set_loading(False)
         dialog.validate_btn.setEnabled(True)
         dialog.validate_btn.setText(btn_text)
@@ -960,12 +960,12 @@ def on_validate_btn_clicked(dialog) -> None:
         try:
             update_validate_button(dialog)
         except Exception as update_err:
-            logger.debug(f"Could not refresh validate button state after fetch error: {update_err}")
+            logger.debug(tr('Could not refresh validate button state after fetch error: {0}').format(update_err))
         from ui.dialogs.themed_message_box import ThemedMessageBox
         ThemedMessageBox.critical(
             dialog,
-            "Operation Failed",
-            f"Failed to start task: {e}"
+            tr("Operation Failed"),
+            tr('Failed to start task: {0}').format(e,)
         )
 
 
@@ -992,7 +992,7 @@ def get_available_depots(dialog) -> dict:
                     for d_id, d_info in b["depots"].items():
                         depots_dict[str(d_id)] = d_info
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not read the cached build depots: {e}")
+            logger.debug(tr('[GameDetails] Could not read the cached build depots: {0}').format(e))
 
     if not depots_dict:
         try:
@@ -1014,7 +1014,7 @@ def get_available_depots(dialog) -> dict:
                             and isinstance(v, dict)
                         }
         except Exception as e:
-            logger.debug(f"Depot resolution from DB failed: {e}")
+            logger.debug(tr('Depot resolution from DB failed: {0}').format(e))
 
     if not depots_dict:
         acf_path = dialog.game_data.get("appmanifest_path")
@@ -1027,7 +1027,7 @@ def get_available_depots(dialog) -> dict:
                 if isinstance(ins_depots, dict) and ins_depots:
                     depots_dict = ins_depots
             except Exception as e:
-                logger.debug(f"[GameDetails] Could not read installed depots from {acf_path}: {e}")
+                logger.debug(tr('[GameDetails] Could not read installed depots from {0}: {1}').format(acf_path, e))
 
     return depots_dict
 
@@ -1075,7 +1075,7 @@ def trigger_rollback_job(dialog, depot_id, build_id: str, manifest_id: str = Non
     elif depot_id and manifest_id:
         depots_map = {str(depot_id): str(manifest_id)}
     else:
-        ThemedMessageBox.warning(dialog, "Missing Fields", "Please specify Depot ID, Build ID, and Manifest ID.")
+        ThemedMessageBox.warning(dialog, tr("Missing Fields"), tr("Please specify Depot ID, Build ID, and Manifest ID."))
         return
 
     dialog._last_rollback_pin_build = pin_build
@@ -1093,7 +1093,7 @@ def trigger_rollback_job(dialog, depot_id, build_id: str, manifest_id: str = Non
         return
 
     from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
-    progress = ThemedProgressDialog(f"Generating {len(missing_manifests)} manifest(s) from Hubcap...", None, 0, len(missing_manifests), dialog)
+    progress = ThemedProgressDialog(tr('Generating {0} manifest(s) from Hubcap...').format(len(missing_manifests),), None, 0, len(missing_manifests), dialog)
     progress.setWindowModality(Qt.WindowModality.WindowModal)
     progress.setCancelButton(None)
     progress.show()
@@ -1105,7 +1105,7 @@ def trigger_rollback_job(dialog, depot_id, build_id: str, manifest_id: str = Non
             from utils.isp_bypass import execute_hubcap_request
             headers = _get_headers()
             if not headers:
-                error_msg = "API key not configured in settings."
+                error_msg = tr("API key not configured in settings.")
             else:
                 for idx, (d_id, m_id) in enumerate(missing_manifests.items()):
                     mf_dest = global_manifests_dir / f"{d_id}_{m_id}.manifest"
@@ -1121,10 +1121,10 @@ def trigger_rollback_job(dialog, depot_id, build_id: str, manifest_id: str = Non
                             detail = r.json().get("detail", r.text)
                         except Exception:
                             detail = r.text
-                        error_msg = f"Hubcap returned status code {r.status_code} for depot {d_id}: {detail}"
+                        error_msg = tr('Hubcap returned status code {0} for depot {1}: {2}').format(r.status_code, d_id, detail)
                         break
         except Exception as e:
-            logger.error(f"Error generating manifests from Hubcap: {e}", exc_info=True)
+            logger.error(tr('Error generating manifests from Hubcap: {0}').format(e), exc_info=True)
             error_msg = str(e)
 
         def _finish_on_main():
@@ -1132,9 +1132,9 @@ def trigger_rollback_job(dialog, depot_id, build_id: str, manifest_id: str = Non
                 try:
                     progress.close()
                 except Exception as e:
-                    logger.debug(f"[GameDetails] Could not close the progress dialog: {e}")
+                    logger.debug(tr('[GameDetails] Could not close the progress dialog: {0}').format(e))
             if error_msg:
-                ThemedMessageBox.critical(dialog, "Manifest Retrieval Failed", f"Failed to download manifest from Hubcap:\n\n{error_msg}")
+                ThemedMessageBox.critical(dialog, tr("Manifest Retrieval Failed"), tr('Failed to download manifest from Hubcap:\n\n{0}').format(error_msg,))
                 return
             do_package_and_submit_manual_job(dialog, None, None, depots_map, build_id, pin_build=pin_build)
 
@@ -1152,18 +1152,14 @@ def on_manifest_fetch_completed(dialog, error_msg, src_manifest_path_str, manife
         try:
             progress_dialog.close()
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not close the manifest progress dialog: {e}")
+            logger.debug(tr('[GameDetails] Could not close the manifest progress dialog: {0}').format(e))
 
     if error_msg:
         global_manifests_dir = get_base_path() / "manifests"
         ThemedMessageBox.critical(
             dialog,
-            "Manifest Retrieval Failed",
-            f"Failed to automatically download manifest from Hubcap.\n\n"
-            f"Error: {error_msg}\n\n"
-            f"Please manually place your manifest file '{manifest_filename}' into:\n"
-            f"{global_manifests_dir}/\n\n"
-            "Then try again."
+            tr("Manifest Retrieval Failed"),
+            tr("Failed to automatically download manifest from Hubcap.\n\nError: {0}\n\nPlease manually place your manifest file '{1}' into:\n{2}/\n\nThen try again.").format(error_msg, manifest_filename, global_manifests_dir)
         )
         return
 
@@ -1206,15 +1202,15 @@ def do_package_and_submit_manual_job(dialog, src_manifest_path, manifest_filenam
         if hasattr(dialog, "update_all_tile") and dialog.update_all_tile:
             if pin_build:
                 dialog.update_all_tile.setChecked(False)
-                dialog.update_all_tile.update_state(False, "#e05a47", active_sub="Include", inactive_sub="Exclude")
+                dialog.update_all_tile.update_state(False, "#e05a47", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
                 dialog.update_all_tile.setEnabled(False)
             else:
                 dialog.update_all_tile.setEnabled(True)
                 dialog.update_all_tile.setChecked(True)
-                dialog.update_all_tile.update_state(True, dialog.accent_color, active_sub="Include", inactive_sub="Exclude")
+                dialog.update_all_tile.update_state(True, dialog.accent_color, active_sub=tr('Include'), inactive_sub=tr('Exclude'))
     except Exception as e:
-        logger.error(f"Failed to create temporary manifest zip: {e}", exc_info=True)
-        ThemedMessageBox.critical(dialog, "Error", f"Failed to package manifest file: {e}")
+        logger.error(tr('Failed to create temporary manifest zip: {0}').format(e), exc_info=True)
+        ThemedMessageBox.critical(dialog, tr("Error"), tr('Failed to package manifest file: {0}').format(e,))
         return
 
     is_vapor_mode = _is_vapor_mode(dialog)
@@ -1235,7 +1231,7 @@ def do_package_and_submit_manual_job(dialog, src_manifest_path, manifest_filenam
                         ddir.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(mf_p, ddir / mf_name)
                     except Exception as ce:
-                        logger.warning(f"[NativeRollback] Could not copy manifest to {ddir}: {ce}")
+                        logger.warning(tr('[NativeRollback] Could not copy manifest to {0}: {1}').format(ddir, ce))
 
         config_path = get_user_config_path()
         game_name = dialog.game_data.get("game_name", f"App {dialog.appid}")
@@ -1243,12 +1239,9 @@ def do_package_and_submit_manual_job(dialog, src_manifest_path, manifest_filenam
         set_manifest_ids(config_path, depots_map, comment=comment)
 
         msg = (
-            f"<b>Native Steam Rollback Configured!</b><br><br>"
-            f"{len(depots_map)} depot(s) locked to Build <b>{build_id}</b> in SLSsteam.<br><br>"
-            f"The manifest(s) were seeded into Steam's depotcache.<br><br>"
-            f"<i>Steam will apply this build automatically on next launch or update.</i>"
+            tr("<b>Native Steam Rollback Configured!</b><br><br>{0} depot(s) locked to Build <b>{1}</b> in SLSsteam.<br><br>The manifest(s) were seeded into Steam's depotcache.<br><br><i>Steam will apply this build automatically on next launch or update.</i>").format(len(depots_map), build_id)
         )
-        ThemedMessageBox.information(dialog, "Native Rollback Applied", msg)
+        ThemedMessageBox.information(dialog, tr("Native Rollback Applied"), msg)
         return
 
     game_data = dialog.game_data.copy()
@@ -1278,7 +1271,7 @@ def do_package_and_submit_manual_job(dialog, src_manifest_path, manifest_filenam
                         and isinstance(v, dict)
                     }
     except Exception as e:
-        logger.error(f"Failed to load depots from DB directly for job: {e}", exc_info=True)
+        logger.error(tr('Failed to load depots from DB directly for job: {0}').format(e), exc_info=True)
 
     if depots_dict:
         game_data["depots"] = depots_dict
@@ -1289,7 +1282,7 @@ def do_package_and_submit_manual_job(dialog, src_manifest_path, manifest_filenam
     if parent and hasattr(parent, "_submit_job"):
         parent._submit_job(str(local_zip_path), game_data, dialog)
     else:
-        logger.warning(f"[ManualJob] Cannot submit job: parent_window._submit_job unavailable")
+        logger.warning(tr('[ManualJob] Cannot submit job: parent_window._submit_job unavailable').format())
 
 
 def build_uninstall_panel(dialog) -> None:
@@ -1332,7 +1325,7 @@ def on_dlc_only_toggled(dialog, state: bool) -> None:
             from ui.dialogs.dlc_warning_dialog import show_dlc_mode_warning
             show_dlc_mode_warning(dialog)
         except Exception as e:
-            logger.warning(f"DLC warning dialog error: {e}")
+            logger.warning(tr('DLC warning dialog error: {0}').format(e))
     if hasattr(dialog, "dlc_tile") and dialog.dlc_tile:
         dialog.dlc_tile.update_state(state, dialog.accent_color)
     if dialog.settings:
@@ -1346,7 +1339,7 @@ def on_dlc_only_toggled(dialog, state: bool) -> None:
                     cp, dialog.appid, dialog.game_data.get("game_name", ""), dialog.game_data
                 )
         except Exception as e:
-            logger.debug(f"DLC sync error: {e}")
+            logger.debug(tr('DLC sync error: {0}').format(e))
     dialog._refresh_drm_emulation_state()
     dialog.update_title()
 
@@ -1362,16 +1355,16 @@ def on_dlc_only_toggled(dialog, state: bool) -> None:
                 game_data=dialog.game_data,
                 selected_depots=sel,
             )
-            logger.info(f"[DLCMode] Sanity purge summary for {dialog.appid}: {purge_res}")
+            logger.info(tr('[DLCMode] Sanity purge summary for {0}: {1}').format(dialog.appid, purge_res))
         except Exception as pe:
-            logger.error(f"[DLCMode] Error in sanity purge: {pe}", exc_info=True)
+            logger.error(tr('[DLCMode] Error in sanity purge: {0}').format(pe), exc_info=True)
 
         if hasattr(dialog, "sls_tile") and dialog.sls_tile:
             dialog.sls_tile.blockSignals(True)
             dialog.sls_tile.setChecked(False)
-            dialog.sls_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Enable SLSonline")
+            dialog.sls_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Enable SLSonline'))
             dialog.sls_tile.setEnabled(False)
-            dialog.sls_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.sls_tile.setToolTip(tr("Not available in DLC-Only mode"))
             dialog.sls_tile.blockSignals(False)
         if hasattr(dialog, "sls_input_container") and dialog.sls_input_container:
             dialog.sls_input_container.setVisible(False)
@@ -1380,23 +1373,23 @@ def on_dlc_only_toggled(dialog, state: bool) -> None:
         if hasattr(dialog, "netsock_tile") and dialog.netsock_tile:
             dialog.netsock_tile.blockSignals(True)
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
             dialog.netsock_tile.setEnabled(False)
-            dialog.netsock_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.netsock_tile.setToolTip(tr("Not available in DLC-Only mode"))
             dialog.netsock_tile.blockSignals(False)
         if hasattr(dialog, "eos_tile") and dialog.eos_tile:
             dialog.eos_tile.blockSignals(True)
             dialog.eos_tile.setChecked(False)
-            dialog.eos_tile.update_state(False, dialog.accent_color, active_sub="Remove Proxy", inactive_sub="Enable Proxy")
+            dialog.eos_tile.update_state(False, dialog.accent_color, active_sub=tr('Remove Proxy'), inactive_sub=tr('Enable Proxy'))
             dialog.eos_tile.setEnabled(False)
-            dialog.eos_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.eos_tile.setToolTip(tr("Not available in DLC-Only mode"))
             dialog.eos_tile.blockSignals(False)
         if hasattr(dialog, "bypass_tile") and dialog.bypass_tile:
             dialog.bypass_tile.blockSignals(True)
             dialog.bypass_tile.setChecked(False)
-            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
+            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
             dialog.bypass_tile.setEnabled(False)
-            dialog.bypass_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.bypass_tile.setToolTip(tr("Not available in DLC-Only mode"))
             dialog.bypass_tile.blockSignals(False)
         if hasattr(dialog, "ws_tab_btn") and dialog.ws_tab_btn:
             dialog.ws_tab_btn.setVisible(False)
@@ -1425,7 +1418,7 @@ def on_dlc_only_toggled(dialog, state: bool) -> None:
 def update_eos_btn_state(dialog) -> None:
     from utils.game_modes import is_standalone_game
     if is_standalone_game(dialog.game_data):
-        stand_tip = "Unavailable for Standalone / Custom Folder games"
+        stand_tip = tr("Unavailable for Standalone / Custom Folder games")
         for attr in ("sls_tile", "netsock_tile", "eos_tile", "bypass_tile", "eos_exp_tile"):
             tile = getattr(dialog, attr, None)
             if tile:
@@ -1439,16 +1432,16 @@ def update_eos_btn_state(dialog) -> None:
     if is_dlc_only_mode(dialog.appid):
         if hasattr(dialog, "eos_tile") and dialog.eos_tile:
             dialog.eos_tile.setEnabled(False)
-            dialog.eos_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.eos_tile.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "netsock_tile") and dialog.netsock_tile:
             dialog.netsock_tile.setEnabled(False)
-            dialog.netsock_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.netsock_tile.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "bypass_tile") and dialog.bypass_tile:
             dialog.bypass_tile.setEnabled(False)
-            dialog.bypass_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.bypass_tile.setToolTip(tr("Not available in DLC-Only mode"))
         if hasattr(dialog, "eos_exp_tile") and dialog.eos_exp_tile:
             dialog.eos_exp_tile.setEnabled(False)
-            dialog.eos_exp_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.eos_exp_tile.setToolTip(tr("Not available in DLC-Only mode"))
         return
 
     install_path = dialog.game_data.get("install_path")
@@ -1487,21 +1480,21 @@ def update_eos_btn_state(dialog) -> None:
     if status != "none" and hasattr(dialog, "eos_tile") and dialog.eos_tile:
         if status == "active":
             dialog.eos_tile.setEnabled(True)
-            dialog.eos_tile.update_state(True, dialog.accent_color, active_sub="Remove Proxy", inactive_sub="Enable Proxy")
-            dialog.eos_tile.setToolTip("Epic Online Services proxy is active. Click to remove proxy and restore original DLL.")
+            dialog.eos_tile.update_state(True, dialog.accent_color, active_sub=tr('Remove Proxy'), inactive_sub=tr('Enable Proxy'))
+            dialog.eos_tile.setToolTip(tr("Epic Online Services proxy is active. Click to remove proxy and restore original DLL."))
         elif status == "stale":
             dialog.eos_tile.setEnabled(True)
-            dialog.eos_tile.update_state(True, dialog.accent_color, active_sub="Reapply Proxy", inactive_sub="Reapply Proxy", custom_color="#F59E0B")
-            dialog.eos_tile.setToolTip("Game was updated with unpatched EOS binaries. Click to reapply Epic Online Services proxy.")
+            dialog.eos_tile.update_state(True, dialog.accent_color, active_sub=tr('Reapply Proxy'), inactive_sub=tr('Reapply Proxy'), custom_color="#F59E0B")
+            dialog.eos_tile.setToolTip(tr("Game was updated with unpatched EOS binaries. Click to reapply Epic Online Services proxy."))
         else:
             if not is_sls_active:
                 dialog.eos_tile.setEnabled(False)
-                dialog.eos_tile.update_state(False, dialog.accent_color, active_sub="Remove Proxy", inactive_sub="Enable SLSonline")
-                dialog.eos_tile.setToolTip("Activate SLSonline first to enable EOS Proxy.")
+                dialog.eos_tile.update_state(False, dialog.accent_color, active_sub=tr('Remove Proxy'), inactive_sub=tr('Enable SLSonline'))
+                dialog.eos_tile.setToolTip(tr("Activate SLSonline first to enable EOS Proxy."))
             else:
                 dialog.eos_tile.setEnabled(True)
-                dialog.eos_tile.update_state(False, dialog.accent_color, active_sub="Remove Proxy", inactive_sub="Enable Proxy")
-                dialog.eos_tile.setToolTip("Apply Epic Online Services proxy DLL.")
+                dialog.eos_tile.update_state(False, dialog.accent_color, active_sub=tr('Remove Proxy'), inactive_sub=tr('Enable Proxy'))
+                dialog.eos_tile.setToolTip(tr("Apply Epic Online Services proxy DLL."))
 
     # Always update Netsock and Bypass states
     from utils.yaml_config_manager import (
@@ -1519,60 +1512,60 @@ def update_eos_btn_state(dialog) -> None:
         if not cfg_ready:
             dialog.netsock_tile.setEnabled(False)
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Unavailable")
-            dialog.netsock_tile.setToolTip("Requires SLSsteam config management and an existing config.yaml.")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Unavailable'))
+            dialog.netsock_tile.setToolTip(tr("Requires SLSsteam config management and an existing config.yaml."))
         elif not is_sls_active:
             dialog.netsock_tile.setEnabled(False)
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Enable SLSonline")
-            dialog.netsock_tile.setToolTip("Activate SLSonline first to enable Netsock.")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Enable SLSonline'))
+            dialog.netsock_tile.setToolTip(tr("Activate SLSonline first to enable Netsock."))
         elif is_bypass_configured:
             dialog.netsock_tile.setEnabled(False)
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-            dialog.netsock_tile.setToolTip("Disable Launcher Bypass before enabling Netsock.")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+            dialog.netsock_tile.setToolTip(tr("Disable Launcher Bypass before enabling Netsock."))
         else:
             dialog.netsock_tile.setEnabled(True)
             dialog.netsock_tile.setChecked(is_netsock_configured)
             dialog.netsock_tile.update_state(
                 is_netsock_configured,
                 dialog.accent_color,
-                active_sub="Active",
-                inactive_sub="Inactive"
+                active_sub=tr('Active'),
+                inactive_sub=tr('Inactive')
             )
             if is_netsock_configured:
-                dialog.netsock_tile.setToolTip("Netsock LD_AUDIT patch active for multiplayer sockets. Click to disable.")
+                dialog.netsock_tile.setToolTip(tr("Netsock LD_AUDIT patch active for multiplayer sockets. Click to disable."))
             else:
-                dialog.netsock_tile.setToolTip("Enable Netsock LD_AUDIT patch for Steam Networking Sockets.")
+                dialog.netsock_tile.setToolTip(tr("Enable Netsock LD_AUDIT patch for Steam Networking Sockets."))
 
     if hasattr(dialog, "bypass_tile") and dialog.bypass_tile:
         if not cfg_ready:
             dialog.bypass_tile.setEnabled(False)
             dialog.bypass_tile.setChecked(False)
-            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Unavailable")
-            dialog.bypass_tile.setToolTip("Requires SLSsteam config management and an existing config.yaml.")
+            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Unavailable'))
+            dialog.bypass_tile.setToolTip(tr("Requires SLSsteam config management and an existing config.yaml."))
         elif is_netsock_configured:
             dialog.bypass_tile.setEnabled(False)
             dialog.bypass_tile.setChecked(False)
-            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-            dialog.bypass_tile.setToolTip("Disable Netsock before enabling Launcher Bypass.")
+            dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+            dialog.bypass_tile.setToolTip(tr("Disable Netsock before enabling Launcher Bypass."))
         elif is_bypass_configured:
             dialog.bypass_tile.setEnabled(True)
             dialog.bypass_tile.setChecked(True)
-            dialog.bypass_tile.update_state(True, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-            dialog.bypass_tile.setToolTip(f"Launcher bypass active: $PWD/{bypass_exe}\nClick to change or clear.")
+            dialog.bypass_tile.update_state(True, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+            dialog.bypass_tile.setToolTip(tr('Launcher bypass active: $PWD/{0}\nClick to change or clear.').format(bypass_exe,))
         else:
             has_folder = bool(install_path and os.path.isdir(install_path))
             if not has_folder:
                 dialog.bypass_tile.setEnabled(False)
                 dialog.bypass_tile.setChecked(False)
-                dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-                dialog.bypass_tile.setToolTip("Game folder not found on disk.")
+                dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+                dialog.bypass_tile.setToolTip(tr("Game folder not found on disk."))
             else:
                 dialog.bypass_tile.setEnabled(True)
                 dialog.bypass_tile.setChecked(False)
-                dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-                dialog.bypass_tile.setToolTip("Bypass third-party launcher for this game.")
+                dialog.bypass_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+                dialog.bypass_tile.setToolTip(tr("Bypass third-party launcher for this game."))
 
 
 def on_netsock_btn_clicked(dialog) -> None:
@@ -1583,19 +1576,19 @@ def on_netsock_btn_clicked(dialog) -> None:
     )
     from ui.dialogs.themed_message_box import ThemedMessageBox
     if not is_slssteam_config_management_enabled() or dialog.appid in ("0", "N/A", "unknown", "480"):
-        ThemedMessageBox.warning(dialog, "Unavailable", "SLSsteam config management is not enabled for this game.")
+        ThemedMessageBox.warning(dialog, tr("Unavailable"), tr("SLSsteam config management is not enabled for this game."))
         update_eos_btn_state(dialog)
         return
     config = get_user_config_path()
     if not config.exists():
-        ThemedMessageBox.warning(dialog, "Error", f"SLSsteam config.yaml not found at {config}")
+        ThemedMessageBox.warning(dialog, tr("Error"), tr('SLSsteam config.yaml not found at {0}').format(config,))
         update_eos_btn_state(dialog)
         return
 
     cur_opt = get_launch_option(config, str(dialog.appid))
     if cur_opt and extract_bypass_exe(cur_opt):
         from ui.dialogs.themed_message_box import ThemedMessageBox
-        ThemedMessageBox.warning(dialog, "Bypass Active", "Disable Launcher Bypass before enabling Netsock.")
+        ThemedMessageBox.warning(dialog, tr("Bypass Active"), tr("Disable Launcher Bypass before enabling Netsock."))
         dialog.netsock_tile.setChecked(False)
         return
 
@@ -1605,16 +1598,16 @@ def on_netsock_btn_clicked(dialog) -> None:
         from ui.dialogs.themed_message_box import ThemedMessageBox
         reply = ThemedMessageBox.warning(
             dialog,
-            "Netsock Compatibility Warning",
-            "Netsock injects via LD_AUDIT for Steam Networking Sockets multiplayer.\n\n"
+            tr("Netsock Compatibility Warning"),
+            tr("Netsock injects via LD_AUDIT for Steam Networking Sockets multiplayer.\n\n"
             "⚠️ Notice: This may not work with Easy Anti-Cheat (EAC) games or titles with strict anti-cheat.\n\n"
-            "Do you want to enable Netsock for this game?",
+            "Do you want to enable Netsock for this game?"),
             buttons=ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             default_button=ThemedMessageBox.StandardButton.Yes,
         )
         if reply != ThemedMessageBox.StandardButton.Yes:
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
             return
 
         ensure_netsock_binary()
@@ -1622,13 +1615,13 @@ def on_netsock_btn_clicked(dialog) -> None:
         cmd = f'"env LD_AUDIT=\\"{launch_path}\\" %command%"'
         if add_launch_option(config, str(dialog.appid), cmd):
             dialog.netsock_tile.setChecked(True)
-            dialog.netsock_tile.update_state(True, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-            dialog.netsock_tile.setToolTip("Netsock LD_AUDIT patch active. Click to disable.")
-            ThemedMessageBox.information(dialog, "Netsock Enabled", "Netsock multiplayer patch has been enabled for this game.")
+            dialog.netsock_tile.update_state(True, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+            dialog.netsock_tile.setToolTip(tr("Netsock LD_AUDIT patch active. Click to disable."))
+            ThemedMessageBox.information(dialog, tr("Netsock Enabled"), tr("Netsock multiplayer patch has been enabled for this game."))
         else:
-            ThemedMessageBox.warning(dialog, "Error", "Failed to write LaunchOptions to config.yaml.")
+            ThemedMessageBox.warning(dialog, tr("Error"), tr("Failed to write LaunchOptions to config.yaml."))
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
     else:
         from ui.dialogs.themed_message_box import ThemedMessageBox
         if remove_launch_option(
@@ -1637,11 +1630,11 @@ def on_netsock_btn_clicked(dialog) -> None:
             markers=("netsock.so", "LD_AUDIT", "#assella-bypass"),
         ):
             dialog.netsock_tile.setChecked(False)
-            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub="Active", inactive_sub="Inactive")
-            dialog.netsock_tile.setToolTip("Enable Netsock LD_AUDIT patch for Steam Networking Sockets.")
-            ThemedMessageBox.information(dialog, "Netsock Disabled", "Netsock multiplayer patch has been removed for this game.")
+            dialog.netsock_tile.update_state(False, dialog.accent_color, active_sub=tr('Active'), inactive_sub=tr('Inactive'))
+            dialog.netsock_tile.setToolTip(tr("Enable Netsock LD_AUDIT patch for Steam Networking Sockets."))
+            ThemedMessageBox.information(dialog, tr("Netsock Disabled"), tr("Netsock multiplayer patch has been removed for this game."))
         else:
-            ThemedMessageBox.warning(dialog, "Error", "Failed to remove LaunchOptions from config.yaml.")
+            ThemedMessageBox.warning(dialog, tr("Error"), tr("Failed to remove LaunchOptions from config.yaml."))
 
     update_eos_btn_state(dialog)
 
@@ -1656,19 +1649,19 @@ def on_bypass_btn_clicked(dialog) -> None:
     from ui.dialogs.themed_message_box import ThemedMessageBox
 
     if not is_slssteam_config_management_enabled() or dialog.appid in ("0", "N/A", "unknown", "480"):
-        ThemedMessageBox.warning(dialog, "Unavailable", "SLSsteam config management is not enabled for this game.")
+        ThemedMessageBox.warning(dialog, tr("Unavailable"), tr("SLSsteam config management is not enabled for this game."))
         update_eos_btn_state(dialog)
         return
 
     config = get_user_config_path()
     if not config.exists():
-        ThemedMessageBox.warning(dialog, "Error", f"SLSsteam config.yaml not found at {config}")
+        ThemedMessageBox.warning(dialog, tr("Error"), tr('SLSsteam config.yaml not found at {0}').format(config,))
         update_eos_btn_state(dialog)
         return
 
     cur_opt = get_launch_option(config, str(dialog.appid))
     if cur_opt and "netsock.so" in cur_opt:
-        ThemedMessageBox.warning(dialog, "Netsock Active", "Disable Netsock before configuring Launcher Bypass.")
+        ThemedMessageBox.warning(dialog, tr("Netsock Active"), tr("Disable Netsock before configuring Launcher Bypass."))
         update_eos_btn_state(dialog)
         return
 
@@ -1684,7 +1677,7 @@ def on_bypass_btn_clicked(dialog) -> None:
                 dialog.game_data["install_path"] = resolved
 
     if (not install_path or not os.path.isdir(install_path)) and not current_bypass_exe:
-        ThemedMessageBox.warning(dialog, "Folder Not Found", "Game installation folder could not be located on disk.")
+        ThemedMessageBox.warning(dialog, tr("Folder Not Found"), tr("Game installation folder could not be located on disk."))
         update_eos_btn_state(dialog)
         return
 
@@ -1700,20 +1693,20 @@ def on_bypass_btn_clicked(dialog) -> None:
         if set_bypass_exe(config, str(dialog.appid), picker.selected_exe):
             ThemedMessageBox.information(
                 dialog,
-                "Launcher Bypass Enabled",
-                f"Launcher bypass enabled for this game:\n\n{picker.selected_exe}"
+                tr("Launcher Bypass Enabled"),
+                tr('Launcher bypass enabled for this game:\n\n{0}').format(picker.selected_exe,)
             )
         else:
-            ThemedMessageBox.warning(dialog, "Error", "Failed to write LaunchOptions to config.yaml.")
+            ThemedMessageBox.warning(dialog, tr("Error"), tr("Failed to write LaunchOptions to config.yaml."))
     elif picker.result_action == "clear":
         if remove_bypass(config, str(dialog.appid)):
             ThemedMessageBox.information(
                 dialog,
-                "Launcher Bypass Cleared",
-                "Launcher bypass has been removed for this game."
+                tr("Launcher Bypass Cleared"),
+                tr("Launcher bypass has been removed for this game.")
             )
         else:
-            ThemedMessageBox.warning(dialog, "Error", "Failed to remove LaunchOptions from config.yaml.")
+            ThemedMessageBox.warning(dialog, tr("Error"), tr("Failed to remove LaunchOptions from config.yaml."))
 
     update_eos_btn_state(dialog)
 
@@ -1732,29 +1725,29 @@ def on_eos_btn_clicked(dialog) -> None:
         if status == "active":
             success = EOSDetector.remove_proxy(install_path)
             if success:
-                ThemedMessageBox.information(dialog, "EOS Proxy", "Epic Online Services proxy removed successfully.")
+                ThemedMessageBox.information(dialog, tr("EOS Proxy"), tr("Epic Online Services proxy removed successfully."))
             else:
-                ThemedMessageBox.warning(dialog, "EOS Proxy", "Failed to remove Epic Online Services proxy.")
+                ThemedMessageBox.warning(dialog, tr("EOS Proxy"), tr("Failed to remove Epic Online Services proxy."))
         elif status == "stale":
             success = EOSDetector.apply_proxy(install_path)
             if success:
-                ThemedMessageBox.information(dialog, "EOS Proxy", "Epic Online Services proxy reapplied successfully.")
+                ThemedMessageBox.information(dialog, tr("EOS Proxy"), tr("Epic Online Services proxy reapplied successfully."))
             else:
-                ThemedMessageBox.warning(dialog, "EOS Proxy", "Failed to reapply Epic Online Services proxy.")
+                ThemedMessageBox.warning(dialog, tr("EOS Proxy"), tr("Failed to reapply Epic Online Services proxy."))
         else:
             success = EOSDetector.apply_proxy(install_path)
             if success:
-                ThemedMessageBox.information(dialog, "EOS Proxy", "Epic Online Services proxy enabled successfully.")
+                ThemedMessageBox.information(dialog, tr("EOS Proxy"), tr("Epic Online Services proxy enabled successfully."))
             else:
                 from utils.eos_detector import ensure_eos_proxy_dll
                 proxy_src = ensure_eos_proxy_dll()
                 if not proxy_src or not proxy_src.exists():
-                    ThemedMessageBox.critical(dialog, "Error", "EOS proxy DLL (EOSSDK-Win64-Shipping.dll) could not be found or downloaded.")
+                    ThemedMessageBox.critical(dialog, tr("Error"), tr("EOS proxy DLL (EOSSDK-Win64-Shipping.dll) could not be found or downloaded."))
                 else:
-                    ThemedMessageBox.warning(dialog, "EOS Proxy", "No target EOSSDK-Win64-Shipping.dll found to replace.")
+                    ThemedMessageBox.warning(dialog, tr("EOS Proxy"), tr("No target EOSSDK-Win64-Shipping.dll found to replace."))
     except Exception as e:
-        logger.error(f"Failed to toggle EOS Proxy: {e}", exc_info=True)
-        ThemedMessageBox.critical(dialog, "Error", f"Failed to toggle EOS Proxy:\n{e}")
+        logger.error(tr('Failed to toggle EOS Proxy: {0}').format(e), exc_info=True)
+        ThemedMessageBox.critical(dialog, tr("Error"), tr('Failed to toggle EOS Proxy:\n{0}').format(e,))
 
     update_eos_btn_state(dialog)
 
@@ -1785,14 +1778,14 @@ def init_slsonline_logic(dialog) -> None:
                     dialog.sls_input.setText(existing)
                     dialog.sls_input.setReadOnly(False)
                     dialog.sls_input_container.setVisible(True)
-                    dialog.sls_tile.setToolTip("Game-specific SLSonline Fake AppID")
+                    dialog.sls_tile.setToolTip(tr("Game-specific SLSonline Fake AppID"))
                 elif global_all_online:
                     dialog.sls_tile.setChecked(True)
                     _apply_split_style(True)
                     dialog.sls_input.setText("480")
                     dialog.sls_input.setReadOnly(True)
                     dialog.sls_input_container.setVisible(True)
-                    dialog.sls_tile.setToolTip("SLSonline is enabled globally for all unowned games (0: 480). Manage in Settings → SLS.")
+                    dialog.sls_tile.setToolTip(tr("SLSonline is enabled globally for all unowned games (0: 480). Manage in Settings → SLS."))
                 else:
                     dialog.sls_tile.setChecked(False)
                     _apply_split_style(False)
@@ -1822,7 +1815,7 @@ def init_slsonline_logic(dialog) -> None:
                 dialog.sls_input_container.setVisible(checked)
                 dialog.sls_input.setReadOnly(False)
                 fid = dialog.sls_input.text().strip() or "480"
-                name = dialog.game_data.get("game_name", "Unknown")
+                name = dialog.game_data.get("game_name", tr('Unknown'))
                 if checked:
                     cur = get_fake_appid(config, dialog.appid)
                     if cur:
@@ -1847,7 +1840,7 @@ def init_slsonline_logic(dialog) -> None:
             def _fin():
                 if dialog.sls_tile.isChecked() and not dialog.sls_input.isReadOnly():
                     fid = dialog.sls_input.text().strip() or "480"
-                    name = dialog.game_data.get("game_name", "Unknown")
+                    name = dialog.game_data.get("game_name", tr('Unknown'))
                     cur = get_fake_appid(config, dialog.appid)
                     if cur != fid:
                         if cur:
@@ -1867,7 +1860,7 @@ def init_slsonline_logic(dialog) -> None:
 
     from utils.game_modes import is_standalone_game
     if is_standalone_game(dialog.game_data):
-        stand_tip = "Unavailable for Standalone / Custom Folder games"
+        stand_tip = tr("Unavailable for Standalone / Custom Folder games")
         if hasattr(dialog, "sls_tile") and dialog.sls_tile:
             dialog.sls_tile.setEnabled(False)
             dialog.sls_tile.setToolTip(stand_tip)
@@ -1889,10 +1882,10 @@ def init_slsonline_logic(dialog) -> None:
         from utils.dlc_helpers import is_dlc_only_mode
         if is_dlc_only_mode(dialog.appid):
             dialog.sls_tile.setEnabled(False)
-            dialog.sls_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.sls_tile.setToolTip(tr("Not available in DLC-Only mode"))
             dialog.sls_input.setEnabled(False)
             dialog.eos_tile.setEnabled(False)
-            dialog.eos_tile.setToolTip("Not available in DLC-Only mode")
+            dialog.eos_tile.setToolTip(tr("Not available in DLC-Only mode"))
 
 
 def on_status_btn_clicked(dialog) -> None:
@@ -1908,17 +1901,17 @@ def on_status_btn_clicked(dialog) -> None:
 def update_status_ui(dialog, status) -> None:
     ac = dialog.accent_color
     last_chk = get_last_checked(dialog)
-    sub = last_chk if last_chk != "Never" else "Click to check"
+    sub = last_chk if last_chk != "Never" else tr('Click to check')
 
     from utils.color_utils import get_semantic_colors
     sem_colors = get_semantic_colors(ac)
     is_vm = _is_vapor_mode(dialog, status)
     if is_vm:
         title = "AT0-M"
-        sub = "Updates Managed by Steam"
+        sub = tr("Updates Managed by Steam")
         dialog.status_tile.title_lbl.setText(title)
         dialog.status_tile.sub_lbl.setText(sub)
-        dialog.status_tile.setToolTip("AT0-M games are updated natively by the Steam client. Update checks are disabled in ASSella.")
+        dialog.status_tile.setToolTip(tr("AT0-M games are updated natively by the Steam client. Update checks are disabled in ASSella."))
 
         tonal_bg = "rgba(186, 104, 200, 0.22)"
         tonal_hover = "rgba(186, 104, 200, 0.32)"
@@ -1951,7 +1944,7 @@ def update_status_ui(dialog, status) -> None:
         return
 
     if status == "update_available":
-        dialog.status_tile.title_lbl.setText("UPDATE")
+        dialog.status_tile.title_lbl.setText(tr("UPDATE"))
         dialog.status_tile.sub_lbl.setText(sub)
         dialog.status_tile.update_state(True, sem_colors["warning"], active_sub=sub)
         dialog.status_tile.setEnabled(True)
@@ -2000,7 +1993,7 @@ def update_status_ui(dialog, status) -> None:
 
     else:
         title = "STATUS UNKNOWN"
-        sub = "Click to check"
+        sub = tr('Click to check')
         dialog.status_tile.title_lbl.setText(title)
         dialog.status_tile.sub_lbl.setText(sub)
         dialog.status_tile.update_state(False, ac, inactive_sub=sub)
@@ -2033,10 +2026,8 @@ def on_pin_build_toggled(dialog, pinned: bool) -> None:
     if pinned and is_dlc_only_mode(dialog.appid):
         res = ThemedMessageBox.warning(
             dialog,
-            "Pin Build Warning",
-            f"'{dialog.game_data.get('game_name', 'This game')}' is currently in DLC-Only mode.\n\n"
-            "Pinning a build for a DLC-only game is typically not required and may freeze manifest tracking.\n\n"
-            "Are you sure you want to enable Pin Build?",
+            tr("Pin Build Warning"),
+            tr("'{0}' is currently in DLC-Only mode.\n\nPinning a build for a DLC-only game is typically not required and may freeze manifest tracking.\n\nAre you sure you want to enable Pin Build?").format(dialog.game_data.get('game_name', 'This game'),),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )
@@ -2062,11 +2053,11 @@ def on_pin_build_toggled(dialog, pinned: bool) -> None:
             if dialog.parent_window and hasattr(dialog.parent_window, "game_manager") and dialog.parent_window.game_manager:
                 dialog.parent_window.game_manager.game_update_status_changed.emit(dialog.appid, "up_to_date")
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not record the up-to-date status: {e}")
+            logger.debug(tr('[GameDetails] Could not record the up-to-date status: {0}').format(e))
 
         if hasattr(dialog, "update_all_tile") and dialog.update_all_tile:
             dialog.update_all_tile.setChecked(False)
-            dialog.update_all_tile.update_state(False, "#e05a47", active_sub="Include", inactive_sub="Exclude")
+            dialog.update_all_tile.update_state(False, "#e05a47", active_sub=tr('Include'), inactive_sub=tr('Exclude'))
             dialog.update_all_tile.setEnabled(False)
         if dialog.settings:
             dialog.settings.setValue(f"exclude_from_update_all/{dialog.appid}", True)
@@ -2083,14 +2074,13 @@ def on_pin_build_toggled(dialog, pinned: bool) -> None:
                     if default_zip.exists():
                         import shutil
                         shutil.copy(default_zip, specific_zip)
-                        logger.info(f"Duplicated {default_zip.name} (branch '{installed_branch}') to {specific_zip.name} on pin build activation.")
+                        logger.info(tr("Duplicated {0} (branch '{1}') to {2} on pin build activation.").format(default_zip.name, installed_branch, specific_zip.name))
                     else:
                         logger.warning(
-                            f"Pin build: no cached bundle for branch '{installed_branch}' ({default_zip.name}); "
-                            f"no pinned snapshot created."
+                            tr("Pin build: no cached bundle for branch '{0}' ({1}); no pinned snapshot created.").format(installed_branch, default_zip.name)
                         )
         except Exception as e:
-            logger.warning(f"Failed to duplicate manifest zip on pin build activation: {e}")
+            logger.warning(tr('Failed to duplicate manifest zip on pin build activation: {0}').format(e))
     else:
         is_vapor_mode = _is_vapor_mode(dialog)
         if is_vapor_mode:
@@ -2106,14 +2096,14 @@ def on_pin_build_toggled(dialog, pinned: bool) -> None:
                     to_remove = [d for d in current_pins if d in game_depots]
                     if to_remove:
                         remove_manifest_ids(cp, to_remove)
-                        logger.info(f"[NativeRollback] Unpinned native manifests for {dialog.appid}: {to_remove}")
+                        logger.info(tr('[NativeRollback] Unpinned native manifests for {0}: {1}').format(dialog.appid, to_remove))
             except Exception as e:
-                logger.error(f"[NativeRollback] Failed to unpin manifests: {e}")
+                logger.error(tr('[NativeRollback] Failed to unpin manifests: {0}').format(e))
 
         if hasattr(dialog, "update_all_tile") and dialog.update_all_tile:
             dialog.update_all_tile.setEnabled(True)
             dialog.update_all_tile.setChecked(True)
-            dialog.update_all_tile.update_state(True, dialog.accent_color, active_sub="Include", inactive_sub="Exclude")
+            dialog.update_all_tile.update_state(True, dialog.accent_color, active_sub=tr('Include'), inactive_sub=tr('Exclude'))
         if dialog.settings:
             dialog.settings.setValue(f"exclude_from_update_all/{dialog.appid}", False)
 
@@ -2153,9 +2143,9 @@ def reconstruct_manifests_from_depotcache(dialog) -> None:
 
         if manifests_map:
             dialog.game_data.setdefault("manifests", {}).update(manifests_map)
-            logger.info(f"Reconstructed {len(manifests_map)} manifests from depotcache: {manifests_map}")
+            logger.info(tr('Reconstructed {0} manifests from depotcache: {1}').format(len(manifests_map), manifests_map))
     except Exception as e:
-        logger.warning(f"Failed to reconstruct manifests from depotcache: {e}")
+        logger.warning(tr('Failed to reconstruct manifests from depotcache: {0}').format(e))
 
 
 def get_installed_buildid(dialog) -> str:
@@ -2184,7 +2174,7 @@ def get_installed_buildid(dialog) -> str:
                     dialog.game_data["appmanifest_path"] = acf_path
                     break
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not locate the app manifest for {dialog.appid}: {e}")
+            logger.debug(tr('[GameDetails] Could not locate the app manifest for {0}: {1}').format(dialog.appid, e))
 
     if acf_path and os.path.exists(acf_path):
         try:
@@ -2196,7 +2186,7 @@ def get_installed_buildid(dialog) -> str:
                 dialog.game_data["buildid"] = found_bid
                 return found_bid
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not read the build id from the app manifest: {e}")
+            logger.debug(tr('[GameDetails] Could not read the build id from the app manifest: {0}').format(e))
 
     # 3. Fall back to game_data["buildid"]
     bid = str(dialog.game_data.get("buildid") or "").strip()
@@ -2216,7 +2206,7 @@ def get_installed_buildid(dialog) -> str:
                         dialog.game_data["buildid"] = mbid
                         return mbid
         except Exception as e:
-            logger.debug(f"[GameDetails] Could not read the build id from the manifest metadata: {e}")
+            logger.debug(tr('[GameDetails] Could not read the build id from the manifest metadata: {0}').format(e))
 
     if bid and bid.lower() not in ("unknown", "none", "0", ""):
         return bid
@@ -2246,7 +2236,7 @@ def _atom_move_summary(game_name: str, res: dict) -> str:
     depots = res.get("depots_count", 0)
     keys = res.get("keys_count", 0)
     lines = [
-        f"'{game_name}' is now an AT0-M game.",
+        tr("'{0}' is now an AT0-M game.").format(game_name),
         "",
         f"Added {depots} depot{'s' if depots != 1 else ''} and {keys} decryption key{'s' if keys != 1 else ''} "
         "to SLSsteam's config.",
@@ -2255,16 +2245,14 @@ def _atom_move_summary(game_name: str, res: dict) -> str:
     if excluded:
         lines += [
             "",
-            f"Left out {len(excluded)} depot{'s' if len(excluded) != 1 else ''} with no decryption key "
-            f"(Hubcap has none yet): {', '.join(str(d) for d in excluded)}. "
-            "Steam cannot download them without a key; add them from the Depots tab once Hubcap has one.",
+            tr('Left out {0} depot{1} with no decryption key (Hubcap has none yet): {2}. Steam cannot download them without a key; add them from the Depots tab once Hubcap has one.').format(len(excluded), 's' if len(excluded) != 1 else '', ', '.join((str(d) for d in excluded))),
         ]
     if res.get("marker_retained"):
-        lines += ["", f"Note: {res.get('marker_retained_reason') or 'the ASSella marker was kept for a retry.'}"]
+        lines += ["", tr('Note: {0}').format(res.get('marker_retained_reason') or tr('the ASSella marker was kept for a retry.'))]
     lines += [
         "",
-        "Next: restart Steam. It verifies the existing files and adds the game to your library.",
-        "To use a beta branch, pick it afterwards in the game's Properties in Steam.",
+        tr("Next: restart Steam. It verifies the existing files and adds the game to your library."),
+        tr("To use a beta branch, pick it afterwards in the game's Properties in Steam."),
     ]
     return "\n".join(lines)
 
@@ -2285,11 +2273,11 @@ def _run_atom_move_with_progress(dialog, game_data: dict, game_name: str) -> dic
                     game_data, settings=dialog.settings, auto_revert_goldberg=True, auto_revert_eos=True
                 )
             except Exception as e:  # never leave the card up
-                logger.exception(f"[AtomMove] Move of {game_name} crashed")
+                logger.exception(tr('[AtomMove] Move of {0} crashed').format(game_name))
                 res = {"success": False, "error": str(e)}
             self.done.emit(res)
 
-    progress = ThemedProgressDialog(f"Moving {game_name} to AT0-M...", None, 0, 0, dialog)
+    progress = ThemedProgressDialog(tr('Moving {0} to AT0-M...').format(game_name,), None, 0, 0, dialog)
     worker = _MoveWorker(dialog)
     loop = QEventLoop()
     result: dict = {}
@@ -2319,14 +2307,14 @@ def on_move_to_vapor_clicked(dialog) -> None:
     if not are_plugins_present():
         action = ThemedMessageBox.choices(
             dialog,
-            "AT0-M Plugins Required",
-            "AT0-M mode requires SLSsteam plugins (download interceptor and Styx).\n\n"
-            "The plugins were not found in your SLSsteam plugins directory.",
-            [("Open AT0-M Settings", "settings"), ("Cancel", "cancel")],
+            tr("AT0-M Plugins Required"),
+            tr("AT0-M mode requires SLSsteam plugins (download interceptor and Styx).\n\n"
+            "The plugins were not found in your SLSsteam plugins directory."),
+            [(tr("Open AT0-M Settings"), "settings"), ("Cancel", "cancel")],
             default="cancel",
             severity="warning",
-            informative="Please go to Settings -> AT0-M and enable/deploy plugin support "
-            "(or enable 'I'm using custom plugins (Advanced)') before moving games to AT0-M.",
+            informative=tr("Please go to Settings -> AT0-M and enable/deploy plugin support "
+            "(or enable 'I'm using custom plugins (Advanced)') before moving games to AT0-M."),
         )
         if action == "settings":
             parent = getattr(dialog, "parent_window", None)
@@ -2339,15 +2327,15 @@ def on_move_to_vapor_clicked(dialog) -> None:
                     from ui.dialogs.settings import SettingsDialog
                     SettingsDialog(dialog, initial_tab="at0-m").exec()
                 except Exception as e:
-                    logger.error(f"Error opening settings dialog: {e}")
+                    logger.error(tr('Error opening settings dialog: {0}').format(e))
         return
 
     if is_plugin_check_bypassed() and not are_plugins_present(ignore_bypass=True):
         warn_box = ThemedMessageBox.warning(
             dialog,
-            "Custom Plugins Active",
-            "Custom plugins mode is active. Third-party plugin support and compatibility cannot be guaranteed.\n\n"
-            "Do you want to proceed with converting to AT0-M?",
+            tr("Custom Plugins Active"),
+            tr("Custom plugins mode is active. Third-party plugin support and compatibility cannot be guaranteed.\n\n"
+            "Do you want to proceed with converting to AT0-M?"),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )
@@ -2362,8 +2350,8 @@ def on_move_to_vapor_clicked(dialog) -> None:
         # Only the AdditionalDepots / DecryptionKeys sections are missing: offer to add them.
         fix = ThemedMessageBox.question(
             dialog,
-            "SLSsteam Config Needs Sections",
-            f"{atom_err}.\n\nAdd the missing AdditionalDepots and DecryptionKeys sections to config.yaml now?",
+            tr("SLSsteam Config Needs Sections"),
+            tr('{0}.\n\nAdd the missing AdditionalDepots and DecryptionKeys sections to config.yaml now?').format(atom_err,),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes,
         )
@@ -2373,8 +2361,8 @@ def on_move_to_vapor_clicked(dialog) -> None:
     if not can_atom:
         ThemedMessageBox.warning(
             dialog,
-            "AT0-M Setup Incomplete",
-            f"Cannot move to AT0-M mode:\n\n{atom_err}\n\nPlease check your AT0-M and SLSsteam configuration in Settings.",
+            tr("AT0-M Setup Incomplete"),
+            tr('Cannot move to AT0-M mode:\n\n{0}\n\nPlease check your AT0-M and SLSsteam configuration in Settings.').format(atom_err,),
         )
         return
 
@@ -2389,12 +2377,8 @@ def on_move_to_vapor_clicked(dialog) -> None:
     else:
         reply = ThemedMessageBox.question(
             dialog,
-            "Move to AT0-M",
-            f"Move '{game_name}' to AT0-M (Steam Native)?\n\n"
-            "• Its depots and decryption keys are added to SLSsteam's config.yaml.\n"
-            "• The .DepotDownloader folder in the install is removed.\n"
-            "• Steam handles updates for it from now on, instead of ASSella.\n\n"
-            "Steam is told to verify the existing files after a restart; nothing is downloaded again.",
+            tr("Move to AT0-M"),
+            tr("Move '{0}' to AT0-M (Steam Native)?\n\n• Its depots and decryption keys are added to SLSsteam's config.yaml.\n• The .DepotDownloader folder in the install is removed.\n• Steam handles updates for it from now on, instead of ASSella.\n\nSteam is told to verify the existing files after a restart; nothing is downloaded again.").format(game_name,),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         )
@@ -2408,10 +2392,8 @@ def on_move_to_vapor_clicked(dialog) -> None:
     if not res.get("success"):
         ThemedMessageBox.critical(
             dialog,
-            "Move Failed",
-            f"'{game_name}' was not moved to AT0-M.\n\n"
-            f"{res.get('error', 'Unknown error')}\n\n"
-            "It is still an ASSella install. See the log for details.",
+            tr("Move Failed"),
+            tr("'{0}' was not moved to AT0-M.\n\n{1}\n\nIt is still an ASSella install. See the log for details.").format(game_name, res.get('error', 'Unknown error')),
         )
         return
 
@@ -2422,7 +2404,7 @@ def on_move_to_vapor_clicked(dialog) -> None:
     game_data["source"] = "at0-m"
     game_data["update_status"] = "at0m"
 
-    ThemedMessageBox.information(dialog, "Moved to AT0-M", _atom_move_summary(game_name, res))
+    ThemedMessageBox.information(dialog, tr("Moved to AT0-M"), _atom_move_summary(game_name, res))
 
     # Close dialog and refresh parent
     if not sip.isdeleted(dialog):
@@ -2455,12 +2437,8 @@ def on_remove_from_vapor_clicked(dialog) -> None:
 
     reply = ThemedMessageBox.question(
         dialog,
-        "Move to ASSella",
-        f"Move '{game_name}' from AT0-M to ASSella Managed?\n\n"
-        "• Unlinks depots and decryption keys from SLSsteam config\n"
-        "• Marks the install as ASSella-managed (.DepotDownloader)\n"
-        "• Prompts for depot selection and verifies game files\n\n"
-        "Do you want to proceed?",
+        tr("Move to ASSella"),
+        tr("Move '{0}' from AT0-M to ASSella Managed?\n\n• Unlinks depots and decryption keys from SLSsteam config\n• Marks the install as ASSella-managed (.DepotDownloader)\n• Prompts for depot selection and verifies game files\n\nDo you want to proceed?").format(game_name,),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -2488,7 +2466,7 @@ def on_remove_from_vapor_clicked(dialog) -> None:
                 elif os.path.isfile(_lp) or os.path.islink(_lp):
                     os.remove(_lp)
             except Exception as _e:
-                logger.debug(f"[AtomTransition] Legacy marker cleanup failed: {_e}")
+                logger.debug(tr('[AtomTransition] Legacy marker cleanup failed: {0}').format(_e))
         try:
             _ddm = os.path.join(install_path, ".DepotDownloader")
             os.makedirs(_ddm, exist_ok=True)
@@ -2501,9 +2479,9 @@ def on_remove_from_vapor_clicked(dialog) -> None:
                         "buildid": str(game_data.get("buildid") or ""),
                         "last_updated": int(_time.time()),
                     }, _mf, indent=4)
-            logger.info(f"[AtomTransition] Marked {install_path} as ASSella-managed (.DepotDownloader)")
+            logger.info(tr('[AtomTransition] Marked {0} as ASSella-managed (.DepotDownloader)').format(install_path))
         except Exception as e:
-            logger.error(f"[AtomTransition] Failed to mark install as managed: {e}")
+            logger.error(tr('[AtomTransition] Failed to mark install as managed: {0}').format(e))
 
     # 3. Update settings & game data
     if dialog.settings:
@@ -2521,13 +2499,12 @@ def on_remove_from_vapor_clicked(dialog) -> None:
         try:
             parent._fetch_game_manifest(dict(game_data, _is_verify=True), is_verify=True)
         except Exception as e:
-            logger.warning(f"[AtomTransition] Could not trigger manifest verification: {e}")
+            logger.warning(tr('[AtomTransition] Could not trigger manifest verification: {0}').format(e))
 
     ThemedMessageBox.information(
         dialog,
-        "Moved to ASSella",
-        f"'{game_name}' is now managed by ASSella.\n"
-        "SLSsteam config has been updated and the game files will be verified.",
+        tr("Moved to ASSella"),
+        tr("'{0}' is now managed by ASSella.\nSLSsteam config has been updated and the game files will be verified.").format(game_name,),
     )
 
     # 7. Close dialog and refresh parent

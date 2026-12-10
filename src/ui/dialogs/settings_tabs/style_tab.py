@@ -1,5 +1,6 @@
 import logging
 import os
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -45,12 +46,12 @@ def create_style_tab(dialog) -> QWidget:
     layout.setContentsMargins(12, 10, 12, 10)
     layout.setSpacing(8)
 
-    desc_lbl = QLabel("Customize the visual appearance, accent colors, and font settings of ASSella.")
+    desc_lbl = QLabel(tr("Customize the visual appearance, accent colors, and font settings of ASSella."))
     desc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt; border: none; background: transparent;")
     layout.addWidget(desc_lbl)
 
     # Colors & Font Card
-    theme_card, theme_card_lay = dialog._create_card_frame("Theme")
+    theme_card, theme_card_lay = dialog._create_card_frame(tr('Theme'))
     theme_vbox = QVBoxLayout()
     theme_vbox.setContentsMargins(4, 4, 4, 4)
     theme_vbox.setSpacing(12)
@@ -58,7 +59,7 @@ def create_style_tab(dialog) -> QWidget:
     # 1. Colour Row (Single line, two circular swatches side-by-side)
     colour_row = QHBoxLayout()
     colour_row.setContentsMargins(0, 0, 0, 0)
-    lbl_colour = QLabel("Colour:")
+    lbl_colour = QLabel(tr("Colour:"))
     lbl_colour.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
     lbl_colour.setFixedWidth(120)
     colour_row.addWidget(lbl_colour)
@@ -66,12 +67,12 @@ def create_style_tab(dialog) -> QWidget:
     dialog.accent_color_button = QPushButton()
     dialog.accent_color_button.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.accent_color_button.setFixedSize(26, 26)
-    dialog.accent_color_button.setToolTip("Accent Colour (click to choose)")
+    dialog.accent_color_button.setToolTip(tr("Accent Colour (click to choose)"))
 
     dialog.bg_color_button = QPushButton()
     dialog.bg_color_button.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.bg_color_button.setFixedSize(26, 26)
-    dialog.bg_color_button.setToolTip("Background Colour (click to choose)")
+    dialog.bg_color_button.setToolTip(tr("Background Colour (click to choose)"))
 
     _apply_circle_style(dialog.accent_color_button, dialog._user_accent_color)
     _apply_circle_style(dialog.bg_color_button, dialog._user_background_color)
@@ -88,7 +89,7 @@ def create_style_tab(dialog) -> QWidget:
     # 2. Font Row (Font selection + expandable Size button)
     font_row = QHBoxLayout()
     font_row.setContentsMargins(0, 0, 0, 0)
-    lbl_font = QLabel("Font:")
+    lbl_font = QLabel(tr("Font:"))
     lbl_font.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
     lbl_font.setFixedWidth(120)
     font_row.addWidget(lbl_font)
@@ -99,9 +100,9 @@ def create_style_tab(dialog) -> QWidget:
     font_row.addWidget(dialog.font_button)
     font_row.addSpacing(8)
 
-    dialog.size_btn = QPushButton("Size ▾")
+    dialog.size_btn = QPushButton(tr("Size ▾"))
     dialog.size_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    dialog.size_btn.setFixedWidth(70)
+    dialog.size_btn.setFixedWidth(96)
     dialog.size_btn.setStyleSheet("""
         QPushButton {
             background-color: rgba(255, 255, 255, 0.08);
@@ -138,7 +139,7 @@ def create_style_tab(dialog) -> QWidget:
     font_grid.setSpacing(10)
 
     # 1. Base UI Font Size Slider
-    lbl_base = QLabel("Base UI Size:")
+    lbl_base = QLabel(tr("Base UI Size:"))
     lbl_base.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 500; border: none; background: transparent;")
     font_grid.addWidget(lbl_base, 0, 0)
 
@@ -147,12 +148,12 @@ def create_style_tab(dialog) -> QWidget:
     dialog.base_font_slider.setRange(8, 16)
     dialog.base_font_slider.setValue(saved_base_sz)
 
-    lbl_base_val = QLabel(f"{saved_base_sz} pt")
+    lbl_base_val = QLabel(tr('{0} pt').format(saved_base_sz,))
     lbl_base_val.setFixedWidth(50)
     lbl_base_val.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt; border: none; background: transparent;")
 
     def _on_base_slider_changed(val: int):
-        lbl_base_val.setText(f"{val} pt")
+        lbl_base_val.setText(tr('{0} pt').format(val,))
         if hasattr(dialog, "current_font"):
             dialog.current_font.setPointSize(val)
             update_font_button_text(dialog)
@@ -162,7 +163,7 @@ def create_style_tab(dialog) -> QWidget:
     font_grid.addWidget(lbl_base_val, 0, 2)
 
     # 2. Queue & Lists Font Size Slider
-    lbl_queue = QLabel("Queue & Lists Size:")
+    lbl_queue = QLabel(tr("Queue & Lists Size:"))
     lbl_queue.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 500; border: none; background: transparent;")
     font_grid.addWidget(lbl_queue, 1, 0)
 
@@ -171,16 +172,16 @@ def create_style_tab(dialog) -> QWidget:
     dialog.queue_font_slider.setRange(8, 16)
     dialog.queue_font_slider.setValue(saved_queue_sz)
 
-    lbl_queue_val = QLabel(f"{saved_queue_sz} pt")
+    lbl_queue_val = QLabel(tr('{0} pt').format(saved_queue_sz,))
     lbl_queue_val.setFixedWidth(50)
     lbl_queue_val.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt; border: none; background: transparent;")
 
-    dialog.queue_font_slider.valueChanged.connect(lambda val: lbl_queue_val.setText(f"{val} pt"))
+    dialog.queue_font_slider.valueChanged.connect(lambda val: lbl_queue_val.setText(tr('{0} pt').format(val,)))
     font_grid.addWidget(dialog.queue_font_slider, 1, 1)
     font_grid.addWidget(lbl_queue_val, 1, 2)
 
     # 3. Headers & Titles Font Size Slider
-    lbl_hdr = QLabel("Headers & Titles Size:")
+    lbl_hdr = QLabel(tr("Headers & Titles Size:"))
     lbl_hdr.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 500; border: none; background: transparent;")
     font_grid.addWidget(lbl_hdr, 2, 0)
 
@@ -189,11 +190,11 @@ def create_style_tab(dialog) -> QWidget:
     dialog.headers_font_slider.setRange(9, 20)
     dialog.headers_font_slider.setValue(saved_hdr_sz)
 
-    lbl_hdr_val = QLabel(f"{saved_hdr_sz} pt")
+    lbl_hdr_val = QLabel(tr('{0} pt').format(saved_hdr_sz,))
     lbl_hdr_val.setFixedWidth(50)
     lbl_hdr_val.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 9pt; border: none; background: transparent;")
 
-    dialog.headers_font_slider.valueChanged.connect(lambda val: lbl_hdr_val.setText(f"{val} pt"))
+    dialog.headers_font_slider.valueChanged.connect(lambda val: lbl_hdr_val.setText(tr('{0} pt').format(val,)))
     font_grid.addWidget(dialog.headers_font_slider, 2, 1)
     font_grid.addWidget(lbl_hdr_val, 2, 2)
 
@@ -202,20 +203,20 @@ def create_style_tab(dialog) -> QWidget:
     def _toggle_size_panel():
         is_vis = not dialog.sizing_container.isVisible()
         dialog.sizing_container.setVisible(is_vis)
-        dialog.size_btn.setText("Size ▴" if is_vis else "Size ▾")
+        dialog.size_btn.setText(tr("Size ▴") if is_vis else tr("Size ▾"))
 
     dialog.size_btn.clicked.connect(_toggle_size_panel)
 
     # 4. Material Presets Row
     preset_row = QHBoxLayout()
     preset_row.setContentsMargins(0, 0, 0, 0)
-    lbl_preset = QLabel("Material Presets:")
+    lbl_preset = QLabel(tr("Material Presets:"))
     lbl_preset.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
-    lbl_preset.setFixedWidth(120)
+    lbl_preset.setFixedWidth(185)
     preset_row.addWidget(lbl_preset)
 
     dialog.preset_combo = ModernComboBox()
-    dialog.preset_combo.addItem("Custom (Select Color)", "custom")
+    dialog.preset_combo.addItem(tr("Custom (Select Color)"), 'custom')
 
     from utils.theme_manager import load_all_themes
     all_themes = load_all_themes()
@@ -237,14 +238,14 @@ def create_style_tab(dialog) -> QWidget:
     layout.addWidget(theme_card)
 
     # Display / Behavior Card
-    disp_card, disp_layout = dialog._create_card_frame("Display & Presentation")
+    disp_card, disp_layout = dialog._create_card_frame(tr('Display & Presentation'))
 
     dialog.titlebar_position_checkbox = create_checkbox_setting(
-        "Move Window Controls to Top",
+        tr('Move Window Controls to Top'),
         "titlebar_position",
         False,
         dialog,
-        "Places the window close, minimize, and title buttons at the top instead of the bottom.",
+        tr('Places the window close, minimize, and title buttons at the top instead of the bottom.'),
         show_description=False,
     )
     is_top = dialog.settings.value("titlebar_position", "bottom", type=str) == "top"
@@ -253,36 +254,36 @@ def create_style_tab(dialog) -> QWidget:
     disp_layout.addWidget(dialog.titlebar_position_checkbox)
 
     dialog.remember_origins_checkbox = create_checkbox_setting(
-        "Remember Origins (Experimental)",
+        tr('Remember Origins (Experimental)'),
         "remember_origins",
         False,
         dialog,
-        "Display atmospheric background animation.",
+        tr('Display atmospheric background animation.'),
         show_description=False,
     )
     dialog.remember_origins_checkbox.stateChanged.connect(lambda s: on_origins_toggled(dialog, s))
     cur_preset = dialog.settings.value("material_preset", "ocean", type=str)
     if cur_preset == "christmas":
         dialog.remember_origins_checkbox.setChecked(False)
-        dialog.remember_origins_checkbox.setLocked(True, "Disabled when Christmas theme is active.")
+        dialog.remember_origins_checkbox.setLocked(True, tr("Disabled when Christmas theme is active."))
     disp_layout.addWidget(dialog.remember_origins_checkbox)
 
     dialog.simplify_denuvo_status_checkbox = create_checkbox_setting(
-        "Simplify Denuvo Status Badges",
+        tr('Simplify Denuvo Status Badges'),
         "simplify_denuvo_status",
         False,
         dialog,
-        "Displays both Denuvo Hypervisor and Denuvo Uncracked games as simply Denuvo Uncracked.",
+        tr('Displays both Denuvo Hypervisor and Denuvo Uncracked games as simply Denuvo Uncracked.'),
         show_description=False,
     )
     disp_layout.addWidget(dialog.simplify_denuvo_status_checkbox)
 
     dialog.adaptive_theming_checkbox = create_checkbox_setting(
-        "Adapt Dialog Theme to Game Artwork",
+        tr('Adapt Dialog Theme to Game Artwork'),
         "enable_adaptive_game_theming",
         False,
         dialog,
-        "Dynamically tints depot selection and game details screens using the game's thumbnail color.",
+        tr("Dynamically tints depot selection and game details screens using the game's thumbnail color."),
         show_description=False,
     )
     disp_layout.addWidget(dialog.adaptive_theming_checkbox)
@@ -290,7 +291,7 @@ def create_style_tab(dialog) -> QWidget:
     layout.addWidget(disp_card)
     layout.addStretch(1)
 
-    dialog.tab_widget.addTab(tab, "Theme")
+    dialog.tab_widget.addTab(tab, tr("Theme"))
     return tab
 
 
@@ -386,7 +387,7 @@ def on_preset_changed(dialog, index: int) -> None:
         if hasattr(dialog, "remember_origins_checkbox") and dialog.remember_origins_checkbox:
             if preset_type == "christmas":
                 dialog.remember_origins_checkbox.setChecked(False)
-                dialog.remember_origins_checkbox.setLocked(True, "Disabled when Christmas theme is active.")
+                dialog.remember_origins_checkbox.setLocked(True, tr("Disabled when Christmas theme is active."))
             else:
                 dialog.remember_origins_checkbox.setLocked(False)
                 orig_origins = dialog.settings.value("remember_origins", False, type=bool)
@@ -408,8 +409,8 @@ def is_too_close(accent: QColor, bg: QColor, threshold: int = 100) -> bool:
 def show_color_warning() -> None:
     ThemedMessageBox.warning(
         None,
-        "Invalid Color",
-        "This color is too dark and will make the interface unusable.",
+        tr("Invalid Color"),
+        tr("This color is too dark and will make the interface unusable."),
     )
 
 
@@ -480,8 +481,8 @@ def save_style_settings(dialog) -> bool:
     if is_too_close(QColor(u_accent), QColor(u_bg)):
         ThemedMessageBox.warning(
             dialog,
-            "Invalid Color",
-            "Background too similar to accent color.",
+            tr("Invalid Color"),
+            tr("Background too similar to accent color."),
         )
         return False
 

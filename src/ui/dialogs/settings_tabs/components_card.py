@@ -28,6 +28,7 @@ from utils.component_manager import (
     is_component_available,
     remove_component,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ class _ManifestWorker(QThread):
             self.manifest_ready.emit(m)
         except RuntimeError:
             # The dialog was destroyed while the fetch was in flight.
-            logger.debug("[Components] Manifest arrived after dialog closed")
+            logger.debug(tr("[Components] Manifest arrived after dialog closed"))
 
 
 def _accent(dialog) -> str:
@@ -150,11 +151,11 @@ def create_components_card(dialog) -> QWidget:
     """Build the 'Optional Components' card and attach it to ``dialog``."""
     ac = _accent(dialog)
 
-    card, card_layout = dialog._create_card_frame("Optional Components")
+    card, card_layout = dialog._create_card_frame(tr('Optional Components'))
 
     intro = QLabel(
-        "These components are downloaded on demand and are not bundled with ASSella. "
-        "Only download what you need."
+        tr("These components are downloaded on demand and are not bundled with ASSella. "
+        "Only download what you need.")
     )
     intro.setWordWrap(True)
     intro.setStyleSheet("color: rgba(255,255,255,0.55); font-size: 9pt;")
@@ -176,7 +177,7 @@ def create_components_card(dialog) -> QWidget:
         name_label.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600;")
         row_layout.addWidget(name_label)
 
-        status_label = QLabel("Checking...")
+        status_label = QLabel(tr('Checking...'))
         status_label.setStyleSheet("color: rgba(255,255,255,0.55); font-size: 9pt;")
         row_layout.addWidget(status_label, 1)
 
@@ -186,7 +187,7 @@ def create_components_card(dialog) -> QWidget:
         bar.setTextVisible(False)
         row_layout.addWidget(bar)
 
-        btn = QPushButton("Download")
+        btn = QPushButton(tr("Download"))
         btn.setFixedWidth(96)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.setStyleSheet(_btn_style(ac))
@@ -248,12 +249,12 @@ def _describe(dialog, key: str) -> tuple:
     if not manifest:
         if is_component_available(key):
             return "Installed.", "Update", False
-        return "Not installed.", "Download", True
+        return tr("Not installed."), tr("Download"), True
 
     st = get_status(key, manifest)
 
     if not st.get("known"):
-        return "Not listed in the remote manifest.", "Unavailable", False
+        return tr("Not listed in the remote manifest."), "Unavailable", False
 
     mb = (st.get("size_bytes") or 0) / 1048576
     size_txt = f"{mb:.1f} MB" if mb else "unknown size"
@@ -261,10 +262,10 @@ def _describe(dialog, key: str) -> tuple:
     if not st.get("installed"):
         return f"Not installed ({size_txt}).", "Download", True
     if st.get("current") is True:
-        return f"Installed and up to date ({size_txt}).", "Update", False
+        return tr('Installed and up to date ({0}).').format(size_txt), "Update", False
     if st.get("current") is None:
         return (
-            "Bundled with an older ASSella build; download to get the current version.",
+            tr("Bundled with an older ASSella build; download to get the current version."),
             "Download", True,
         )
     return f"Update available ({size_txt}).", "Update", True
@@ -289,11 +290,11 @@ def _update_row_widgets(dialog, key: str, widgets: dict) -> None:
         label_name = COMPONENT_LABELS.get(key, key.capitalize())
         if is_inst:
             del_btn.setIcon(_colored_svg_icon(bin_path, "#EDEDED", 15))
-            del_btn.setToolTip(f"Delete {label_name} component")
+            del_btn.setToolTip(tr('Delete {0} component').format(label_name,))
             del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         else:
             del_btn.setIcon(_colored_svg_icon(bin_path, "rgba(255, 255, 255, 0.25)", 15))
-            del_btn.setToolTip(f"{label_name} is not installed")
+            del_btn.setToolTip(tr('{0} is not installed').format(label_name,))
             del_btn.setCursor(Qt.CursorShape.ArrowCursor)
 
 
@@ -316,7 +317,7 @@ def _refresh_components(dialog, force: bool = False, fetch_remote: bool = True) 
                 for k, w in dialog._component_rows.items():
                     _update_row_widgets(dialog, k, w)
             except RuntimeError:
-                logger.debug("[Components] Manifest arrived after dialog closed")
+                logger.debug(tr("[Components] Manifest arrived after dialog closed"))
 
         worker.manifest_ready.connect(_on_manifest_ready)
         _spawn_worker(worker)
@@ -335,9 +336,8 @@ def _on_delete_component(dialog, key: str) -> None:
     label = COMPONENT_LABELS.get(key, key.capitalize())
     reply = ThemedMessageBox.question(
         dialog,
-        f"Delete {label}",
-        f"Are you sure you want to delete {label}?\n\n"
-        "This will cleanly remove the component files from disk. You can download it again at any time.",
+        tr('Delete {0}').format(label,),
+        tr('Are you sure you want to delete {0}?\n\nThis will cleanly remove the component files from disk. You can download it again at any time.').format(label,),
         ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
         ThemedMessageBox.StandardButton.No,
     )
@@ -348,9 +348,9 @@ def _on_delete_component(dialog, key: str) -> None:
     widgets = dialog._component_rows.get(key)
     if widgets:
         if ok:
-            widgets["status"].setText("Removed.")
+            widgets["status"].setText(tr('Removed.'))
         else:
-            widgets["status"].setText(f"Failed to remove: {msg}")
+            widgets["status"].setText(tr('Failed to remove: {0}').format(msg,))
     _refresh_components(dialog, force=False, fetch_remote=False)
 
 
@@ -362,8 +362,8 @@ def _on_component_button(dialog, key: str) -> None:
     manifest = getattr(dialog, "_component_manifest", None) or fetch_manifest()
     if not manifest:
         ThemedMessageBox.warning(
-            dialog, "Offline",
-            "Could not reach the component server. Check your connection and try again.",
+            dialog, tr("Offline"),
+            tr("Could not reach the component server. Check your connection and try again."),
         )
         return
 
@@ -372,7 +372,7 @@ def _on_component_button(dialog, key: str) -> None:
     bar.setVisible(True)
     bar.setRange(0, 0)          # indeterminate until Content-Length is known
     widgets["button"].setEnabled(False)
-    widgets["status"].setText("Downloading...")
+    widgets["status"].setText(tr('Downloading...'))
 
     worker = _DownloadWorker(key, manifest)
     dialog._component_workers[key] = worker
@@ -394,7 +394,7 @@ def _on_progress(bar: QProgressBar, done: int, total: int) -> None:
 def _on_done(dialog, key: str, message: str, ok: bool) -> None:
     widgets = dialog._component_rows.get(key)
     if widgets:
-        widgets["status"].setText(message if ok else f"Failed: {message}")
+        widgets["status"].setText(message if ok else tr('Failed: {0}').format(message))
         if ok:
             widgets["progress"].setVisible(False)
 
@@ -434,10 +434,8 @@ def prompt_component_missing(dialog, key: str) -> None:
     choice = ThemedMessageBox.choices(
         dialog,
         f"{label} not installed",
-        f"{label} is not downloaded yet.\n\n"
-        "It is no longer bundled with ASSella - you only need it for the "
-        "handful of games that require it.",
-        [("Open Settings -> Tools", "open"), ("Not now", "later")],
+        tr('{0} is not downloaded yet.\n\nIt is no longer bundled with ASSella - you only need it for the handful of games that require it.').format(label),
+        [(tr("Open Settings -> Tools"), "open"), ("Not now", "later")],
         default="later",
     )
     if choice == "open":

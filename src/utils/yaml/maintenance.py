@@ -10,6 +10,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -66,7 +67,7 @@ def harden_existing_config_permissions(config_path: Optional[Path] = None) -> bo
             pass
         return ok
     except Exception as e:
-        logger.debug(f"Could not harden config permissions: {e}")
+        logger.debug(tr('Could not harden config permissions: {0}').format(e))
         return False
 
 def get_denuvo_games(config_path: Path) -> Dict[str, List[str]]:
@@ -109,7 +110,7 @@ def get_denuvo_games(config_path: Path) -> Dict[str, List[str]]:
 
         return res
     except OSError as e:
-        logger.error(f"Failed to read DenuvoGames from {config_path}: {e}")
+        logger.error(tr('Failed to read DenuvoGames from {0}: {1}').format(config_path, e))
         return {}
 
 def save_denuvo_games(config_path: Path, steam_id: str, appids: List[str]) -> bool:
@@ -138,11 +139,11 @@ def clean_denuvo_games_section(config_path: Path) -> bool:
             new_content = content[:content_start] + "\n" + content[section_end:]
             _create_backup(config_path)
             if _atomic_write(config_path, new_content):
-                logger.info(f"Successfully cleaned DenuvoGames block in {config_path}")
+                logger.info(tr('Successfully cleaned DenuvoGames block in {0}').format(config_path))
                 return True
         return False
     except OSError as e:
-        logger.error(f"Failed to clean DenuvoGames block in {config_path}: {e}")
+        logger.error(tr('Failed to clean DenuvoGames block in {0}: {1}').format(config_path, e))
         return False
 
 def get_netsock_tools_dir() -> Path:
@@ -214,7 +215,7 @@ def ensure_netsock_binary(log_cb=None) -> bool:
                 shutil.copy2(existing, target_so)
                 os.chmod(target_so, 0o755)
             except Exception as e:
-                logger.warning(f"Could not copy existing netsock.so to target: {e}")
+                logger.warning(tr('Could not copy existing netsock.so to target: {0}').format(e))
         return True
 
     # 2. Missing: download from GitHub release
@@ -234,7 +235,7 @@ def ensure_netsock_binary(log_cb=None) -> bool:
         if data:
             target_so.write_bytes(data)
             os.chmod(target_so, 0o755)
-            logger.info(f"Successfully downloaded netsock.so ({len(data)} bytes) to {target_so}")
+            logger.info(tr('Successfully downloaded netsock.so ({0} bytes) to {1}').format(len(data), target_so))
 
             # Also ensure ~/.config/SLSsteam/tools/netsock/netsock.so exists for Flatpak / host parity
             native_so = Path.home() / ".config" / "SLSsteam" / "tools" / "netsock" / "netsock.so"
@@ -331,11 +332,11 @@ def add_launch_option(config_path: Path, app_id: str, command: str) -> bool:
         if not editor.committed_successfully:
             return False
         if changed:
-            logger.info(f"Added LaunchOptions for AppID '{app_id_str}' in {config_path}")
+            logger.info(tr("Added LaunchOptions for AppID '{0}' in {1}").format(app_id_str, config_path))
         # Idempotent success: the requested command is configured either way.
         return True
     except OSError as e:
-        logger.error(f"Failed to add LaunchOptions for '{app_id}': {e}", exc_info=True)
+        logger.error(tr("Failed to add LaunchOptions for '{0}': {1}").format(app_id, e), exc_info=True)
         return False
 
 def remove_launch_option(

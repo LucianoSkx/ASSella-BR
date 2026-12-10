@@ -11,6 +11,7 @@ Features:
 - Manifest overrides and depot pre-selection support.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -69,10 +70,10 @@ class VoicesManager:
                     if isinstance(cached, dict) and "games" in cached:
                         self._data = cached
                         self._is_loaded = True
-                        logger.debug(f"Loaded voices database from cache ({len(cached.get('games', {}))} games)")
+                        logger.debug(tr('Loaded voices database from cache ({0} games)').format(len(cached.get('games', {}))))
                         return
             except Exception as e:
-                logger.warning(f"Failed to read cached voices.json: {e}")
+                logger.warning(tr('Failed to read cached voices.json: {0}').format(e))
 
         # 2. Fall back to bundled resource
         bundled_path = Paths.resource("voices.json")
@@ -83,10 +84,10 @@ class VoicesManager:
                     if isinstance(bundled, dict) and "games" in bundled:
                         self._data = bundled
                         self._is_loaded = True
-                        logger.debug(f"Loaded voices database from bundled resource ({len(bundled.get('games', {}))} games)")
+                        logger.debug(tr('Loaded voices database from bundled resource ({0} games)').format(len(bundled.get('games', {}))))
                         return
             except Exception as e:
-                logger.warning(f"Failed to read bundled voices.json: {e}")
+                logger.warning(tr('Failed to read bundled voices.json: {0}').format(e))
 
     def sync_remote_async(self) -> None:
         """Asynchronously check and sync the latest voices.json from GitHub."""
@@ -120,11 +121,11 @@ class VoicesManager:
                         self._cache_dir.mkdir(parents=True, exist_ok=True)
                         with open(self._cache_file, "w", encoding="utf-8") as f:
                             json.dump(remote_data, f, indent=2)
-                        logger.info(f"Voices database synced from remote ({len(remote_data.get('games', {}))} games)")
+                        logger.info(tr('Voices database synced from remote ({0} games)').format(len(remote_data.get('games', {}))))
                     except Exception as ce:
-                        logger.warning(f"Failed to save voices cache: {ce}")
+                        logger.warning(tr('Failed to save voices cache: {0}').format(ce))
             except Exception as e:
-                logger.debug(f"Remote voices sync skipped/failed: {e}")
+                logger.debug(tr('Remote voices sync skipped/failed: {0}').format(e))
 
         threading.Thread(target=_worker, daemon=True).start()
 

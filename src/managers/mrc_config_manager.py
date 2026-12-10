@@ -5,6 +5,7 @@ provider priority, and race/timeout parameters. Synchronizes configuration betwe
 ASSella QSettings and SLSsteam in ~/.config/SLSsteam/mrc_config.lua / mrc_config.json.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import os
@@ -33,7 +34,7 @@ def get_sls_config_dir() -> Path:
         from core.steam_helpers import get_steam_env
         return get_steam_env().sls_config_dir
     except Exception as e:
-        logger.warning(f"Error resolving SteamEnv for SLS config dir: {e}")
+        logger.warning(tr('Error resolving SteamEnv for SLS config dir: {0}').format(e))
         return Path(os.path.expanduser("~/.config/SLSsteam"))
 
 
@@ -151,8 +152,8 @@ return {{
             with open(json_path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2)
 
-            logger.info(f"[MRCConfigManager] Successfully synced MRC config to {lua_path}")
+            logger.info(tr('[MRCConfigManager] Successfully synced MRC config to {0}').format(lua_path))
             return True
         except Exception as e:
-            logger.error(f"[MRCConfigManager] Failed syncing MRC config to SLSsteam: {e}")
+            logger.error(tr('[MRCConfigManager] Failed syncing MRC config to SLSsteam: {0}').format(e))
             return False

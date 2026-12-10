@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from utils.settings import get_settings
 from ui.assets import MINIMIZE, MAXIMIZE, POWER_SVG
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -58,15 +59,15 @@ class DialogTitleBar(QFrame):
 
         # Window Action Controls
         if self.can_minimize:
-            self.minimize_btn = self._create_svg_button(MINIMIZE, self._on_minimize, "Minimize")
+            self.minimize_btn = self._create_svg_button(MINIMIZE, self._on_minimize, tr("Minimize"))
             layout.addWidget(self.minimize_btn)
 
         if self.can_maximize:
-            self.maximize_btn = self._create_svg_button(MAXIMIZE, self._toggle_maximize, "Maximize")
+            self.maximize_btn = self._create_svg_button(MAXIMIZE, self._toggle_maximize, tr("Maximize"))
             layout.addWidget(self.maximize_btn)
 
         self.close_btn = self._create_svg_button(
-            POWER_SVG, self._on_close, "Close"
+            POWER_SVG, self._on_close, tr("Close")
         )
         layout.addWidget(self.close_btn)
 
@@ -112,7 +113,7 @@ class DialogTitleBar(QFrame):
                     painter, self.width(), self.height(), occupied_ranges=occupied
                 )
         except Exception as e:
-            logger.debug(f"Dialog titlebar holiday snow overlay skipped: {e}")
+            logger.debug(tr('Dialog titlebar holiday snow overlay skipped: {0}').format(e))
 
     def update_style(self) -> None:
         """Update colors and icons to match active theme settings."""

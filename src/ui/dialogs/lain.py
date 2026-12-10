@@ -20,6 +20,7 @@ from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.themed_dialog import install_themed_frame
 
 from components.custom_widgets import ScaledButton, ScaledFontLabel
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ class LainMinigameDialog(QDialog):
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("The Wired Terminal")
+        self.setWindowTitle(tr("The Wired Terminal"))
         self.resize(800, 600)
         self.setMinimumSize(600, 500)
 
@@ -69,7 +70,7 @@ class LainMinigameDialog(QDialog):
         self._setup_timers()
         self._print_welcome_message()
 
-        logger.debug("LainMinigameDialog initialized.")
+        logger.debug(tr("LainMinigameDialog initialized."))
 
     def _initialize_game_state(self) -> None:
         """Initialize all game state variables."""
@@ -87,108 +88,108 @@ class LainMinigameDialog(QDialog):
         self.grace_duration_start_from = 3.0
 
         self.commands_pool = [
-            "CONNECT",
-            "DISCONNECT",
-            "NAVI",
-            "LAYER09",
-            "SCHIZOPHRENIA",
-            "KNIGHTS",
-            "ACID",
-            "PROTOCOL7",
-            "WIRED",
-            "TACHIKOMA",
-            "LETSALLLOVELAIN",
-            "ECHIDNA",
-            "BLUE",
-            "ROSE",
-            "PSYCHO",
-            "DIVINE",
-            "CHIPS",
-            "NEURONS",
-            "MEMORY",
-            "REALITY",
-            "INTERFACE",
-            "SERVER",
-            "CLIENT",
-            "UPLOAD",
-            "GODISINTHEWIRED",
-            "ASSELLA",
-            "BABEL",
-            "CYBERIA",
-            "DEUS",
-            "EPTO",
-            "FRAGMENT",
-            "GIG",
-            "HORNET",
-            "INFORNO",
-            "JACKIN",
-            "LILITH",
-            "MASK",
-            "NOISE",
-            "OMEGA",
-            "PHANTOM",
-            "QUANTUM",
-            "ROOT",
-            "SCILAB",
-            "TRANCE",
-            "UNIX",
-            "VOID",
-            "WAVE",
-            "XANADU",
-            "YGGDRASIL",
-            "ZERO",
-            "ANOMALY",
-            "BEAR",
-            "CRYPT",
-            "DARK",
-            "ENTITY",
-            "FLOW",
-            "GHOST",
-            "HACK",
-            "ICON",
-            "JUDGMENT",
-            "KEY",
-            "LOGOS",
-            "METAVERSE",
-            "NODE",
-            "OSCILLATION",
-            "PARADOX",
-            "QUERY",
-            "RIBBON",
-            "SHADOW",
-            "TUNNEL",
-            "UNKNOWN",
-            "VISION",
-            "WALL",
-            "XEROX",
-            "YOUTH",
-            "ZEAL",
-            "ABSTRACT",
-            "BOOT",
-            "CHAIN",
-            "DREAM",
-            "ERROR",
-            "FALSE",
-            "GATE",
-            "HELLO",
-            "IDENTITY",
-            "JUMP",
-            "KNOT",
-            "LEGACY",
-            "MIRAGE",
-            "NET",
-            "ORACLE",
-            "PRIME",
-            "QUEST",
-            "RIFT",
-            "SIGNAL",
-            "TRACE",
-            "UTOPIA",
-            "VEIL",
-            "WITNESS",
-            "XENON",
-            "YIELD",
-            "ZENITH",
+            tr("CONNECT"),
+            tr("DISCONNECT"),
+            tr("NAVI"),
+            tr("LAYER09"),
+            tr("SCHIZOPHRENIA"),
+            tr("KNIGHTS"),
+            tr("ACID"),
+            tr("PROTOCOL7"),
+            tr("WIRED"),
+            tr("TACHIKOMA"),
+            tr("LETSALLLOVELAIN"),
+            tr("ECHIDNA"),
+            tr("BLUE"),
+            tr("ROSE"),
+            tr("PSYCHO"),
+            tr("DIVINE"),
+            tr("CHIPS"),
+            tr("NEURONS"),
+            tr("MEMORY"),
+            tr("REALITY"),
+            tr("INTERFACE"),
+            tr("SERVER"),
+            tr("CLIENT"),
+            tr("UPLOAD"),
+            tr("GODISINTHEWIRED"),
+            tr("ASSELLA"),
+            tr("BABEL"),
+            tr("CYBERIA"),
+            tr("DEUS"),
+            tr("EPTO"),
+            tr("FRAGMENT"),
+            tr("GIG"),
+            tr("HORNET"),
+            tr("INFORNO"),
+            tr("JACKIN"),
+            tr("LILITH"),
+            tr("MASK"),
+            tr("NOISE"),
+            tr("OMEGA"),
+            tr("PHANTOM"),
+            tr("QUANTUM"),
+            tr("ROOT"),
+            tr("SCILAB"),
+            tr("TRANCE"),
+            tr("UNIX"),
+            tr("VOID"),
+            tr("WAVE"),
+            tr("XANADU"),
+            tr("YGGDRASIL"),
+            tr("ZERO"),
+            tr("ANOMALY"),
+            tr("BEAR"),
+            tr("CRYPT"),
+            tr("DARK"),
+            tr("ENTITY"),
+            tr("FLOW"),
+            tr("GHOST"),
+            tr("HACK"),
+            tr("ICON"),
+            tr("JUDGMENT"),
+            tr("KEY"),
+            tr("LOGOS"),
+            tr("METAVERSE"),
+            tr("NODE"),
+            tr("OSCILLATION"),
+            tr("PARADOX"),
+            tr("QUERY"),
+            tr("RIBBON"),
+            tr("SHADOW"),
+            tr("TUNNEL"),
+            tr("UNKNOWN"),
+            tr("VISION"),
+            tr("WALL"),
+            tr("XEROX"),
+            tr("YOUTH"),
+            tr("ZEAL"),
+            tr("ABSTRACT"),
+            tr("BOOT"),
+            tr("CHAIN"),
+            tr("DREAM"),
+            tr("ERROR"),
+            tr("FALSE"),
+            tr("GATE"),
+            tr("HELLO"),
+            tr("IDENTITY"),
+            tr("JUMP"),
+            tr("KNOT"),
+            tr("LEGACY"),
+            tr("MIRAGE"),
+            tr("NET"),
+            tr("ORACLE"),
+            tr("PRIME"),
+            tr("QUEST"),
+            tr("RIFT"),
+            tr("SIGNAL"),
+            tr("TRACE"),
+            tr("UTOPIA"),
+            tr("VEIL"),
+            tr("WITNESS"),
+            tr("XENON"),
+            tr("YIELD"),
+            tr("ZENITH"),
         ]
 
     def _setup_ui(self) -> None:
@@ -202,11 +203,11 @@ class LainMinigameDialog(QDialog):
 
     def _create_header(self) -> None:
         """Create the title and subtitle labels."""
-        title = ScaledFontLabel("THE WIRED TERMINAL")
+        title = ScaledFontLabel(tr("THE WIRED TERMINAL"))
         title.setMinimumHeight(48)
         self.layout.addWidget(title)
 
-        subtitle = ScaledFontLabel("Layer 0" + str(random.randint(1, 9)))
+        subtitle = ScaledFontLabel(tr("Layer 0") + str(random.randint(1, 9)))
         subtitle.setFixedHeight(36)
         self.layout.addWidget(subtitle)
 
@@ -214,15 +215,15 @@ class LainMinigameDialog(QDialog):
         """Create the score, level, and time display area."""
         stats_layout = QHBoxLayout()
 
-        self.score_label = ScaledFontLabel(f"SCORE: {self.score:06d}")
+        self.score_label = ScaledFontLabel(tr('SCORE: {0:06d}').format(self.score,))
         self.score_label.setFixedHeight(36)
         stats_layout.addWidget(self.score_label)
 
-        self.level_label = ScaledFontLabel(f"LAYER: {self.level}")
+        self.level_label = ScaledFontLabel(tr('LAYER: {0}').format(self.level,))
         self.level_label.setFixedHeight(36)
         stats_layout.addWidget(self.level_label)
 
-        self.completed_label = ScaledFontLabel(f"SEQUENCES: {self.completed_sequences}")
+        self.completed_label = ScaledFontLabel(tr('SEQUENCES: {0}').format(self.completed_sequences,))
         self.completed_label.setFixedHeight(36)
         stats_layout.addWidget(self.completed_label)
 
@@ -231,12 +232,12 @@ class LainMinigameDialog(QDialog):
         self.time_bar = QProgressBar()
         self.time_bar.setRange(0, int(self.max_time))
         self.time_bar.setValue(int(self.time_left))
-        self.time_bar.setFormat("TIME REMAINING: %v SECONDS")
+        self.time_bar.setFormat(tr("TIME REMAINING: %v SECONDS"))
         self.layout.addWidget(self.time_bar, 1)
 
     def _create_terminal_display(self) -> None:
         """Create the terminal output area."""
-        terminal_group = QGroupBox("TERMINAL OUTPUT")
+        terminal_group = QGroupBox(tr("TERMINAL OUTPUT"))
         terminal_layout = QVBoxLayout()
 
         self.terminal_display = QTextEdit()
@@ -244,7 +245,7 @@ class LainMinigameDialog(QDialog):
         self.terminal_display.setMaximumHeight(150)
         terminal_layout.addWidget(self.terminal_display, 3)
 
-        self.target_label = ScaledFontLabel("TARGET SEQUENCE:")
+        self.target_label = ScaledFontLabel(tr("TARGET SEQUENCE:"))
         self.target_label.setFixedHeight(38)
         self.target_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         terminal_layout.addWidget(self.target_label, 2)
@@ -254,7 +255,7 @@ class LainMinigameDialog(QDialog):
 
     def _create_command_grid(self) -> None:
         """Create the grid of command buttons."""
-        commands_group = QGroupBox("AVAILABLE COMMANDS")
+        commands_group = QGroupBox(tr("AVAILABLE COMMANDS"))
         commands_layout = QGridLayout()
 
         self.command_buttons = []
@@ -277,7 +278,7 @@ class LainMinigameDialog(QDialog):
     def _create_controls(self) -> None:
         """Create the bottom control buttons."""
         control_layout = QHBoxLayout()
-        self.start_button = QPushButton("INITIALIZE CONNECTION")
+        self.start_button = QPushButton(tr("INITIALIZE CONNECTION"))
         self.start_button.clicked.connect(self.start_game)
         control_layout.addWidget(self.start_button)
         self.layout.addLayout(control_layout, 1)
@@ -304,10 +305,10 @@ class LainMinigameDialog(QDialog):
 
     def _print_welcome_message(self) -> None:
         """Print initial terminal text."""
-        self._add_terminal_text(">>> SYSTEM BOOT...\n")
-        self._add_terminal_text(">>> WIRED TERMINAL v1.337\n")
-        self._add_terminal_text(">>> WELCOME TO LAYER 09\n")
-        self._add_terminal_text(">>> INITIALIZE CONNECTION TO BEGIN\n")
+        self._add_terminal_text(tr(">>> SYSTEM BOOT...\n"))
+        self._add_terminal_text(tr(">>> WIRED TERMINAL v1.337\n"))
+        self._add_terminal_text(tr(">>> WELCOME TO LAYER 09\n"))
+        self._add_terminal_text(tr(">>> INITIALIZE CONNECTION TO BEGIN\n"))
 
     def _add_terminal_text(self, text: str) -> None:
         """Add text to terminal and scroll to bottom."""
@@ -339,15 +340,15 @@ class LainMinigameDialog(QDialog):
         for btn in self.command_buttons:
             btn.setHidden(False)
 
-        self._add_terminal_text("\n>>> CONNECTION ESTABLISHED\n")
-        self._add_terminal_text(">>> PROTOCOL SYNCHRONIZED\n")
-        self._add_terminal_text(">>> BEGIN INPUT SEQUENCE\n")
+        self._add_terminal_text(tr("\n>>> CONNECTION ESTABLISHED\n"))
+        self._add_terminal_text(tr(">>> PROTOCOL SYNCHRONIZED\n"))
+        self._add_terminal_text(tr(">>> BEGIN INPUT SEQUENCE\n"))
 
         self.generate_new_sequence()
         self.game_timer.start(100)
         self.message_timer.start()
 
-        logger.info("Lain minigame started.")
+        logger.info(tr("Lain minigame started."))
 
     def generate_new_sequence(self) -> None:
         """Generate a new target sequence and populate buttons."""
@@ -356,7 +357,7 @@ class LainMinigameDialog(QDialog):
         self.current_target = " -> ".join(self.current_commands)
 
         if self.target_label:
-            self.target_label.setText(f"TARGET SEQUENCE: {self.current_target}")
+            self.target_label.setText(tr('TARGET SEQUENCE: {0}').format(self.current_target,))
 
         # Prepare button labels
         button_cmds = list(self.current_commands)
@@ -379,7 +380,7 @@ class LainMinigameDialog(QDialog):
             btn.setText(button_cmds[i])
             btn.setEnabled(True)
 
-        self._add_terminal_text(f">>> NEW TARGET: {self.current_target}\n")
+        self._add_terminal_text(tr('>>> NEW TARGET: {0}\n').format(self.current_target))
 
     def command_clicked(self, index: int) -> None:
         """Handle button clicks."""
@@ -397,7 +398,7 @@ class LainMinigameDialog(QDialog):
         """Process a correct input."""
         self.current_commands.pop(0)
         self.command_buttons[index].setEnabled(False)
-        self._add_terminal_text(f">>> INPUT: {cmd} ✓ [+1.0s]\n")
+        self._add_terminal_text(tr('>>> INPUT: {0} ✓ [+1.0s]\n').format(cmd))
         self.time_left += 0.5
 
         if not self.current_commands:
@@ -407,7 +408,7 @@ class LainMinigameDialog(QDialog):
         """Process an incorrect input."""
         self.score = max(0, self.score - 50)
         self.time_left = max(10.0, self.time_left - 5.0)
-        self._add_terminal_text(f">>> INPUT: {cmd} ✗ [-5.0s]\n")
+        self._add_terminal_text(tr('>>> INPUT: {0} ✗ [-5.0s]\n').format(cmd))
         self.update_display()
 
     def sequence_completed(self) -> None:
@@ -417,9 +418,9 @@ class LainMinigameDialog(QDialog):
         self.score += seq_bonus + time_bonus
         self.completed_sequences += 1
 
-        self._add_terminal_text(">>> SEQUENCE COMPLETE ✓\n")
+        self._add_terminal_text(tr(">>> SEQUENCE COMPLETE ✓\n"))
         self._add_terminal_text(
-            f">>> BONUS: {seq_bonus} + TIME: {time_bonus * 0.01}s\n"
+            tr('>>> BONUS: {0} + TIME: {1}s\n').format(seq_bonus, time_bonus * 0.01)
         )
 
         if self.completed_sequences % 3 == 0:
@@ -439,24 +440,24 @@ class LainMinigameDialog(QDialog):
 
         msg = random.choice(
             [
-                ">>> Taking a break... connecting to alternate reality",
-                ">>> Relaxing for a moment in the Wired",
-                ">>> Syncing neural patterns... momentary pause",
-                ">>> Consciousness fragmentation in progress",
-                ">>> Brief interface recalibration",
-                ">>> Let's all love Lain for a moment",
-                ">>> Experiencing temporal dilation",
-                ">>> Memory fragment analysis initiated",
-                ">>> Protocol 7: Momentary disconnection",
-                ">>> Scanning for new layers... please wait",
-                ">>> Reality distortion field stabilizing",
-                ">>> ECHIDNA system processing complete sequences",
-                ">>> Tachikoma units performing maintenance",
-                ">>> Navi recommends a brief respite",
-                ">>> Psyche integration in progress",
-                ">>> Wired signal strength recalibrating",
-                ">>> Consciousness upload paused",
-                ">>> Interface with Layer 09 momentarily suspended",
+                tr(">>> Taking a break... connecting to alternate reality"),
+                tr(">>> Relaxing for a moment in the Wired"),
+                tr(">>> Syncing neural patterns... momentary pause"),
+                tr(">>> Consciousness fragmentation in progress"),
+                tr(">>> Brief interface recalibration"),
+                tr(">>> Let's all love Lain for a moment"),
+                tr(">>> Experiencing temporal dilation"),
+                tr(">>> Memory fragment analysis initiated"),
+                tr(">>> Protocol 7: Momentary disconnection"),
+                tr(">>> Scanning for new layers... please wait"),
+                tr(">>> Reality distortion field stabilizing"),
+                tr(">>> ECHIDNA system processing complete sequences"),
+                tr(">>> Tachikoma units performing maintenance"),
+                tr(">>> Navi recommends a brief respite"),
+                tr(">>> Psyche integration in progress"),
+                tr(">>> Wired signal strength recalibrating"),
+                tr(">>> Consciousness upload paused"),
+                tr(">>> Interface with Layer 09 momentarily suspended"),
             ]
         )
         self._add_terminal_text(f"{msg} [{self.grace_duration:.1f}s]\n")
@@ -497,24 +498,24 @@ class LainMinigameDialog(QDialog):
 
             msg = random.choice(
                 [
-                    ">>> Entering the Wired once more",
-                    ">>> Neural pathways re-engaged",
-                    ">>> Protocol 7 reactivated",
-                    ">>> Reconnecting to Layer 09",
-                    ">>> Consciousness stream resumed",
-                    ">>> Interface synchronization complete",
-                    ">>> Present day, present time",
-                    ">>> God is in the Wired",
-                    ">>> Let's all love Lain",
-                    ">>> ECHIDNA system online",
-                    ">>> Navi connection restored",
-                    ">>> Reality distortion: nominal",
-                    ">>> Memory fragments integrated",
-                    ">>> Psyche monitor: active",
-                    ">>> Wired access: granted",
-                    ">>> Tachikoma units: ready",
-                    ">>> Schizophrenia protocol: standby",
-                    ">>> Layer 09: accessible",
+                    tr(">>> Entering the Wired once more"),
+                    tr(">>> Neural pathways re-engaged"),
+                    tr(">>> Protocol 7 reactivated"),
+                    tr(">>> Reconnecting to Layer 09"),
+                    tr(">>> Consciousness stream resumed"),
+                    tr(">>> Interface synchronization complete"),
+                    tr(">>> Present day, present time"),
+                    tr(">>> God is in the Wired"),
+                    tr(">>> Let's all love Lain"),
+                    tr(">>> ECHIDNA system online"),
+                    tr(">>> Navi connection restored"),
+                    tr(">>> Reality distortion: nominal"),
+                    tr(">>> Memory fragments integrated"),
+                    tr(">>> Psyche monitor: active"),
+                    tr(">>> Wired access: granted"),
+                    tr(">>> Tachikoma units: ready"),
+                    tr(">>> Schizophrenia protocol: standby"),
+                    tr(">>> Layer 09: accessible"),
                 ]
             )
             self._add_terminal_text(f"{msg}\n")
@@ -528,11 +529,11 @@ class LainMinigameDialog(QDialog):
     def update_display(self) -> None:
         """Refresh UI elements."""
         if self.score_label:
-            self.score_label.setText(f"SCORE: {self.score:06d}")
+            self.score_label.setText(tr('SCORE: {0:06d}').format(self.score,))
         if self.level_label:
-            self.level_label.setText(f"LAYER: {self.level}")
+            self.level_label.setText(tr('LAYER: {0}').format(self.level,))
         if self.completed_label:
-            self.completed_label.setText(f"SEQUENCES: {self.completed_sequences}")
+            self.completed_label.setText(tr('SEQUENCES: {0}').format(self.completed_sequences,))
         if self.time_bar:
             self.time_bar.setValue(int(self.time_left))
             self._update_time_bar_style()
@@ -543,7 +544,7 @@ class LainMinigameDialog(QDialog):
             return
 
         if self.grace_period_time > 0:
-            self.time_bar.setFormat(f"GRACE PERIOD: {self.grace_period_time:.1f}s")
+            self.time_bar.setFormat(tr("GRACE PERIOD: {0:.1f}s").format(self.grace_period_time))
             flash = int(time.time() * 5) % 2
             color = "white" if flash else "#00cc00"
             text_color = "black" if flash else "white"
@@ -554,7 +555,7 @@ class LainMinigameDialog(QDialog):
             """
             )
         elif self.time_left <= 30:
-            self.time_bar.setFormat(f"⚠ TIME CRITICAL: {self.time_left:.1f}s ⚠")
+            self.time_bar.setFormat(tr("⚠ TIME CRITICAL: {0:.1f}s ⚠").format(self.time_left))
             flash = int(self.time_left * 5) % 2
             color = "#ff0066" if flash else "#00aaff"
             self.time_bar.setStyleSheet(
@@ -563,7 +564,7 @@ class LainMinigameDialog(QDialog):
             """
             )
         else:
-            self.time_bar.setFormat(f"TIME REMAINING: {self.time_left:.1f}s")
+            self.time_bar.setFormat(tr("TIME REMAINING: {0:.1f}s").format(self.time_left))
             self.time_bar.setStyleSheet("")
 
     def add_terminal_message(self) -> None:
@@ -572,57 +573,57 @@ class LainMinigameDialog(QDialog):
             return
 
         messages = [
-            ">>> NAVI: ALL IS WELL",
-            ">>> SCANNING FREQUENCIES",
-            ">>> MEMORY FRAGMENTS DETECTED",
-            ">>> LET'S ALL LOVE LAIN",
-            ">>> PROTOCOL 7 ACTIVE",
-            ">>> CONSCIOUSNESS STREAMING",
-            ">>> TACHIKOMA UNITS ONLINE",
-            ">>> REALITY DISTORTION: 0." + str(random.randint(1, 99)),
-            ">>> ECHIDNA SYSTEM NOMINAL",
-            ">>> CONNECTING TO THE WIRED",
-            ">>> PSYCHE MONITOR: STABLE",
-            ">>> SCHIZOPHRENIA PROTOCOL: DISABLED",
-            ">>> KNIGHTS OF THE EASTERN CALCULUS: ACTIVE",
-            ">>> ASSella INTERFACE: STABLE",
-            ">>> CYBERIA CAFE: CONNECTED",
-            ">>> BABLE PROTOCOL: ENGAGED",
-            ">>> DEUS EX MACHINA: STANDBY",
-            ">>> PHANTOM CONSCIOUSNESS DETECTED",
-            ">>> QUANTUM ENTANGLEMENT: NOMINAL",
-            ">>> ROOT ACCESS: GRANTED",
-            ">>> TRANCE STATE: MAINTAINED",
-            ">>> VOID PROTOCOL: ACTIVE",
-            ">>> WAVE FUNCTION COLLAPSED",
-            ">>> XANADU ACCESS POINT: FOUND",
-            ">>> YGGDRASIL CONNECTION: SECURE",
-            ">>> ZERO DAY EXPLOIT: PATCHED",
-            ">>> ANOMALY DETECTED IN LAYER 09",
-            ">>> CRYPTIC MESSAGE DECODING",
-            ">>> DARK MATTER INTERFACE: ONLINE",
-            ">>> ENTITY RECOGNITION: ACTIVE",
-            ">>> FLOW CONTROL: OPTIMAL",
-            ">>> GHOST IN THE MACHINE: ABSENT",
-            ">>> HACK ATTEMPT: DEFLECTED",
-            ">>> ICON GENERATION: COMPLETE",
-            ">>> JUDGMENT PROTOCOL: DISABLED",
-            ">>> KEY EXCHANGE: SUCCESSFUL",
-            ">>> LOGOS INTEGRATION: STABLE",
-            ">>> METAVERSE GATEWAY: OPEN",
-            ">>> NODE SYNCHRONIZATION: 100%",
-            ">>> OSCILLATION FREQUENCY: LOCKED",
-            ">>> PARADOX RESOLUTION: IN PROGRESS",
-            ">>> QUERY RESOLVED",
-            ">>> RIBBON CABLE: SECURE",
-            ">>> SHADOW PROTOCOL: ENGAGED",
-            ">>> TUNNEL TO LAYER 08: OPEN",
-            ">>> UNKNOWN SIGNAL: ANALYZING",
-            ">>> VISION AUGMENTATION: ACTIVE",
-            ">>> WALL BREACH: CONTAINED",
-            ">>> XEROX PARC PROTOCOL: ACTIVE",
-            ">>> YOUTH MEMORY: ACCESSED",
-            ">>> ZEAL MODE: DISABLED",
+            tr(">>> NAVI: ALL IS WELL"),
+            tr(">>> SCANNING FREQUENCIES"),
+            tr(">>> MEMORY FRAGMENTS DETECTED"),
+            tr(">>> LET'S ALL LOVE LAIN"),
+            tr(">>> PROTOCOL 7 ACTIVE"),
+            tr(">>> CONSCIOUSNESS STREAMING"),
+            tr(">>> TACHIKOMA UNITS ONLINE"),
+            tr(">>> REALITY DISTORTION: 0.") + str(random.randint(1, 99)),
+            tr(">>> ECHIDNA SYSTEM NOMINAL"),
+            tr(">>> CONNECTING TO THE WIRED"),
+            tr(">>> PSYCHE MONITOR: STABLE"),
+            tr(">>> SCHIZOPHRENIA PROTOCOL: DISABLED"),
+            tr(">>> KNIGHTS OF THE EASTERN CALCULUS: ACTIVE"),
+            tr(">>> ASSella INTERFACE: STABLE"),
+            tr(">>> CYBERIA CAFE: CONNECTED"),
+            tr(">>> BABLE PROTOCOL: ENGAGED"),
+            tr(">>> DEUS EX MACHINA: STANDBY"),
+            tr(">>> PHANTOM CONSCIOUSNESS DETECTED"),
+            tr(">>> QUANTUM ENTANGLEMENT: NOMINAL"),
+            tr(">>> ROOT ACCESS: GRANTED"),
+            tr(">>> TRANCE STATE: MAINTAINED"),
+            tr(">>> VOID PROTOCOL: ACTIVE"),
+            tr(">>> WAVE FUNCTION COLLAPSED"),
+            tr(">>> XANADU ACCESS POINT: FOUND"),
+            tr(">>> YGGDRASIL CONNECTION: SECURE"),
+            tr(">>> ZERO DAY EXPLOIT: PATCHED"),
+            tr(">>> ANOMALY DETECTED IN LAYER 09"),
+            tr(">>> CRYPTIC MESSAGE DECODING"),
+            tr(">>> DARK MATTER INTERFACE: ONLINE"),
+            tr(">>> ENTITY RECOGNITION: ACTIVE"),
+            tr(">>> FLOW CONTROL: OPTIMAL"),
+            tr(">>> GHOST IN THE MACHINE: ABSENT"),
+            tr(">>> HACK ATTEMPT: DEFLECTED"),
+            tr(">>> ICON GENERATION: COMPLETE"),
+            tr(">>> JUDGMENT PROTOCOL: DISABLED"),
+            tr(">>> KEY EXCHANGE: SUCCESSFUL"),
+            tr(">>> LOGOS INTEGRATION: STABLE"),
+            tr(">>> METAVERSE GATEWAY: OPEN"),
+            tr(">>> NODE SYNCHRONIZATION: 100%"),
+            tr(">>> OSCILLATION FREQUENCY: LOCKED"),
+            tr(">>> PARADOX RESOLUTION: IN PROGRESS"),
+            tr(">>> QUERY RESOLVED"),
+            tr(">>> RIBBON CABLE: SECURE"),
+            tr(">>> SHADOW PROTOCOL: ENGAGED"),
+            tr(">>> TUNNEL TO LAYER 08: OPEN"),
+            tr(">>> UNKNOWN SIGNAL: ANALYZING"),
+            tr(">>> VISION AUGMENTATION: ACTIVE"),
+            tr(">>> WALL BREACH: CONTAINED"),
+            tr(">>> XEROX PARC PROTOCOL: ACTIVE"),
+            tr(">>> YOUTH MEMORY: ACCESSED"),
+            tr(">>> ZEAL MODE: DISABLED"),
         ]
 
         if random.random() < 0.2:
@@ -641,26 +642,26 @@ class LainMinigameDialog(QDialog):
         seq_bonus = self.completed_sequences * 75
         final = self.score + lvl_bonus + seq_bonus
 
-        self._add_terminal_text("\n>>> CONNECTION TERMINATED\n")
-        self._add_terminal_text(">>> SESSION SUMMARY:\n")
-        self._add_terminal_text(f">>> LEVEL REACHED: {self.level}\n")
-        self._add_terminal_text(f">>> SEQUENCES: {self.completed_sequences}\n")
-        self._add_terminal_text(f">>> FINAL SCORE: {final}\n")
+        self._add_terminal_text(tr("\n>>> CONNECTION TERMINATED\n"))
+        self._add_terminal_text(tr(">>> SESSION SUMMARY:\n"))
+        self._add_terminal_text(tr('>>> LEVEL REACHED: {0}\n').format(self.level))
+        self._add_terminal_text(tr('>>> SEQUENCES: {0}\n').format(self.completed_sequences))
+        self._add_terminal_text(tr('>>> FINAL SCORE: {0}\n').format(final))
 
         if final >= 1000:
-            quote = ">>> LET'S ALL LOVE LAIN"
+            quote = tr(">>> LET'S ALL LOVE LAIN")
         elif final >= 500:
-            quote = ">>> PRESENT DAY, PRESENT TIME"
+            quote = tr(">>> PRESENT DAY, PRESENT TIME")
         elif final >= 200:
-            quote = ">>> AND YOU DON'T SEEM TO UNDERSTAND"
+            quote = tr(">>> AND YOU DON'T SEEM TO UNDERSTAND")
         else:
-            quote = ">>> GOD IS IN THE WIRED"
+            quote = tr(">>> GOD IS IN THE WIRED")
 
         self._add_terminal_text(f">>> {quote}\n")
 
         if self.start_button:
             self.start_button.setHidden(False)
-            self.start_button.setText("REINITIALIZE CONNECTION")
+            self.start_button.setText(tr("REINITIALIZE CONNECTION"))
 
         for btn in self.command_buttons:
             btn.setText("")
@@ -671,12 +672,12 @@ class LainMinigameDialog(QDialog):
             self.time_bar.setStyleSheet("")
 
         self.game_completed.emit(final)
-        logger.info(f"Lain minigame ended with score: {final}")
+        logger.info(tr('Lain minigame ended with score: {0}').format(final))
 
         reply = ThemedMessageBox.question(
             self,
-            "Session Terminated",
-            f"Final Score: {final}\n\nWould you like to play again?",
+            tr("Session Terminated"),
+            tr('Final Score: {0}\n\nWould you like to play again?').format(final,),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes,
         )

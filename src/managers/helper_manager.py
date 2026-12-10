@@ -2,6 +2,7 @@
 Helper Manager for ASSella - Handles automated, background game downloads and updates.
 """
 
+from utils.i18n import tr
 import os
 import sys
 import re
@@ -21,29 +22,29 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
     Executes the download, update, and post-processing steps completely headlessly.
     """
     logger.info(f"==================================================")
-    logger.info(f"Starting automated helper update for AppID: {app_id}")
+    logger.info(tr('Starting automated helper update for AppID: {0}').format(app_id))
     logger.info(f"==================================================")
 
     # 1. Download manifest ZIP for the branch the user has selected for this game
     branch = get_selected_branch(app_id)
-    logger.info(f"Downloading manifest ZIP from Hubcap API (branch: {branch})...")
+    logger.info(tr('Downloading manifest ZIP from Hubcap API (branch: {0})...').format(branch))
     zip_path, error = download_manifest(str(app_id), branch=branch)
     if error:
-        logger.error(f"Failed to download manifest: {error}")
+        logger.error(tr('Failed to download manifest: {0}').format(error))
         sys.exit(1)
-    logger.info(f"Downloaded manifest zip to: {zip_path}")
+    logger.info(tr('Downloaded manifest zip to: {0}').format(zip_path))
 
     # 2. Process ZIP manifest
-    logger.info("Parsing manifest ZIP file...")
+    logger.info(tr("Parsing manifest ZIP file..."))
     zip_task = ProcessZipTask()
     game_data = zip_task.run(zip_path)
     if not game_data or not game_data.get("depots"):
-        logger.error("No downloadable depots found in manifest.")
+        logger.error(tr("No downloadable depots found in manifest."))
         sys.exit(1)
-    logger.info(f"Successfully parsed manifest for game: {game_data.get('game_name', 'Unknown')}")
+    logger.info(tr('Successfully parsed manifest for game: {0}').format(game_data.get('game_name', 'Unknown')))
 
     # 3. Locate installation library & depots
-    logger.info("Locating game installation directory across Steam libraries...")
+    logger.info(tr("Locating game installation directory across Steam libraries..."))
     dest_path = None
     selected_depots = []
 
@@ -53,7 +54,7 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
         acf_path = os.path.join(lib, "steamapps", acf_filename)
         if os.path.exists(acf_path):
             dest_path = lib
-            logger.info(f"Found existing installation at: {lib}")
+            logger.info(tr('Found existing installation at: {0}').format(lib))
             
             # Parse installed depots from existing ACF
             installed_depots = []
@@ -81,10 +82,10 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
                             if depot_match:
                                 installed_depots.append(depot_match.group(1))
             except Exception as e:
-                logger.error(f"Error parsing installed depots from ACF: {e}")
+                logger.error(tr('Error parsing installed depots from ACF: {0}').format(e))
 
             if installed_depots:
-                logger.info(f"Detected previously installed depots: {', '.join(installed_depots)}")
+                logger.info(tr('Detected previously installed depots: {0}').format(', '.join(installed_depots)))
                 for dep_id in installed_depots:
                     if dep_id in game_data["depots"]:
                         selected_depots.append(dep_id)
@@ -114,7 +115,7 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
                                         meta = json.load(f)
                                     if str(meta.get("appid")) == str(app_id):
                                         dest_path = lib
-                                        logger.info(f"Found existing installation via metadata.json at: {lib}")
+                                        logger.info(tr('Found existing installation via metadata.json at: {0}').format(lib))
                                         
                                         # Extract installed depots
                                         installed_depots = meta.get("selected_depots_list", [])
@@ -126,24 +127,24 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
                                                     installed_depots.append(m.group(1))
                                         
                                         if installed_depots:
-                                            logger.info(f"Detected previously installed depots from metadata: {', '.join(installed_depots)}")
+                                            logger.info(tr('Detected previously installed depots from metadata: {0}').format(', '.join(installed_depots)))
                                             for dep_id in installed_depots:
                                                 if dep_id in game_data["depots"]:
                                                     selected_depots.append(dep_id)
                                         break
                     except Exception as meta_err:
-                        logger.debug(f"Error scanning library {lib} for metadata: {meta_err}")
+                        logger.debug(tr('Error scanning library {0} for metadata: {1}').format(lib, meta_err))
                 if dest_path:
                     break
 
     if not dest_path:
         if libraries:
             dest_path = libraries[0]
-            logger.info(f"No existing installation found. Defaulting to main Steam library: {dest_path}")
+            logger.info(tr('No existing installation found. Defaulting to main Steam library: {0}').format(dest_path))
         else:
             dest_path = os.path.expanduser("~/.local/share/ACCELA/downloads")
             os.makedirs(dest_path, exist_ok=True)
-            logger.info(f"No Steam libraries found. Saving to fallback path: {dest_path}")
+            logger.info(tr('No Steam libraries found. Saving to fallback path: {0}').format(dest_path))
 
     # If no depots selected (e.g. new install or ACF parsing yielded none), select automatically
     if not selected_depots:
@@ -157,7 +158,7 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
                 break
         
         platform_to_select = "linux" if has_linux else "windows"
-        logger.info(f"Auto-selecting depots for platform: {platform_to_select}")
+        logger.info(tr('Auto-selecting depots for platform: {0}').format(platform_to_select))
 
         for depot_id, d_data in game_data["depots"].items():
             os_val = (d_data.get("oslist") or "").lower()
@@ -171,14 +172,14 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
                 selected_depots.append(depot_id)
 
     if not selected_depots:
-        logger.error("No compatible depots found for download.")
+        logger.error(tr("No compatible depots found for download."))
         sys.exit(1)
 
-    logger.info(f"Target download depots: {', '.join(selected_depots)}")
+    logger.info(tr('Target download depots: {0}').format(', '.join(selected_depots)))
     game_data["selected_depots_list"] = selected_depots
 
     # 4. Download depots
-    logger.info("Initializing download task...")
+    logger.info(tr("Initializing download task..."))
     download_task = DownloadDepotsTask()
     
     # Direct download logs to logger
@@ -186,7 +187,7 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
     
     # We log progress percentage internally
     def on_progress_percent(percent):
-        logger.info(f"Download progress: {percent}%")
+        logger.info(tr('Download progress: {0}%').format(percent))
     download_task.progress_percentage.connect(on_progress_percent)
 
     download_errors = []
@@ -195,22 +196,22 @@ def run_headless_helper(app_id: int, logger: logging.Logger):
     try:
         download_task.run(game_data, selected_depots, dest_path)
     except Exception as e:
-        logger.error(f"Depot download failed with error: {e}")
+        logger.error(tr('Depot download failed with error: {0}').format(e))
         sys.exit(1)
 
     if download_errors:
         _err = download_errors[0]
-        logger.error(f"Depot download reported failure: {_err[1] if isinstance(_err, tuple) else _err}")
+        logger.error(tr('Depot download reported failure: {0}').format(_err[1] if isinstance(_err, tuple) else _err))
         sys.exit(1)
 
     # 5. Run post-processing
-    logger.info("Running post-processing pipeline (ACF creation, Goldberg emulator, DRM removal)...")
+    logger.info(tr("Running post-processing pipeline (ACF creation, Goldberg emulator, DRM removal)..."))
     settings = get_settings()
     cli_task_manager = CLITaskManager(settings, logger)
     cli_task_manager.run_post_processing(game_data, download_task, dest_path)
 
     logger.info(f"==================================================")
-    logger.info(f"Headless helper completed successfully for AppID: {app_id}")
+    logger.info(tr('Headless helper completed successfully for AppID: {0}').format(app_id))
     logger.info(f"==================================================")
     sys.exit(0)
 
@@ -220,7 +221,7 @@ def run_headless_update_check(logger):
     Scans for ASSella-managed games and checks for updates headlessly, updating the update cache.
     """
     logger.info("==================================================")
-    logger.info("Starting headless update check...")
+    logger.info(tr("Starting headless update check..."))
     logger.info("==================================================")
 
     from managers.game_manager import GameManager
@@ -235,7 +236,7 @@ def run_headless_update_check(logger):
     game_manager = GameManager(mock_win)
 
     # 1. Scan libraries synchronously
-    logger.info("Scanning library for games...")
+    logger.info(tr("Scanning library for games..."))
     game_manager._perform_scan()
 
     from utils.game_modes import is_accela_managed, is_atom_managed, is_standalone_game
@@ -244,9 +245,9 @@ def run_headless_update_check(logger):
         g for g in game_manager.games
         if is_accela_managed(g) and not is_atom_managed(g) and not is_standalone_game(g)
     ]
-    logger.info(f"Found {len(accela_games)} ASSella-managed game(s).")
+    logger.info(tr('Found {0} ASSella-managed game(s).').format(len(accela_games)))
     if not accela_games:
-        logger.info("No ASSella games found to check.")
+        logger.info(tr("No ASSella games found to check."))
         sys.exit(0)
 
     # Filter to games with valid appids
@@ -256,10 +257,10 @@ def run_headless_update_check(logger):
     ]
 
     if not games_to_check:
-        logger.info("No games with valid AppID to check.")
+        logger.info(tr("No games with valid AppID to check."))
         sys.exit(0)
 
-    logger.info(f"Valid games to check: {len(games_to_check)}")
+    logger.info(tr('Valid games to check: {0}').format(len(games_to_check)))
 
     # 2. Run ManifestCheckTask synchronously
     task = ManifestCheckTask(games_to_check)
@@ -273,19 +274,19 @@ def run_headless_update_check(logger):
             return
         step = max(1, total // 10)
         if current == total or current % step == 0:
-            logger.debug(f"Update check progress: {current}/{total}")
+            logger.debug(tr('Update check progress: {0}/{1}').format(current, total))
     task.progress.connect(on_progress)
 
     try:
         task.run()
     except Exception as e:
-        logger.error(f"Headless update check failed: {e}")
+        logger.error(tr('Headless update check failed: {0}').format(e))
         sys.exit(1)
 
     # Force save of update status cache
     get_update_cache().save()
 
     logger.info("==================================================")
-    logger.info("Headless update check completed successfully.")
+    logger.info(tr("Headless update check completed successfully."))
     logger.info("==================================================")
     sys.exit(0)

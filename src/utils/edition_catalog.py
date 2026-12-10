@@ -14,6 +14,7 @@ Every answer is cached on disk for a week. A failed fetch keeps the last
 known-good answer instead of replacing it with a shorter list.
 """
 
+from utils.i18n import tr
 import json
 import logging
 import re
@@ -49,7 +50,7 @@ def _read_cache() -> Dict[str, Any]:
     except FileNotFoundError:
         return {"apps": {}, "bundles": {}, "bundle_data": {}, "packages": {}, "package_data": {}}
     except (OSError, ValueError) as exc:
-        logger.debug("Edition cache unreadable, starting fresh: %s", exc)
+        logger.debug(tr("Edition cache unreadable, starting fresh: %s"), exc)
         return {"apps": {}, "bundles": {}, "bundle_data": {}, "packages": {}, "package_data": {}}
     if not isinstance(data, dict):
         return {"apps": {}, "bundles": {}, "bundle_data": {}, "packages": {}, "package_data": {}}
@@ -69,7 +70,7 @@ def _write_cache(data: Dict[str, Any]) -> None:
             json.dump(data, handle, indent=1, sort_keys=True)
         tmp.replace(path)
     except OSError as exc:
-        logger.debug("Edition cache could not be written: %s", exc)
+        logger.debug(tr("Edition cache could not be written: %s"), exc)
 
 
 _CACHE_LOCK = threading.Lock()
@@ -105,7 +106,7 @@ def _get_json(url: str, timeout: float = 20.0) -> Optional[Dict[str, Any]]:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8", "replace"))
         except (urllib.error.URLError, ValueError, OSError) as exc:
-            logger.debug("JSON fetch %s failed: %s", url, exc)
+            logger.debug(tr("JSON fetch %s failed: %s"), url, exc)
     return None
 
 
@@ -196,7 +197,7 @@ def fetch_app_facts(
         "dlc_appids": dlc_appids,
     })
     logger.debug(
-        "[Editions] app facts for %s: %.2f s, platforms=%s, dlc=%d",
+        tr("[Editions] app facts for %s: %.2f s, platforms=%s, dlc=%d"),
         key, time.perf_counter() - started, platforms, len(dlc_appids),
     )
     return {"name": name, "platforms": platforms, "dlc_appids": dlc_appids}
@@ -322,7 +323,7 @@ def _fetch_app_store_items(
         "ids": bundle_ids,
     })
     logger.debug(
-        "[Editions] app store items for %s: %.2f s, %d package(s), %d bundle(s)",
+        tr("[Editions] app store items for %s: %.2f s, %d package(s), %d bundle(s)"),
         key, time.perf_counter() - started, len(packages), len(bundle_ids),
     )
     return packages, bundle_ids
@@ -370,7 +371,7 @@ def fetch_bundles_batch(
         try:
             bid = int(raw_id)
         except (TypeError, ValueError) as _silent_err:
-            logger.debug("[edition_catalog] fetch_bundles_batch: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[edition_catalog] fetch_bundles_batch: ignored %s"), _silent_err, exc_info=False)
             continue
         key = str(bid)
         entry = cache["bundle_data"].get(key)
@@ -403,7 +404,7 @@ def fetch_bundles_batch(
                 try:
                     bid = int(item.get("id"))
                 except (TypeError, ValueError) as _silent_err:
-                    logger.debug("[edition_catalog] fetch_bundles_batch: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[edition_catalog] fetch_bundles_batch: ignored %s"), _silent_err, exc_info=False)
                     continue
                 found_bids.add(bid)
                 name = str(item.get("name") or "").strip()
@@ -429,7 +430,7 @@ def fetch_bundles_batch(
                     results[b] = None
 
         logger.debug(
-            "[Editions] batched %d bundle(s): %.2f s",
+            tr("[Editions] batched %d bundle(s): %.2f s"),
             len(missing_ids), time.perf_counter() - started,
         )
 
@@ -493,14 +494,14 @@ def bundle_editions(
                 # Free-to-play / expansion bundle: must contain family DLCs
                 if not family or len(family) < len(others):
                     logger.debug(
-                        "Bundle %s skipped for %s: outsider bundle with %d DLCs and %d outsiders",
+                        tr("Bundle %s skipped for %s: outsider bundle with %d DLCs and %d outsiders"),
                         bundle["id"], base, len(family), len(others),
                     )
                     continue
             else:
                 if dlc_set and (not family or len(family) < len(others)):
                     logger.debug(
-                        "Bundle %s skipped for %s: it carries %d DLC app(s) and %d outsider(s)",
+                        tr("Bundle %s skipped for %s: it carries %d DLC app(s) and %d outsider(s)"),
                         bundle["id"], base, len(family), len(others),
                     )
                     continue
@@ -563,7 +564,7 @@ def fetch_package_apps_batch(
         try:
             wanted.append(int(raw))
         except (TypeError, ValueError) as _silent_err:
-            logger.debug("[edition_catalog] fetch_package_apps_batch: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[edition_catalog] fetch_package_apps_batch: ignored %s"), _silent_err, exc_info=False)
             continue
     if not wanted:
         return {}
@@ -593,7 +594,7 @@ def fetch_package_apps_batch(
             try:
                 pid = int(item.get("id"))
             except (TypeError, ValueError) as _silent_err:
-                logger.debug("[edition_catalog] fetch_package_apps_batch: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[edition_catalog] fetch_package_apps_batch: ignored %s"), _silent_err, exc_info=False)
                 continue
             included = item.get("included_appids") or []
             apps = sorted({str(a) for a in included if str(a).strip() and str(a) != "0"}) if isinstance(included, list) else []

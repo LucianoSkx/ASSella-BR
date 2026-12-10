@@ -129,6 +129,7 @@ from ui.dialogs.game_details.tickets_tab import (
     delete_installed_ticket,
 )
 from ui.dialogs.game_details.luafix_tab import init_luafix_tab
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -187,7 +188,7 @@ class GameDetailsDialogV2(QDialog):
         else:
             self.accent_color = self._user_theme_accent
 
-        self.setWindowTitle(f"{game_data.get('game_name', 'Game')} — Details")
+        self.setWindowTitle(tr('{0} — Details').format(game_data.get('game_name', tr('Game')),))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setMinimumSize(560, 360)
         self.resize(680, 540)
@@ -255,7 +256,7 @@ class GameDetailsDialogV2(QDialog):
             if is_plugin_game(self.appid):
                 return True
         except Exception as e:
-            logger.debug(f"[GameDetails] is_plugin_game check: {e}")
+            logger.debug(tr('[GameDetails] is_plugin_game check: {0}').format(e))
         return False
 
     # ── Per-tab height: Info is short, the other tabs get the full window ──
@@ -377,7 +378,7 @@ class GameDetailsDialogV2(QDialog):
                 QPushButton:hover {{ color: {self.accent_color}; }}
             """)
         if hasattr(self, "folder_tile") and self.folder_tile:
-            self.folder_tile.update_state(False, self.accent_color, inactive_sub="Open directory")
+            self.folder_tile.update_state(False, self.accent_color, inactive_sub=tr('Open directory'))
         if hasattr(self, "dlc_tile") and self.dlc_tile:
             self.dlc_tile.update_state(self.dlc_tile.isChecked(), self.accent_color)
         if hasattr(self, "pin_tile") and self.pin_tile:
@@ -389,7 +390,7 @@ class GameDetailsDialogV2(QDialog):
         root.setSpacing(0)
 
         from ui.dialog_titlebar import DialogTitleBar
-        title_text = f"{self.game_data.get('game_name', 'Game')} — Details"
+        title_text = tr('{0} — Details').format(self.game_data.get('game_name', tr('Game')))
         self.title_bar = DialogTitleBar(self, title=title_text, can_minimize=False, can_maximize=True, use_power_close=True)
         root.addWidget(self.title_bar)
 
@@ -424,17 +425,17 @@ class GameDetailsDialogV2(QDialog):
         self._tab_buttons = []
         has_cheevos = self.settings.value("enable_slsah_cheevos", False, type=bool)
 
-        pages = [("Info", "info")]
+        pages = [(tr("Info"), "info")]
         if has_depots:
-            pages.append(("Depots", "depots"))
-        pages.append(("Builds", "builds"))
-        pages.append(("Tools", "tools"))
+            pages.append((tr("Depots"), "depots"))
+        pages.append((tr("Builds"), "builds"))
+        pages.append((tr("Tools"), "tools"))
         if has_cheevos:
-            pages.append(("Achievements", "achievements"))
-        pages.append(("Workshop", "workshop"))
-        pages.append(("Tickets", "tickets"))
+            pages.append((tr("Achievements"), "achievements"))
+        pages.append((tr("Workshop"), "workshop"))
+        pages.append((tr("Tickets"), "tickets"))
         if self._is_luatools_available():
-            pages.append(("LuaFix", "luafix"))
+            pages.append((tr("LuaFix"), "luafix"))
 
         self._pages_info = [(label, idx) for idx, (label, _key) in enumerate(pages)]
         page_dict = {key: idx for idx, (_label, key) in enumerate(pages)}
@@ -455,19 +456,19 @@ class GameDetailsDialogV2(QDialog):
             btn.clicked.connect(lambda _c, i=idx: self._switch_tab(i))
             tab_bar_layout.addWidget(btn)
             self._tab_buttons.append(btn)
-            if label == "Workshop":
+            if pages[idx][1] == "workshop":
                 self.ws_tab_btn = btn
                 from utils.dlc_helpers import is_dlc_only_mode
                 if is_dlc_only_mode(self.appid) or not self._has_workshop or is_atom:
                     btn.setVisible(False)
-            elif label == "LuaFix":
+            elif pages[idx][1] == "luafix":
                 self.luafix_tab_btn = btn
                 btn.setVisible(False)
 
         tab_bar_layout.addStretch()
 
         from utils.paths import Paths
-        close_btn = QPushButton("Close")
+        close_btn = QPushButton(tr("Close"))
         close_btn.setIcon(QIcon(str(Paths.icon("close.svg"))))
         close_btn.setIconSize(QSize(13, 13))
         self._tab_close_btn = close_btn
@@ -569,7 +570,7 @@ class GameDetailsDialogV2(QDialog):
             self.builds_center_stack.setCurrentIndex(0)
             self._fetch_steamdb_builds_async()
         elif self._builds_update_detected():
-            logger.info(f"[BuildsTab] Update detected for {self.appid}; refreshing build history.")
+            logger.info(tr('[BuildsTab] Update detected for {0}; refreshing build history.').format(self.appid))
             self._fetch_steamdb_builds_async()
 
     def _builds_update_detected(self) -> bool:
@@ -914,7 +915,7 @@ class GameDetailsDialogV2(QDialog):
             from core.lua_tools_api import LuaToolsAPI
             available = LuaToolsAPI.is_authenticated(allow_cached=True)
         except (OSError, ValueError, ImportError) as e:
-            logger.warning(f"[LuaFix] Could not read the lua.tools session: {e}")
+            logger.warning(tr('[LuaFix] Could not read the lua.tools session: {0}').format(e))
             available = False
         self._luatools_available = available
         return available
@@ -936,7 +937,7 @@ class GameDetailsDialogV2(QDialog):
                 has_fixes = bool(res.get("success") and len(fixes) > 0)
                 self.luafix_check_finished.emit(has_fixes, res)
             except Exception as e:
-                logger.debug(f"[LuaFix] Async check failed for {self.appid}: {e}")
+                logger.debug(tr('[LuaFix] Async check failed for {0}: {1}').format(self.appid, e))
                 self.luafix_check_finished.emit(False, None)
 
         import threading
@@ -962,7 +963,7 @@ class GameDetailsDialogV2(QDialog):
             if sip.isdeleted(self):
                 return
         except Exception as e:
-            logger.debug(f"[GameDetails] sip check failed: {e}")
+            logger.debug(tr('[GameDetails] sip check failed: {0}').format(e))
         if appid in ("*", str(self.appid)):
             self.update_title()
 
@@ -974,7 +975,7 @@ class GameDetailsDialogV2(QDialog):
                 self._library_delegate.close()
                 self._library_delegate.deleteLater()
             except Exception as e:
-                logger.debug(f"Error during library delegate cleanup: {e}")
+                logger.debug(tr('Error during library delegate cleanup: {0}').format(e))
             self._library_delegate = None
 
     def closeEvent(self, event):

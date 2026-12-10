@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +215,7 @@ class GameItemWidget(QWidget):
         """ASSella game that is registered in AdditionalApps but not downloaded."""
         lbl = getattr(self, "status_label", None)
         if lbl is not None:
-            lbl.setText("Not downloaded")
+            lbl.setText(tr("Not downloaded"))
             lbl.setVisible(True)
             lbl.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
             color = self.accent_color or "#a1c9fd"
@@ -222,10 +223,10 @@ class GameItemWidget(QWidget):
                 f"color: {color}; background-color: rgba(255,255,255,0.06); border: 1px solid {color};"
                 " border-radius: 10px; padding: 3px 10px; font-size: 11px; font-weight: bold;"
             )
-            lbl.setToolTip("In SLSsteam AdditionalApps; no game files on disk yet.")
+            lbl.setToolTip(tr("In SLSsteam AdditionalApps; no game files on disk yet."))
         ml = getattr(self, "manifest_label", None)
         if ml is not None:
-            ml.setText("Not downloaded yet")
+            ml.setText(tr("Not downloaded yet"))
             ml.setStyleSheet("color: rgba(255, 255, 255, 0.45); font-size: 12px; font-style: italic;")
         for attr in ("pinned_build_label", "workshop_badge"):
             w = getattr(self, attr, None)
@@ -247,10 +248,10 @@ class GameItemWidget(QWidget):
                 " border-radius: 10px; padding: 3px 10px; font-size: 11px; font-weight: bold;"
             )
             issues = self.game_data.get("pending_issues") or []
-            lbl.setToolTip("\n".join(issues) if issues else "Registered with SLSsteam; no game files yet.")
+            lbl.setToolTip("\n".join(issues) if issues else tr("Registered with SLSsteam; no game files yet."))
         ml = getattr(self, "manifest_label", None)
         if ml is not None:
-            ml.setText("Not downloaded yet")
+            ml.setText(tr("Not downloaded yet"))
             ml.setStyleSheet("color: rgba(255, 255, 255, 0.45); font-size: 12px; font-style: italic;")
         for attr in ("pinned_build_label", "workshop_badge"):
             w = getattr(self, attr, None)
@@ -335,7 +336,7 @@ class GameItemWidget(QWidget):
         info_layout.addLayout(name_row)
 
         # Size
-        size_label = QLabel(f"Size: {size_str}")
+        size_label = QLabel(tr('Size: {0}').format(size_str,))
         size_label.setProperty("cardRole", "size")
         info_layout.addWidget(size_label)
 
@@ -390,7 +391,7 @@ class GameItemWidget(QWidget):
         # carries both paths.
         self.duplicate_badge = QLabel()
         self.duplicate_badge.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        self.duplicate_badge.setText("Duplicate install")
+        self.duplicate_badge.setText(tr("Duplicate install"))
         self.duplicate_badge.setStyleSheet(
             "color: #FFB74D; "
             "background-color: rgba(255, 183, 77, 0.15); "
@@ -436,7 +437,7 @@ class GameItemWidget(QWidget):
                         from utils.plugin_games import is_plugin_game
                         is_at0m_game = is_plugin_game(self.game_data.get("appid", ""))
                     except Exception as e:
-                        logger.debug(f"[GameItemWidget] is_plugin_game check: {e}")
+                        logger.debug(tr('[GameItemWidget] is_plugin_game check: {0}').format(e))
 
                 if is_at0m_game and update_status not in ("update_available", "key_pending"):
                     update_status = "at0m"
@@ -455,11 +456,11 @@ class GameItemWidget(QWidget):
                 "font-size: 11px; "
                 "font-weight: bold;"
             )
-            ws_missing_tooltip = "Steam Workshop is supported, but the root AppKey is missing. Workshop downloads via Steam require this key."
+            ws_missing_tooltip = tr("Steam Workshop is supported, but the root AppKey is missing. Workshop downloads via Steam require this key.")
 
             is_at0m = update_status in ("vapor", "at0m", "at0-m")
             if self._dlc_mode_applied() and update_status not in ("update_available", "key_pending"):
-                self.status_label.setText("[DLC Only]")
+                self.status_label.setText(tr("[DLC Only]"))
                 self.status_label.setStyleSheet(
                     f"color: {self.accent_color}; "
                     f"background-color: rgba(161, 201, 253, 0.15); "
@@ -471,11 +472,11 @@ class GameItemWidget(QWidget):
                 self.workshop_badge.hide()
             elif is_at0m:
                 if ws_key_missing:
-                    self.status_label.setText("No workshop key")
+                    self.status_label.setText(tr("No workshop key"))
                     self.status_label.setStyleSheet(amber_badge_style)
                     self.status_label.setToolTip(ws_missing_tooltip)
                 else:
-                    self.status_label.setText("[AT0-M]")
+                    self.status_label.setText(tr("[AT0-M]"))
                     self.status_label.setStyleSheet(
                         "color: #CE93D8; "
                         "background: transparent; "
@@ -493,15 +494,15 @@ class GameItemWidget(QWidget):
                     "standalone": ("Standalone install", "#90A4AE", "rgba(144, 164, 174, 0.15)"),
                 }
                 text, color, bg_color = status_map.get(
-                    update_status, ("Unable to check updates", "#B0BEC5", "rgba(176, 190, 197, 0.12)")
+                    update_status, (tr("Unable to check updates"), "#B0BEC5", "rgba(176, 190, 197, 0.12)")
                 )
                 if is_at0m_game and update_status == "update_available":
                     text = "AT0-M: Keys Ready"
                     self.workshop_badge.hide()
                 elif is_at0m_game and update_status == "key_pending":
-                    text = "AT0-M: Awaiting Hubcap Key"
+                    text = tr("AT0-M: Awaiting Hubcap Key")
                     if ws_key_missing:
-                        self.workshop_badge.setText("No workshop key")
+                        self.workshop_badge.setText(tr("No workshop key"))
                         self.workshop_badge.setStyleSheet(amber_badge_style)
                         self.workshop_badge.setToolTip(ws_missing_tooltip)
                         self.workshop_badge.show()
@@ -539,7 +540,7 @@ class GameItemWidget(QWidget):
             right_col.addLayout(ratings_row)
         else:
             if self._dlc_mode_applied():
-                self.status_label.setText("[DLC Only]")
+                self.status_label.setText(tr("[DLC Only]"))
                 self.status_label.setStyleSheet(
                     f"color: {self.accent_color}; "
                     f"background-color: rgba(161, 201, 253, 0.15); "
@@ -566,7 +567,7 @@ class GameItemWidget(QWidget):
         appid = self.game_data.get("appid", "0")
 
         if not appid or appid in ("0", "N/A", "unknown"):
-            self.manifest_label.setText("Manifest: N/A")
+            self.manifest_label.setText(tr("Manifest: N/A"))
             return
 
         last_updated = None
@@ -587,7 +588,7 @@ class GameItemWidget(QWidget):
                 pass
 
         if not last_updated:
-            self.manifest_label.setText("Manifest: Not Found")
+            self.manifest_label.setText(tr("Manifest: Not Found"))
         else:
             import time
             age_seconds = time.time() - last_updated
@@ -609,7 +610,7 @@ class GameItemWidget(QWidget):
                 else:
                     age_str = f"{days // 365}y"
 
-            self.manifest_label.setText(f"Manifest: Cached ({age_str} ago)")
+            self.manifest_label.setText(tr('Manifest: Cached ({0} ago)').format(age_str,))
             self.manifest_label.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 12px; font-style: italic;")
 
         self.update_pinned_label()
@@ -681,7 +682,7 @@ class GameItemWidget(QWidget):
                     from utils.plugin_games import is_plugin_game
                     is_at0m_game = is_plugin_game(self.game_data.get("appid", ""))
                 except Exception as e:
-                    logger.debug(f"[GameItemWidget] is_plugin_game check: {e}")
+                    logger.debug(tr('[GameItemWidget] is_plugin_game check: {0}').format(e))
 
             if is_at0m_game and update_status not in ("update_available", "key_pending"):
                 update_status = "at0m"
@@ -702,12 +703,12 @@ class GameItemWidget(QWidget):
             "font-size: 11px; "
             "font-weight: bold;"
         )
-        ws_missing_tooltip = "Steam Workshop is supported, but the root AppKey is missing. Workshop downloads via Steam require this key."
+        ws_missing_tooltip = tr("Steam Workshop is supported, but the root AppKey is missing. Workshop downloads via Steam require this key.")
 
         is_at0m = update_status in ("vapor", "at0m", "at0-m")
         if self._dlc_mode_applied() and update_status not in ("update_available", "key_pending"):
             if hasattr(self, "status_label") and self.status_label:
-                self.status_label.setText("[DLC Only]")
+                self.status_label.setText(tr("[DLC Only]"))
                 self.status_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
                 self.status_label.setStyleSheet(
                     f"color: {self.accent_color}; "
@@ -722,12 +723,12 @@ class GameItemWidget(QWidget):
         elif is_at0m:
             if hasattr(self, "status_label") and self.status_label:
                 if ws_key_missing:
-                    self.status_label.setText("No workshop key")
+                    self.status_label.setText(tr("No workshop key"))
                     self.status_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
                     self.status_label.setStyleSheet(amber_badge_style)
                     self.status_label.setToolTip(ws_missing_tooltip)
                 else:
-                    self.status_label.setText("[AT0-M]")
+                    self.status_label.setText(tr("[AT0-M]"))
                     self.status_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
                     self.status_label.setStyleSheet(
                         "color: #CE93D8; "
@@ -748,17 +749,17 @@ class GameItemWidget(QWidget):
             }
 
             text, color, bg_color = status_map.get(
-                update_status, ("Unable to check updates", "#B0BEC5", "rgba(176, 190, 197, 0.12)")
+                update_status, (tr("Unable to check updates"), "#B0BEC5", "rgba(176, 190, 197, 0.12)")
             )
             if is_at0m_game and update_status == "update_available":
                 text = "AT0-M: Keys Ready"
                 if hasattr(self, "workshop_badge"):
                     self.workshop_badge.hide()
             elif is_at0m_game and update_status == "key_pending":
-                text = "AT0-M: Awaiting Hubcap Key"
+                text = tr("AT0-M: Awaiting Hubcap Key")
                 if hasattr(self, "workshop_badge"):
                     if ws_key_missing:
-                        self.workshop_badge.setText("No workshop key")
+                        self.workshop_badge.setText(tr("No workshop key"))
                         self.workshop_badge.setStyleSheet(amber_badge_style)
                         self.workshop_badge.setToolTip(ws_missing_tooltip)
                         self.workshop_badge.show()
@@ -894,7 +895,7 @@ class GameItemWidget(QWidget):
             from utils.dlc_helpers import is_dlc_only_mode
             return bool(is_dlc_only_mode(appid))
         except Exception as exc:
-            logger.debug("DLC mode lookup failed for %s: %s", appid, exc)
+            logger.debug(tr("DLC mode lookup failed for %s: %s"), appid, exc)
             return False
 
     def set_image(self, pixmap: QPixmap) -> None:
@@ -1058,7 +1059,7 @@ class GameTileWidget(GameItemWidget):
 
         # App ID
         appid = str(self.game_data.get("appid", ""))
-        self.appid_label = QLabel(f"App ID: {appid}" if appid and appid not in ("0", "N/A", "unknown") else "")
+        self.appid_label = QLabel(tr('App ID: {0}').format(appid) if appid and appid not in ("0", "N/A", "unknown") else "")
         self.appid_label.setStyleSheet("color: rgba(255, 255, 255, 0.4); font-size: 8.5pt; font-family: monospace;")
         info_layout.addWidget(self.appid_label)
 
@@ -1075,8 +1076,8 @@ class GameTileWidget(GameItemWidget):
 
         self.dlc_mode_badge = None
         if dlc_mode:
-            self.dlc_mode_badge = QLabel("DLC")
-            self.dlc_mode_badge.setToolTip("DLC-only mode")
+            self.dlc_mode_badge = QLabel(tr("DLC"))
+            self.dlc_mode_badge.setToolTip(tr("DLC-only mode"))
             self.dlc_mode_badge.setStyleSheet(
                 f"color: {self.accent_color}; border: 1px solid {self.accent_color}; "
                 "border-radius: 3px; padding: 0px 4px; font-size: 8pt; font-weight: bold;"
@@ -1238,7 +1239,7 @@ class GameCompactWidget(GameItemWidget):
         # DLC Badge
         self.dlc_mode_badge = None
         if dlc_mode:
-            self.dlc_mode_badge = QLabel("DLC")
+            self.dlc_mode_badge = QLabel(tr("DLC"))
             self.dlc_mode_badge.setStyleSheet(
                 f"color: {self.accent_color}; border: 1px solid {self.accent_color}; "
                 "border-radius: 3px; padding: 0px 4px; font-size: 8pt; font-weight: bold;"
@@ -1279,7 +1280,7 @@ class GameCompactWidget(GameItemWidget):
 
         # App ID
         appid = str(self.game_data.get("appid", ""))
-        self.appid_label = QLabel(f"AppID: {appid}" if appid and appid not in ("0", "N/A", "unknown") else "")
+        self.appid_label = QLabel(tr('AppID: {0}').format(appid) if appid and appid not in ("0", "N/A", "unknown") else "")
         self.appid_label.setStyleSheet("color: rgba(255, 255, 255, 0.4); font-size: 9px; font-family: monospace;")
         layout.addWidget(self.appid_label)
 

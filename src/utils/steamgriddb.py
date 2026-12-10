@@ -14,6 +14,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +31,12 @@ SETTING_FETCH_LOGOS = "steamgriddb_fetch_logos"
 # Grid styles SteamGridDB accepts (heroes and logos have their own sets;
 # "any" sends no style filter).
 STYLES = [
-    ("any", "Any style"),
-    ("alternate", "Alternate"),
-    ("blurred", "Blurred"),
-    ("white_logo", "White logo"),
-    ("material", "Material"),
-    ("no_logo", "No logo"),
+    ("any", tr("Any style")),
+    ("alternate", tr("Alternate")),
+    ("blurred", tr("Blurred")),
+    ("white_logo", tr("White logo")),
+    ("material", tr("Material")),
+    ("no_logo", tr("No logo")),
 ]
 
 
@@ -68,7 +69,7 @@ def check_key(key: str) -> Tuple[bool, str]:
             if resp.json().get("success"):
                 return True, "Key works"
         except ValueError as _silent_err:
-            logger.debug("[steamgriddb] check_key: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[steamgriddb] check_key: ignored %s"), _silent_err, exc_info=False)
         return False, "Unexpected reply from SteamGridDB"
     if resp.status_code in (401, 403):
         return False, "Key rejected"
@@ -114,10 +115,10 @@ def get_assets(kind: str, steam_appid: str, settings=None, dimensions: Optional[
         resp = requests.get(f"{BASE_URL}/{kind}/steam/{steam_appid}", headers=_headers(key),
                             params=params, timeout=TIMEOUT)
         if resp.status_code != 200:
-            logger.debug(f"[SteamGridDB] {kind} for {steam_appid}: HTTP {resp.status_code}")
+            logger.debug(tr('[SteamGridDB] {0} for {1}: HTTP {2}').format(kind, steam_appid, resp.status_code))
             return []
         data = resp.json().get("data") or []
         return sorted(data, key=lambda a: a.get("score", 0), reverse=True)
     except Exception as e:
-        logger.debug(f"[SteamGridDB] {kind} for {steam_appid} failed: {e}")
+        logger.debug(tr('[SteamGridDB] {0} for {1} failed: {2}').format(kind, steam_appid, e))
         return []

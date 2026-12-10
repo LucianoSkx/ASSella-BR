@@ -24,6 +24,7 @@ from ui.widgets.modern_dropdown import ModernComboBox
 
 from ui.dialogs.settings_tabs.morrenus_stats_widget import MorrenusStatsWidget
 from ui.widgets.switch_toggle import SwitchToggle
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -169,13 +170,13 @@ def create_api_key_setting(
     api_key_input.setText(dialog.settings.value(setting_key, "", type=str))
     field_row.addWidget(api_key_input, 1)
 
-    toggle_btn = QPushButton("Show")
+    toggle_btn = QPushButton(tr("Show"))
     toggle_btn.setStyleSheet(_SMALL_BTN)
     toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     toggle_btn.clicked.connect(lambda: toggle_api_key_visibility(api_key_input, toggle_btn))
     field_row.addWidget(toggle_btn)
 
-    paste_btn = QPushButton("Paste")
+    paste_btn = QPushButton(tr("Paste"))
     paste_btn.setStyleSheet(_SMALL_BTN)
     paste_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     field_row.addWidget(paste_btn)
@@ -184,13 +185,13 @@ def create_api_key_setting(
     foot = QHBoxLayout()
     foot.setSpacing(12)
     if help_url:
-        get_key_btn = QPushButton("Get an API key \u2197")
+        get_key_btn = QPushButton(tr("Get an API key \u2197"))
         get_key_btn.setStyleSheet(_LINK_BTN.format(accent=accent))
         get_key_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         get_key_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(help_url)))
         foot.addWidget(get_key_btn)
     if on_test is not None:
-        test_btn = QPushButton("Test key")
+        test_btn = QPushButton(tr("Test key"))
         test_btn.setStyleSheet(_SMALL_BTN)
         test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         test_btn.clicked.connect(lambda: on_test(api_key_input.key(), status, test_btn))
@@ -208,10 +209,10 @@ def create_api_key_setting(
         is_sync_on = dialog.settings.value("atom_hubcap_sync_enabled", False, type=bool)
         atom_sync_toggle = SwitchToggle(checked=is_sync_on, active_color=accent, width=34, height=18)
         sync_state["toggle"] = atom_sync_toggle
-        sync_lbl = QLabel("AT0-M Sync")
+        sync_lbl = QLabel(tr("AT0-M Sync"))
         sync_lbl.setToolTip(
-            "Keep the Hubcap API key in ASSella and in katamari.conf.lua (used by the AT0-M plugins) the same; "
-            "the newer one wins."
+            tr("Keep the Hubcap API key in ASSella and in katamari.conf.lua (used by the AT0-M plugins) the same; "
+            "the newer one wins.")
         )
         conf_exists = get_hubcap_key_conf_path().is_file()
         if not conf_exists:
@@ -219,7 +220,7 @@ def create_api_key_setting(
             atom_sync_toggle.setReadOnly(True)
             sync_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.35); font-size: 8.5pt; font-weight: 500;")
             atom_sync_toggle.setToolTip(
-                "AT0-M Sync needs katamari.conf.lua. Save the plugin settings in Settings -> AT0-M -> Advanced first."
+                tr("AT0-M Sync needs katamari.conf.lua. Save the plugin settings in Settings -> AT0-M -> Advanced first.")
             )
         else:
             sync_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 8.5pt; font-weight: 500;")
@@ -260,7 +261,7 @@ def create_api_key_setting(
     api_key_input.keyChanged.connect(_store)
 
     if not api_key_input.key():
-        set_key_status(status, "Not set", "muted")
+        set_key_status(status, tr("Not set"), "muted")
 
     return layout, api_key_input
 
@@ -270,14 +271,14 @@ def toggle_api_key_visibility(input_field: QLineEdit, toggle_btn: QPushButton) -
     if hasattr(input_field, "setRevealed"):
         reveal = not input_field.isRevealed()
         input_field.setRevealed(reveal)
-        toggle_btn.setText("Hide" if reveal else "Show")
+        toggle_btn.setText(tr("Hide") if reveal else tr("Show"))
         return
     if input_field.echoMode() == QLineEdit.EchoMode.Password:
         input_field.setEchoMode(QLineEdit.EchoMode.Normal)
-        toggle_btn.setText("Hide")
+        toggle_btn.setText(tr("Hide"))
     else:
         input_field.setEchoMode(QLineEdit.EchoMode.Password)
-        toggle_btn.setText("Show")
+        toggle_btn.setText(tr("Show"))
 
 
 def on_isp_gateway_changed(dialog, index: int) -> None:
@@ -296,7 +297,7 @@ def on_isp_gateway_changed(dialog, index: int) -> None:
 def test_single_gateway(dialog, gateway_key: str, btn: QPushButton, label: str) -> None:
     """Runs an individual gateway health check in a background thread and updates button."""
     btn.setEnabled(False)
-    btn.setText("Testing...")
+    btn.setText(tr('Testing...'))
     btn.setStyleSheet("""
         QPushButton {
             background: #3b4261;
@@ -337,8 +338,8 @@ def handle_gateway_test_done(dialog, data) -> None:
     btn, label, ok, status, lat = data
     btn.setEnabled(True)
     if ok:
-        btn.setText(f"{label}: OK")
-        btn.setToolTip(f"{label} Gateway: {status}")
+        btn.setText(tr('{0}: OK').format(label,))
+        btn.setToolTip(tr('{0} Gateway: {1}').format(label, status))
         btn.setStyleSheet("""
             QPushButton {
                 background: #1b5e20;
@@ -355,8 +356,8 @@ def handle_gateway_test_done(dialog, data) -> None:
             }
         """)
     else:
-        btn.setText(f"{label}: Fail")
-        btn.setToolTip(f"{label} Gateway: {status}")
+        btn.setText(tr('{0}: Fail').format(label,))
+        btn.setToolTip(tr('{0} Gateway: {1}').format(label, status))
         btn.setStyleSheet("""
             QPushButton {
                 background: #5c1d1d;
@@ -376,23 +377,23 @@ def handle_gateway_test_done(dialog, data) -> None:
 
 def create_isp_gateway_card(dialog) -> Tuple[QFrame, QVBoxLayout]:
     """Create the Hubcap Gateway configuration and health tester card."""
-    gateway_card, gateway_layout = dialog._create_card_frame("Hubcap Gateway")
+    gateway_card, gateway_layout = dialog._create_card_frame(tr('Hubcap Gateway'))
     gateway_layout.setSpacing(8)
 
     isp_row = QHBoxLayout()
     isp_row.setContentsMargins(0, 0, 0, 0)
-    isp_lbl = QLabel("Hubcap Gateway Mode:")
+    isp_lbl = QLabel(tr("Hubcap Gateway Mode:"))
     isp_lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")
-    isp_lbl.setToolTip("Select how ASSella routes requests to Hubcap API (Auto Smart Fallback, Direct, DoH, Wirecutter, or Tor).")
+    isp_lbl.setToolTip(tr("Select how ASSella routes requests to Hubcap API (Auto Smart Fallback, Direct, DoH, Wirecutter, or Tor)."))
     isp_row.addWidget(isp_lbl)
     isp_row.addStretch()
 
     dialog.isp_gateway_combo = ModernComboBox()
-    dialog.isp_gateway_combo.addItem("Auto", "auto")
-    dialog.isp_gateway_combo.addItem("Direct", "direct")
-    dialog.isp_gateway_combo.addItem("DoH", "doh")
-    dialog.isp_gateway_combo.addItem("Tor", "tor")
-    dialog.isp_gateway_combo.addItem("Wire", "wirecutter")
+    dialog.isp_gateway_combo.addItem(tr("Auto"), 'auto')
+    dialog.isp_gateway_combo.addItem(tr("Direct"), 'direct')
+    dialog.isp_gateway_combo.addItem(tr("DoH"), 'doh')
+    dialog.isp_gateway_combo.addItem(tr("Tor"), 'tor')
+    dialog.isp_gateway_combo.addItem(tr("Wire"), 'wirecutter')
     dialog.isp_gateway_combo.setFixedWidth(115)
 
     saved_mode = dialog.settings.value("isp_bypass_mode", "auto", type=str)
@@ -416,7 +417,7 @@ def create_isp_gateway_card(dialog) -> Tuple[QFrame, QVBoxLayout]:
     test_bar_box.setSpacing(4)
     test_bar_box.setContentsMargins(0, 2, 0, 0)
 
-    test_bar_lbl = QLabel("Gateway Health Check:")
+    test_bar_lbl = QLabel(tr("Gateway Health Check:"))
     test_bar_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8.5pt; border: none; background: transparent;")
     test_bar_box.addWidget(test_bar_lbl)
 
@@ -445,28 +446,28 @@ def create_isp_gateway_card(dialog) -> Tuple[QFrame, QVBoxLayout]:
         }
     """
 
-    dialog.test_direct_btn = QPushButton("Direct")
+    dialog.test_direct_btn = QPushButton(tr("Direct"))
     dialog.test_direct_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.test_direct_btn.setStyleSheet(base_btn_css)
     dialog.test_direct_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     dialog.test_direct_btn.clicked.connect(lambda: test_single_gateway(dialog, "direct", dialog.test_direct_btn, "Direct"))
     dialog.gateway_btn_row.addWidget(dialog.test_direct_btn, 1)
 
-    dialog.test_doh_btn = QPushButton("DoH")
+    dialog.test_doh_btn = QPushButton(tr("DoH"))
     dialog.test_doh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.test_doh_btn.setStyleSheet(base_btn_css)
     dialog.test_doh_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     dialog.test_doh_btn.clicked.connect(lambda: test_single_gateway(dialog, "doh", dialog.test_doh_btn, "DoH"))
     dialog.gateway_btn_row.addWidget(dialog.test_doh_btn, 1)
 
-    dialog.test_tor_btn = QPushButton("Tor")
+    dialog.test_tor_btn = QPushButton(tr("Tor"))
     dialog.test_tor_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.test_tor_btn.setStyleSheet(base_btn_css)
     dialog.test_tor_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     dialog.test_tor_btn.clicked.connect(lambda: test_single_gateway(dialog, "tor", dialog.test_tor_btn, "Tor"))
     dialog.gateway_btn_row.addWidget(dialog.test_tor_btn, 1)
 
-    dialog.test_wirecutter_btn = QPushButton("Wirecutter")
+    dialog.test_wirecutter_btn = QPushButton(tr("Wirecutter"))
     dialog.test_wirecutter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.test_wirecutter_btn.setStyleSheet(base_btn_css)
     dialog.test_wirecutter_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -528,16 +529,16 @@ def create_morrenus_tab(dialog) -> QWidget:
     hubcap_layout.setSpacing(12)
 
     # 1. API Key Card
-    key_card, key_layout = dialog._create_card_frame("API Key")
+    key_card, key_layout = dialog._create_card_frame(tr('API Key'))
     key_layout.setSpacing(8)
 
     morrenus_layout, dialog.api_key_input = create_api_key_setting(
         dialog,
-        "Hubcap",
-        "Paste your Hubcap API key",
+        tr('Hubcap'),
+        tr('Paste your Hubcap API key'),
         "morrenus_api_key",
         help_url="https://hubcapmanifest.com/",
-        help_text="Used to fetch manifests and depot keys.",
+        help_text=tr('Used to fetch manifests and depot keys.'),
     )
     key_layout.addLayout(morrenus_layout)
     hubcap_layout.addWidget(key_card)
@@ -547,7 +548,7 @@ def create_morrenus_tab(dialog) -> QWidget:
     hubcap_layout.addWidget(gateway_card)
 
     # 3. Stats Card
-    stats_card, stats_layout = dialog._create_card_frame("Hubcap Stats")
+    stats_card, stats_layout = dialog._create_card_frame(tr('Hubcap Stats'))
     stats_layout.setContentsMargins(10, 8, 10, 8)
 
     dialog.morrenus_stats_widget = MorrenusStatsWidget()
@@ -556,7 +557,7 @@ def create_morrenus_tab(dialog) -> QWidget:
 
     hubcap_layout.addStretch()
     hubcap_scroll.setWidget(hubcap_container)
-    integ_subtabs.addTab(hubcap_scroll, "Hubcap")
+    integ_subtabs.addTab(hubcap_scroll, tr("Hubcap"))
 
     # ── Subtab 2: SteamDB ──
     steamdb_scroll = QScrollArea()
@@ -572,13 +573,13 @@ def create_morrenus_tab(dialog) -> QWidget:
     # Byparr Cloudflare Solver Card
     from core.steamdb_scraper import ByparrManager
 
-    byparr_card, byparr_layout = dialog._create_card_frame("Cloudflare Solver (Byparr)")
+    byparr_card, byparr_layout = dialog._create_card_frame(tr('Cloudflare Solver (Byparr)'))
     byparr_layout.setContentsMargins(10, 8, 10, 10)
     byparr_layout.setSpacing(8)
 
     byparr_desc = QLabel(
-        "Bypasses Cloudflare Turnstile protection on SteamDB to discover build history, "
-        "patch metadata, and depot manifests."
+        tr("Bypasses Cloudflare Turnstile protection on SteamDB to discover build history, "
+        "patch metadata, and depot manifests.")
     )
     byparr_desc.setWordWrap(True)
     byparr_desc.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 8.5pt; line-height: 1.3;")
@@ -586,7 +587,7 @@ def create_morrenus_tab(dialog) -> QWidget:
 
     status_row = QHBoxLayout()
     status_row.setSpacing(8)
-    status_tag = QLabel("Status:")
+    status_tag = QLabel(tr("Status:"))
     status_tag.setStyleSheet("color: rgba(255, 255, 255, 0.7); font-size: 8.5pt; font-weight: 600;")
     status_row.addWidget(status_tag)
 
@@ -599,7 +600,7 @@ def create_morrenus_tab(dialog) -> QWidget:
     byparr_btn_row = QHBoxLayout()
     byparr_btn_row.setSpacing(8)
 
-    btn_toggle_local = QPushButton("Enable Byparr")
+    btn_toggle_local = QPushButton(tr("Enable Byparr"))
     btn_toggle_local.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_toggle_local.setStyleSheet("""
         QPushButton {
@@ -617,7 +618,7 @@ def create_morrenus_tab(dialog) -> QWidget:
         }
     """)
 
-    btn_configure_custom = QPushButton("Configure Custom Bypasser")
+    btn_configure_custom = QPushButton(tr("Configure Custom Bypasser"))
     btn_configure_custom.setCursor(Qt.CursorShape.PointingHandCursor)
     btn_configure_custom.setStyleSheet("""
         QPushButton {
@@ -641,14 +642,14 @@ def create_morrenus_tab(dialog) -> QWidget:
         if kind == "custom":
             stat_text = "Online" if running else "Configured"
             color = "#81C784" if running else "#FFB74D"
-            byparr_status_badge.setText(f"Custom Bypasser ({stat_text}: {url})")
+            byparr_status_badge.setText(tr('Custom Bypasser ({0}: {1})').format(stat_text, url))
             byparr_status_badge.setStyleSheet(f"color: {color}; font-size: 8.5pt; font-weight: bold;")
-            btn_toggle_local.setText("Enable Byparr")
+            btn_toggle_local.setText(tr("Enable Byparr"))
         else:  # local managed
             stat_text = "Online" if running else "Ready on Demand"
-            byparr_status_badge.setText(f"Local Managed ({stat_text})")
+            byparr_status_badge.setText(tr('Local Managed ({0})').format(stat_text,))
             byparr_status_badge.setStyleSheet("color: #81C784; font-size: 8.5pt; font-weight: bold;")
-            btn_toggle_local.setText("Disable Byparr")
+            btn_toggle_local.setText(tr("Disable Byparr"))
 
     def _probe_byparr_running(kind, url):
         # is_running() opens a TCP socket; probe off the GUI thread.
@@ -664,7 +665,7 @@ def create_morrenus_tab(dialog) -> QWidget:
             try:
                 running = bool(ByparrManager.is_running())
             except Exception as e:
-                logger.debug(f"[ByparrConfig] is_running probe failed: {e}")
+                logger.debug(tr('[ByparrConfig] is_running probe failed: {0}').format(e))
                 running = False
 
             def _apply():
@@ -676,7 +677,7 @@ def create_morrenus_tab(dialog) -> QWidget:
                     if sip.isdeleted(dialog):
                         return
                 except Exception as e:
-                    logger.debug(f"[ByparrConfig] sip.isdeleted check skipped: {e}")
+                    logger.debug(tr('[ByparrConfig] sip.isdeleted check skipped: {0}').format(e))
                 _apply_byparr_badge(kind, url, running)
 
             post_to_main_thread(_apply)
@@ -690,13 +691,13 @@ def create_morrenus_tab(dialog) -> QWidget:
             if ByparrManager.is_local_enabled():
                 _probe_byparr_running("local", "")
             else:
-                byparr_status_badge.setText("Local Managed (Disabled)")
+                byparr_status_badge.setText(tr("Local Managed (Disabled)"))
                 byparr_status_badge.setStyleSheet("color: rgba(255, 255, 255, 0.45); font-size: 8.5pt; font-weight: bold;")
-                btn_toggle_local.setText("Enable Byparr")
+                btn_toggle_local.setText(tr("Enable Byparr"))
         else:
-            byparr_status_badge.setText("Not Configured / Missing")
+            byparr_status_badge.setText(tr("Not Configured / Missing"))
             byparr_status_badge.setStyleSheet("color: #FFB74D; font-size: 8.5pt; font-weight: bold;")
-            btn_toggle_local.setText("Enable Byparr")
+            btn_toggle_local.setText(tr("Enable Byparr"))
 
     def _on_toggle_local():
         if not ByparrManager.find_byparr_dir():
@@ -706,24 +707,24 @@ def create_morrenus_tab(dialog) -> QWidget:
                 dialog.settings.setValue("byparr_enabled", True)
                 dialog.settings.setValue("disable_steamdb_scraping", False)
                 open_cli_terminal(
-                    "curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
-                    "echo ''; echo 'Setup finished. Press Enter to close...'; read _"
+                    tr("curl -sSL https://raw.githubusercontent.com/niwia/ASSella/beta/scripts/setup_byparr.sh | bash; "
+                    "echo ''; echo 'Setup finished. Press Enter to close...'; read _")
                 )
             except Exception as _ex:
-                logger.warning(f"Could not launch local byparr setup: {_ex}")
+                logger.warning(tr('Could not launch local byparr setup: {0}').format(_ex))
         else:
             if ByparrManager.is_local_enabled():
                 # Currently enabled -> disable it and stop process
                 dialog.settings.setValue("byparr_enabled", False)
                 ByparrManager.stop()
-                logger.info("[ByparrConfig] Local Byparr disabled and stopped.")
+                logger.info(tr("[ByparrConfig] Local Byparr disabled and stopped."))
             else:
                 # Currently disabled -> enable it (mutual exclusion: clears custom URL)
                 dialog.settings.setValue("byparr_url", "")
                 dialog.settings.setValue("byparr_auth_header", "")
                 dialog.settings.setValue("byparr_enabled", True)
                 dialog.settings.setValue("disable_steamdb_scraping", False)
-                logger.info("[ByparrConfig] Local Byparr enabled (custom URL cleared).")
+                logger.info(tr("[ByparrConfig] Local Byparr enabled (custom URL cleared)."))
                 import threading
                 threading.Thread(target=ByparrManager.ensure_running, daemon=True).start()
 
@@ -751,16 +752,16 @@ def create_morrenus_tab(dialog) -> QWidget:
     steamdb_layout.addWidget(byparr_card)
     steamdb_layout.addStretch()
     steamdb_scroll.setWidget(steamdb_container)
-    integ_subtabs.addTab(steamdb_scroll, "SteamDB")
+    integ_subtabs.addTab(steamdb_scroll, tr("SteamDB"))
 
-    integ_subtabs.addTab(create_others_subtab(dialog), "Others")
+    integ_subtabs.addTab(create_others_subtab(dialog), tr("Others"))
 
     outer_layout.addWidget(integ_subtabs)
 
     # Connect tab change for lazy loading stats
     dialog.morrenus_tab_initialized = False
 
-    dialog.tab_widget.addTab(tab, "Integrations")
+    dialog.tab_widget.addTab(tab, tr("Integrations"))
     return tab
 
 
@@ -792,7 +793,7 @@ def create_others_subtab(dialog) -> QWidget:
     lay.setContentsMargins(0, 8, 0, 0)
     lay.setSpacing(12)
 
-    card, card_lay = dialog._create_card_frame("SteamGridDB")
+    card, card_lay = dialog._create_card_frame(tr('SteamGridDB'))
     card_lay.setSpacing(8)
 
     def _test(key, status, btn):
@@ -811,12 +812,11 @@ def create_others_subtab(dialog) -> QWidget:
 
     key_layout, dialog.sgdb_key_input = create_api_key_setting(
         dialog,
-        "API key",
-        "Paste your SteamGridDB API key",
+        tr('API key'),
+        tr('Paste your SteamGridDB API key'),
         sgdb.SETTING_KEY,
         help_url=sgdb.KEY_URL,
-        help_text="Free with a SteamGridDB account (Profile -> Preferences -> API). "
-                  "Community artwork for grids, heroes, logos and icons.",
+        help_text=tr('Free with a SteamGridDB account (Profile -> Preferences -> API). Community artwork for grids, heroes, logos and icons.'),
         hubcap_sync=False,
         on_test=_test,
     )
@@ -827,12 +827,12 @@ def create_others_subtab(dialog) -> QWidget:
     sep.setStyleSheet("background: rgba(255,255,255,0.08); border: none;")
     card_lay.addWidget(sep)
 
-    pref_title = QLabel("Artwork preferences")
+    pref_title = QLabel(tr("Artwork preferences"))
     pref_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent;")
     card_lay.addWidget(pref_title)
 
     style_row = QHBoxLayout()
-    style_lbl = QLabel("Grid style")
+    style_lbl = QLabel(tr("Grid style"))
     style_lbl.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 9pt; background: transparent;")
     style_row.addWidget(style_lbl)
     style_row.addStretch(1)
@@ -848,10 +848,10 @@ def create_others_subtab(dialog) -> QWidget:
     card_lay.addLayout(style_row)
 
     for setting, text, tip in (
-        (sgdb.SETTING_FETCH_LOGOS, "Fetch game title graphics (Logos)",
-         "On: lazy-loads official transparent title logos from SteamGridDB inside Game Details."),
-        (sgdb.SETTING_NSFW, "Allow NSFW artwork", "Off: adult artwork is filtered out."),
-        (sgdb.SETTING_HUMOR, "Allow humor artwork", "Off: joke / meme artwork is filtered out."),
+        (sgdb.SETTING_FETCH_LOGOS, tr("Fetch game title graphics (Logos)"),
+         tr("On: lazy-loads official transparent title logos from SteamGridDB inside Game Details.")),
+        (sgdb.SETTING_NSFW, tr("Allow NSFW artwork"), tr("Off: adult artwork is filtered out.")),
+        (sgdb.SETTING_HUMOR, tr("Allow humor artwork"), tr("Off: joke / meme artwork is filtered out.")),
     ):
         row = QHBoxLayout()
         lbl = QLabel(text)
@@ -865,7 +865,7 @@ def create_others_subtab(dialog) -> QWidget:
         row.addWidget(tog)
         card_lay.addLayout(row)
 
-    note = QLabel("SteamGridDB provides community cover art, hero banners, and game logos for installed titles.")
+    note = QLabel(tr("SteamGridDB provides community cover art, hero banners, and game logos for installed titles."))
     note.setWordWrap(True)
     note.setStyleSheet("color: rgba(255,255,255,0.45); font-size: 8pt; background: transparent;")
     card_lay.addWidget(note)

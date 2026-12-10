@@ -14,6 +14,7 @@ hermetic: a test can point ``HOME`` at a temporary directory and the module
 follows it.
 """
 
+from utils.i18n import tr
 import logging
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -47,7 +48,7 @@ def candidate_paths() -> List[Path]:
             p = Path(env.steam_path) / "steam.cfg"
             paths.append(p)
     except Exception as e:
-        logger.debug("Could not query SteamEnv in candidate_paths: %s", e)
+        logger.debug(tr("Could not query SteamEnv in candidate_paths: %s"), e)
 
     for p in [
         home / ".steam" / "steam" / "steam.cfg",
@@ -69,7 +70,7 @@ def find_steam_cfg() -> Optional[Path]:
             if path.is_file():
                 return path
         except OSError as e:
-            logger.warning("Could not inspect %s: %s", path, e)
+            logger.warning(tr('Could not inspect %s: %s'), path, e)
     return None
 
 
@@ -87,7 +88,7 @@ def target_steam_cfg() -> Path:
             if p.parent.is_dir():
                 return p
     except Exception as e:
-        logger.debug("Could not query SteamEnv in target_steam_cfg: %s", e)
+        logger.debug(tr("Could not query SteamEnv in target_steam_cfg: %s"), e)
 
     home = Path.home()
     flatpak_steam = home / ".var" / "app" / "com.valvesoftware.Steam" / ".steam" / "steam"
@@ -95,7 +96,7 @@ def target_steam_cfg() -> Path:
         if flatpak_steam.is_dir():
             return flatpak_steam / "steam.cfg"
     except OSError as e:
-        logger.warning("Could not inspect %s: %s", flatpak_steam, e)
+        logger.warning(tr('Could not inspect %s: %s'), flatpak_steam, e)
     return home / ".steam" / "steam" / "steam.cfg"
 
 
@@ -105,7 +106,7 @@ def _parse_settings(path: Path) -> dict:
     try:
         text = path.read_text(errors="replace")
     except OSError as e:
-        logger.warning("Could not read %s: %s", path, e)
+        logger.warning(tr('Could not read %s: %s'), path, e)
         return settings
 
     for line in text.splitlines():
@@ -133,7 +134,7 @@ def are_steam_updates_blocked() -> bool:
             if path.is_file() and is_blocking(path):
                 return True
         except OSError as e:
-            logger.warning("Could not inspect %s: %s", path, e)
+            logger.warning(tr('Could not inspect %s: %s'), path, e)
     return False
 
 
@@ -163,7 +164,7 @@ def _write_block() -> Tuple[bool, str]:
     try:
         existing = path.read_text(errors="replace") if path.is_file() else ""
     except OSError as e:
-        logger.warning("Could not read %s: %s", path, e)
+        logger.warning(tr('Could not read %s: %s'), path, e)
         existing = ""
 
     kept = [line for line in existing.splitlines() if not _is_our_key(line)]
@@ -172,7 +173,7 @@ def _write_block() -> Tuple[bool, str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
     except OSError as e:
-        logger.error("Could not write %s: %s", path, e)
+        logger.error(tr("Could not write %s: %s"), path, e)
         return False, f"Could not write {path}: {e}"
 
     return True, f"Steam updates are blocked. {path} was written."
@@ -186,7 +187,7 @@ def _remove_block() -> Tuple[bool, str]:
                 continue
             text = path.read_text(errors="replace")
         except OSError as e:
-            logger.warning("Could not read %s: %s", path, e)
+            logger.warning(tr('Could not read %s: %s'), path, e)
             continue
 
         lines = text.splitlines()
@@ -207,7 +208,7 @@ def _remove_block() -> Tuple[bool, str]:
                 path.unlink()
                 touched.append(f"{path} (removed)")
         except OSError as e:
-            logger.error("Could not update %s: %s", path, e)
+            logger.error(tr("Could not update %s: %s"), path, e)
             return False, f"Could not update {path}: {e}"
 
     if not touched:

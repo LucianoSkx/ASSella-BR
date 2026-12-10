@@ -33,6 +33,7 @@ from ui.sizes import size_control
 from ui.widgets.modern_dropdown import ModernComboBox
 from utils import companions as comp
 from utils.helpers import create_checkbox_setting
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ class _Job(QThread):
         try:
             self.done.emit(self._fn())
         except Exception as e:  # never leave the page waiting
-            logger.debug(f"[Companions] background job failed: {e}")
+            logger.debug(tr('[Companions] background job failed: {0}').format(e))
             self.done.emit(e)
 
 
@@ -120,7 +121,7 @@ def _row(label: str, widget: QWidget, desc: str = "") -> QWidget:
     lay.setContentsMargins(2, 4, 2, 4)
     text = QVBoxLayout()
     text.setSpacing(2)
-    text.addWidget(_label(label, "color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;"))
+    text.addWidget(_label(label, tr("color: #FFFFFF; font-size: 9.5pt; font-weight: 500; border: none; background: transparent;")))
     if desc:
         text.addWidget(_label(desc))
     lay.addLayout(text, 1)
@@ -141,7 +142,7 @@ class _StatGrid(QWidget):
         for i, name in enumerate(names):
             r, c = divmod(i, 2)
             grid.addWidget(_label(name, MUTED, wrap=False), r, c * 2)
-            v = _label("…", "color: #FFFFFF; font-size: 9pt; border: none; background: transparent;", wrap=False)
+            v = _label("…", tr("color: #FFFFFF; font-size: 9pt; border: none; background: transparent;"), wrap=False)
             grid.addWidget(v, r, c * 2 + 1)
             self._values[name] = v
         grid.setColumnStretch(1, 1)
@@ -163,8 +164,8 @@ def _key_row(dialog, lay, companion_key: str, write_key) -> None:
     if comp.key_state(companion_key, assella_key) != "own" or not assella_key:
         return
     lbl = _label()
-    _colored(lbl, "Hubcap key differs from ASSella's (turn on AT0-M Sync to share the newest one)", WARN)
-    btn = _button("Use ASSella's key")
+    _colored(lbl, tr("Hubcap key differs from ASSella's (turn on AT0-M Sync to share the newest one)"), WARN)
+    btn = _button(tr("Use ASSella's key"))
 
     def _use():
         try:
@@ -172,7 +173,7 @@ def _key_row(dialog, lay, companion_key: str, write_key) -> None:
         except (TypeError, ValueError):
             ts = 0
         if write_key(assella_key, ts):
-            _colored(lbl, "Hubcap key: now the same as ASSella's", OK)
+            _colored(lbl, tr("Hubcap key: now the same as ASSella's"), OK)
             btn.hide()
 
     btn.clicked.connect(_use)
@@ -184,9 +185,9 @@ def _key_row(dialog, lay, companion_key: str, write_key) -> None:
 
 def _show_output(dialog, title: str, ok: bool, text: str) -> None:
     if ok:
-        ThemedMessageBox.information(dialog, title, text[-1200:] if text else "Done.")
+        ThemedMessageBox.information(dialog, title, text[-1200:] if text else tr("Done."))
     else:
-        ThemedMessageBox.warning(dialog, title, text[-1200:] if text else "It did not finish.")
+        ThemedMessageBox.warning(dialog, title, text[-1200:] if text else tr("It did not finish."))
 
 
 # ---------------------------------------------------------------- Uran
@@ -199,22 +200,22 @@ def _uran_page(dialog) -> QWidget:
     info = comp.uran_info()
 
     if not info["installed"]:
-        card, cl = dialog._create_card_frame("Install Uran")
+        card, cl = dialog._create_card_frame(tr('Install Uran'))
         cl.addWidget(_label(
-            "Uran is the Decky Loader companion for ASSella's AT0-M mode: search and add games, manage "
+            tr("Uran is the Decky Loader companion for ASSella's AT0-M mode: search and add games, manage "
             "your AT0-M library, DLCs and per-game fixes, and share your Hubcap key - all from Steam's "
-            "Gaming Mode, no keyboard needed."))
+            "Gaming Mode, no keyboard needed.")))
         if not info["decky"]:
             note = _label()
-            _colored(note, "Decky Loader was not found. Uran runs inside Decky, so install Decky first.", WARN)
+            _colored(note, tr("Decky Loader was not found. Uran runs inside Decky, so install Decky first."), WARN)
             cl.addWidget(note)
         row = QHBoxLayout()
-        install = _button("Install Uran ↗", primary=True, accent=dialog.accent_color)
-        install.setToolTip("Opens Uran's page with the installation steps.")
+        install = _button(tr("Install Uran ↗"), primary=True, accent=dialog.accent_color)
+        install.setToolTip(tr("Opens Uran's page with the installation steps."))
         install.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.URAN_REPO_URL)))
         row.addWidget(install)
         if not info["decky"]:
-            decky = _button("Get Decky Loader ↗")
+            decky = _button(tr("Get Decky Loader ↗"))
             decky.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.DECKY_URL)))
             row.addWidget(decky)
         row.addStretch(1)
@@ -224,16 +225,16 @@ def _uran_page(dialog) -> QWidget:
         return page
 
     # Status
-    card, cl = dialog._create_card_frame("Uran")
-    stats = _StatGrid(["Status", "Version"])
-    stats.set("Status", "Installed", OK)
-    stats.set("Version", info["version"] or "unknown")
+    card, cl = dialog._create_card_frame(tr('Uran'))
+    stats = _StatGrid([tr("Status"), tr("Version")])
+    stats.set(tr("Status"), tr("Installed"), OK)
+    stats.set(tr("Version"), info["version"] or "unknown")
     cl.addWidget(stats)
     row = QHBoxLayout()
-    check_btn = _button("Check for updates")
-    guide_btn = _button("Guide ↗")
+    check_btn = _button(tr("Check for updates"))
+    guide_btn = _button(tr("Guide ↗"))
     guide_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.URAN_GUIDE_URL)))
-    get_btn = _button("Get update ↗", primary=True, accent=dialog.accent_color)
+    get_btn = _button(tr("Get update ↗"), primary=True, accent=dialog.accent_color)
     get_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.URAN_RELEASES_URL)))
     get_btn.hide()
     row.addWidget(check_btn)
@@ -247,22 +248,21 @@ def _uran_page(dialog) -> QWidget:
 
     def _check():
         check_btn.setEnabled(False)
-        check_btn.setText("Checking…")
+        check_btn.setText(tr("Checking…"))
 
         def _done(res):
             if sip.isdeleted(check_btn):
                 return
             check_btn.setEnabled(True)
-            check_btn.setText("Check for updates")
+            check_btn.setText(tr("Check for updates"))
             update_lbl.show()
             if isinstance(res, Exception) or res.get("error"):
-                _colored(update_lbl, "Could not reach GitHub. Try again later.", WARN)
+                _colored(update_lbl, tr('Could not reach GitHub. Try again later.'), WARN)
             elif res["newer"]:
-                _colored(update_lbl, f"Uran {res['latest']} is available. Update it from Decky Loader "
-                                     "or install the new Uran.zip.", OK)
+                _colored(update_lbl, tr('Uran {0} is available. Update it from Decky Loader or install the new Uran.zip.').format(res['latest']), OK)
                 get_btn.show()
             else:
-                _colored(update_lbl, f"Up to date ({res['latest']}).", OK, bold=False)
+                _colored(update_lbl, tr('Up to date ({0}).').format(res['latest']), OK, bold=False)
 
         _start(dialog, lambda: comp.uran_update_state(info["version"]), _done)
 
@@ -270,29 +270,29 @@ def _uran_page(dialog) -> QWidget:
     lay.addWidget(card)
 
     # Settings
-    card, cl = dialog._create_card_frame("Uran settings")
+    card, cl = dialog._create_card_frame(tr('Uran settings'))
     s = info["settings"]
 
     def save(key):
         def _apply(value):
             if not comp.set_uran_setting(key, value):
-                ThemedMessageBox.warning(dialog, "Uran", f"Could not write {info['settings_path']}.")
+                ThemedMessageBox.warning(dialog, tr("Uran"), tr('Could not write {0}.').format(info['settings_path'],))
         return _apply
 
-    cl.addWidget(_toggle(dialog, "Fetch DLCs when adding", "Register the game's DLCs together with it.",
+    cl.addWidget(_toggle(dialog, tr("Fetch DLCs when adding"), tr("Register the game's DLCs together with it."),
                          s.get("fetch_dlcs_on_inject", True), save("fetch_dlcs_on_inject")))
-    cl.addWidget(_toggle(dialog, "Add delisted DLCs", "Include delisted and bonus DLC manifests.",
+    cl.addWidget(_toggle(dialog, tr("Add delisted DLCs"), tr("Include delisted and bonus DLC manifests."),
                          s.get("add_delisted_dlcs", True), save("add_delisted_dlcs")))
-    cl.addWidget(_toggle(dialog, "Steam Store button", "An \"Add to Uran\" button on Steam Store pages.",
+    cl.addWidget(_toggle(dialog, "Steam Store button", tr("An \"Add to Uran\" button on Steam Store pages."),
                          s.get("steam_store_enabled", True), save("steam_store_enabled")))
-    cl.addWidget(_row("Notifications", _combo(comp.NOTIFICATION_OPTIONS, s.get("notification_mode", "auto"),
+    cl.addWidget(_row(tr("Notifications"), _combo(comp.NOTIFICATION_OPTIONS, s.get("notification_mode", "auto"),
                                               save("notification_mode"))))
-    cl.addWidget(_row("Hubcap route", _combo(comp.GATEWAY_OPTIONS, s.get("hubcap_gateway", "auto"),
-                                             save("hubcap_gateway")), "How Uran reaches the Hubcap API."))
+    cl.addWidget(_row(tr("Hubcap route"), _combo(comp.GATEWAY_OPTIONS, s.get("hubcap_gateway", "auto"),
+                                             save("hubcap_gateway")), tr("How Uran reaches the Hubcap API.")))
     _key_row(dialog, cl, s.get("manifest_api_key", ""),
              lambda k, ts: comp.update_json(comp.uran_settings_path(),
                                             {"manifest_api_key": k, "manifest_api_key_timestamp": ts}))
-    cl.addWidget(_label("Saved to Uran's own settings file; Uran picks changes up the next time it reads them."))
+    cl.addWidget(_label(tr("Saved to Uran's own settings file; Uran picks changes up the next time it reads them.")))
     lay.addWidget(card)
     lay.addStretch(1)
     return page
@@ -300,23 +300,18 @@ def _uran_page(dialog) -> QWidget:
 
 # ---------------------------------------------------------------- Epsilon
 
-EPSILON_ABOUT = (
-    "Epsilon is the browser companion for AT0-M. With the Photar userscript, Steam Store and SteamDB "
-    "pages get an \"Add to at0-m\" button; Epsilon receives the click on your computer "
-    "(127.0.0.1:1952) and adds the game to SLSsteam, the same way ASSella does. It sleeps until "
-    "it is used, so it costs nothing while idle."
-)
+EPSILON_ABOUT = tr('Epsilon is the browser companion for AT0-M. With the Photar userscript, Steam Store and SteamDB pages get an "Add to at0-m" button; Epsilon receives the click on your computer (127.0.0.1:1952) and adds the game to SLSsteam, the same way ASSella does. It sleeps until it is used, so it costs nothing while idle.')
 
 
 def _epsilon_install_page(dialog, page_lay, rebuild) -> None:
-    card, cl = dialog._create_card_frame("Install Epsilon - browser companion for AT0-M")
+    card, cl = dialog._create_card_frame(tr('Install Epsilon - browser companion for AT0-M'))
     cl.addWidget(_label(EPSILON_ABOUT))
-    cl.addWidget(_label("Installs to ~/epsilon and sets up a small systemd user service. "
-                        "Then install Photar in your browser's userscript manager."))
+    cl.addWidget(_label(tr("Installs to ~/epsilon and sets up a small systemd user service. "
+                        "Then install Photar in your browser's userscript manager.")))
     row = QHBoxLayout()
-    install = _button("Install Epsilon", primary=True, accent=dialog.accent_color)
-    install.setToolTip(f"Runs: curl -fsSL {comp.EPSILON_INSTALL_URL} | bash")
-    guides = _button("Guides ↗")
+    install = _button(tr("Install Epsilon"), primary=True, accent=dialog.accent_color)
+    install.setToolTip(tr('Runs: curl -fsSL {0} | bash').format(comp.EPSILON_INSTALL_URL,))
+    guides = _button(tr("Guides ↗"))
     guides.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.EPSILON_GUIDE_URL)))
     row.addWidget(install)
     row.addWidget(guides)
@@ -327,20 +322,20 @@ def _epsilon_install_page(dialog, page_lay, rebuild) -> None:
 
     def _install():
         install.setEnabled(False)
-        install.setText("Installing…")
-        _colored(status, "Downloading and setting up Epsilon…", OFF)
+        install.setText(tr("Installing…"))
+        _colored(status, tr('Downloading and setting up Epsilon…'), OFF)
 
         def _done(res):
             if sip.isdeleted(install):
                 return
             install.setEnabled(True)
-            install.setText("Install Epsilon")
+            install.setText(tr("Install Epsilon"))
             ok, out = (False, str(res)) if isinstance(res, Exception) else res
             _show_output(dialog, "Install Epsilon", ok, out)
             if ok:
                 rebuild()
             else:
-                _colored(status, "The installer did not finish (details shown).", BAD)
+                _colored(status, tr('The installer did not finish (details shown).'), BAD)
 
         _start(dialog, lambda: comp.run_epsilon_action("install"), _done)
 
@@ -355,52 +350,52 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
     The token is handed over in the URL fragment, which browsers never send to
     the web server, so the page can keep it locally after the first load.
     """
-    card, cl = dialog._create_card_frame("Web console (AT0-M)")
+    card, cl = dialog._create_card_frame(tr('Web console (AT0-M)'))
     cl.addWidget(_label(
-        "Browse Steam and register games from the at0m page. It talks to Epsilon on "
+        tr("Browse Steam and register games from the at0m page. It talks to Epsilon on "
         "127.0.0.1 only, and needs the console token below. The token never leaves "
-        "this machine and is never sent to the docs site."
+        "this machine and is never sent to the docs site.")
     ))
 
     token = str(info.get("console_token") or "")
     if token:
         display = token[:11] + "…" + token[-4:] if len(token) > 20 else token
-        cl.addWidget(_label(f"Token: {display}", "color: #FFFFFF; font-family: monospace;"
-                                 " font-size: 9pt; border: none; background: transparent;"))
+        cl.addWidget(_label(tr('Token: {0}').format(display,), tr("color: #FFFFFF; font-family: monospace;"
+                                 " font-size: 9pt; border: none; background: transparent;")))
     else:
         cl.addWidget(_label(
-            "No token yet. Start the Epsilon bridge once (or press Refresh) and it will "
-            "create one.", f"color: {WARN}; font-size: 8.5pt; border: none; background: transparent;"
+            tr("No token yet. Start the Epsilon bridge once (or press Refresh) and it will "
+            "create one."), tr('color: {0}; font-size: 8.5pt; border: none; background: transparent;').format(WARN,)
         ))
 
     # Shared with Uran: the switch lives in settings.json, Uran draws the
     # button inside Steam, and Epsilon reports whether the CEF port is open.
-    store_lbl = _label("Store button: checking…", MUTED)
+    store_lbl = _label(tr("Store button: checking…"), MUTED)
     cl.addWidget(store_lbl)
 
     def _fill_store(state) -> None:
         if sip.isdeleted(store_lbl):
             return
         if not state:
-            _colored(store_lbl, "Store button: bridge did not answer", WARN, bold=False)
+            _colored(store_lbl, tr('Store button: bridge did not answer'), WARN, bold=False)
             return
         cef = state.get("cef") or {}
         enabled = state.get("enabled", True)
         if not enabled:
-            _colored(store_lbl, "Store button: off · Uran will not draw it", MUTED, bold=False)
+            _colored(store_lbl, tr('Store button: off · Uran will not draw it'), MUTED, bold=False)
         elif cef.get("store_tab"):
-            _colored(store_lbl, f"Store button: on · CEF {cef.get('port')} store page detected", "#7ee2a8", bold=False)
+            _colored(store_lbl, tr('Store button: on · CEF {0} store page detected').format(cef.get('port')), "#7ee2a8", bold=False)
         elif cef.get("available"):
             _colored(
                 store_lbl,
-                f"Store button: on · CEF {cef.get('port')} found, open a Store page to see it",
+                tr('Store button: on · CEF {0} found, open a Store page to see it').format(cef.get('port')),
                 MUTED,
                 bold=False,
             )
         else:
             _colored(
                 store_lbl,
-                "Store button: on · no CEF port — enable CEF debugging in Settings → at0-m and restart Steam",
+                tr('Store button: on · no CEF port — enable CEF debugging in Settings → at0-m and restart Steam'),
                 WARN,
                 bold=False,
             )
@@ -409,10 +404,10 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
         _start(dialog, lambda: comp.epsilon_console_get("/v1/store"), _fill_store)
 
     row = QHBoxLayout()
-    open_btn = _button("Open web console", primary=True)
-    copy_btn = _button("Copy token")
-    rotate_btn = _button("New token")
-    rotate_btn.setToolTip("Invalidates the current token; the console will ask to pair again.")
+    open_btn = _button(tr("Open web console"), primary=True)
+    copy_btn = _button(tr("Copy token"))
+    rotate_btn = _button(tr("New token"))
+    rotate_btn.setToolTip(tr("Invalidates the current token; the console will ask to pair again."))
     open_btn.setEnabled(bool(token))
     copy_btn.setEnabled(bool(token))
     rotate_btn.setEnabled(True)
@@ -421,8 +416,8 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
         live = comp.epsilon_console_token() or token
         if not live:
             ThemedMessageBox.information(
-                dialog, "Web console",
-                "Start the Epsilon bridge first so it can create a console token.",
+                dialog, tr("Web console"),
+                tr("Start the Epsilon bridge first so it can create a console token."),
             )
             return
         QDesktopServices.openUrl(QUrl(f"{comp.EPSILON_CONSOLE_URL}#k={live}"))
@@ -434,9 +429,9 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
 
     def _rotate():
         if ThemedMessageBox.question(
-            dialog, "New console token",
-            "Replace the current token? Any browser already paired with the web "
-            "console will have to pair again.",
+            dialog, tr("New console token"),
+            tr("Replace the current token? Any browser already paired with the web "
+            "console will have to pair again."),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
         ) != ThemedMessageBox.StandardButton.Yes:
@@ -457,12 +452,12 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
     lan_on = comp.is_epsilon_lan_enabled()
     lan_url = comp.epsilon_lan_url()
     t_row = QHBoxLayout()
-    pair_phone_btn = _button("Pair phone (QR)", primary=True)
-    lan_btn = _button("Disable LAN" if lan_on else "Allow LAN")
+    pair_phone_btn = _button(tr("Pair phone (QR)"), primary=True)
+    lan_btn = _button(tr("Disable LAN") if lan_on else tr("Allow LAN"))
     lan_lbl = _label(
-        f"Phone / LAN active: {lan_url} (works even when ASSella is closed)."
+        tr('Phone / LAN active: {0} (works even when ASSella is closed).').format(lan_url)
         if lan_on
-        else "Phone / LAN access: off (127.0.0.1 only, zero extra processes).",
+        else tr("Phone / LAN access: off (127.0.0.1 only, zero extra processes)."),
         WARN if lan_on else MUTED,
     )
 
@@ -471,9 +466,9 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
             return comp.create_pairing_invite()
 
         def _done(res):
-            ok, pair_url, err = res or (False, "", "Failed to create pairing invite.")
+            ok, pair_url, err = res or (False, "", tr("Failed to create pairing invite."))
             if not ok:
-                ThemedMessageBox.warning(dialog, "Pair Phone", err)
+                ThemedMessageBox.warning(dialog, tr("Pair Phone"), err)
                 rebuild()
                 return
             dialog._active_pair_url = pair_url
@@ -486,11 +481,11 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
         want = not comp.is_epsilon_lan_enabled()
         if want and ThemedMessageBox.warning(
             dialog,
-            "Allow Phone / LAN Access",
-            "This binds Epsilon's socket to 0.0.0.0:1952 so your phone can open the web UI on the same Wi-Fi, even when ASSella is closed.\n\n"
+            tr("Allow Phone / LAN Access"),
+            tr("This binds Epsilon's socket to 0.0.0.0:1952 so your phone can open the web UI on the same Wi-Fi, even when ASSella is closed.\n\n"
             "• Protected by per-device tokens\n"
             "• Still exits after 120s of inactivity (zero idle resources)\n"
-            "• Anyone on the same Wi-Fi with a paired token can reach port 1952",
+            "• Anyone on the same Wi-Fi with a paired token can reach port 1952"),
             ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.Yes,
         ) != ThemedMessageBox.StandardButton.Yes:
@@ -500,7 +495,7 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
             dialog,
             lambda: comp.set_epsilon_lan_enabled(want),
             lambda res: (
-                ThemedMessageBox.warning(dialog, "Phone / LAN", res[1])
+                ThemedMessageBox.warning(dialog, tr("Phone / LAN"), res[1])
                 if res and not res[0]
                 else None,
                 rebuild(),
@@ -537,13 +532,13 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
                         qr_lbl.setStyleSheet("background: transparent; border: none; padding: 4px;")
                         cl.addWidget(qr_lbl)
             except Exception as qr_err:
-                logger.debug("[companions_tab] QR render skipped: %s", qr_err)
-        cl.addWidget(_label("Scan this QR on your phone, enter a device name, and tap Proceed (expires in 10m)."))
+                logger.debug(tr("[companions_tab] QR render skipped: %s"), qr_err)
+        cl.addWidget(_label(tr("Scan this QR on your phone, enter a device name, and tap Proceed (expires in 10m).")))
 
     paired_devices = comp.list_paired_devices()
     if paired_devices:
         from datetime import datetime
-        cl.addWidget(_label("Paired phones:", "#E2E8F0"))
+        cl.addWidget(_label(tr("Paired phones:"), "#E2E8F0"))
         for dev in paired_devices:
             d_row = QHBoxLayout()
             dev_id = str(dev.get("id", ""))
@@ -552,14 +547,14 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
             when = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else ""
             d_row.addWidget(_label(f"• {dev_name}" + (f" ({when})" if when else ""), MUTED), 1)
             del_btn = _button("🗑")
-            del_btn.setToolTip(f"Revoke access for {dev_name}")
+            del_btn.setToolTip(tr('Revoke access for {0}').format(dev_name,))
             del_btn.setFixedWidth(36)
 
             def _revoke(_checked=False, _did=dev_id, _dname=dev_name):
                 if ThemedMessageBox.question(
                     dialog,
-                    "Revoke Device",
-                    f"Remove '{_dname}' and revoke its access token?",
+                    tr("Revoke Device"),
+                    tr("Remove '{0}' and revoke its access token?").format(_dname,),
                     ThemedMessageBox.StandardButton.Yes | ThemedMessageBox.StandardButton.No,
                     ThemedMessageBox.StandardButton.No,
                 ) != ThemedMessageBox.StandardButton.Yes:
@@ -572,25 +567,25 @@ def _epsilon_console_card(dialog, page_lay, info, rebuild) -> None:
             cl.addLayout(d_row)
 
     cl.addWidget(_label(
-        "Tip: copy the token into the console if you open it on another browser. "
-        "Rotate it if you ever pasted it somewhere you no longer trust."
+        tr("Tip: copy the token into the console if you open it on another browser. "
+        "Rotate it if you ever pasted it somewhere you no longer trust.")
     ))
     page_lay.addWidget(card)
 
 
 def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
     # 1. Live status
-    card, cl = dialog._create_card_frame("Epsilon")
-    stats = _StatGrid(["Bridge", "Version", "Auto-update", "Games added (7 days)", "Last added"])
-    stats.set("Version", info["version"] or "unknown")
+    card, cl = dialog._create_card_frame(tr('Epsilon'))
+    stats = _StatGrid([tr("Bridge"), tr("Version"), tr("Auto-update"), tr("Games added (7 days)"), tr("Last added")])
+    stats.set(tr("Version"), info["version"] or "unknown")
     cl.addWidget(stats)
 
     actions = QHBoxLayout()
-    refresh_btn = _button("Refresh")
-    restart_btn = _button("Restart")
-    update_btn = _button("Update")
-    logs_btn = _button("Logs")
-    guides_btn = _button("Guides ↗")
+    refresh_btn = _button(tr("Refresh"))
+    restart_btn = _button(tr("Restart"))
+    update_btn = _button(tr("Update"))
+    logs_btn = _button(tr("Logs"))
+    guides_btn = _button(tr("Guides ↗"))
     guides_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.EPSILON_GUIDE_URL)))
     for b in (refresh_btn, restart_btn, update_btn, logs_btn):
         actions.addWidget(b)
@@ -600,21 +595,21 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
     page_lay.addWidget(card)
 
     # 2. Service switches + Photar
-    card2, cl2 = dialog._create_card_frame("Service")
-    enabled_sw = _toggle(dialog, "Epsilon bridge", "Listen for Photar on 127.0.0.1:1952 (wakes on demand).",
+    card2, cl2 = dialog._create_card_frame(tr('Service'))
+    enabled_sw = _toggle(dialog, "Epsilon bridge", tr("Listen for Photar on 127.0.0.1:1952 (wakes on demand)."),
                          False, lambda v: _unit(comp.set_epsilon_enabled, v))
-    updater_sw = _toggle(dialog, "Daily auto-update", "Epsilon's own update timer.",
+    updater_sw = _toggle(dialog, tr("Daily auto-update"), tr("Epsilon's own update timer."),
                          False, lambda v: _unit(comp.set_epsilon_updater, v))
     for w in (enabled_sw, updater_sw):
         w.setEnabled(False)
         cl2.addWidget(w)
     row = QHBoxLayout()
-    photar_btn = _button("Install Photar ↗")
-    photar_btn.setToolTip("Opens the userscript; Tampermonkey or Violentmonkey installs it.")
+    photar_btn = _button(tr("Install Photar ↗"))
+    photar_btn.setToolTip(tr("Opens the userscript; Tampermonkey or Violentmonkey installs it."))
     photar_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(comp.PHOTAR_URL)))
-    repair_btn = _button("Repair service")
-    repair_btn.setToolTip("Runs Epsilon's install.sh again (systemd units, socket).")
-    uninstall_btn = _button("Uninstall")
+    repair_btn = _button(tr("Repair service"))
+    repair_btn.setToolTip(tr("Runs Epsilon's install.sh again (systemd units, socket)."))
+    uninstall_btn = _button(tr("Uninstall"))
     uninstall_btn.setStyleSheet(f"QPushButton {{ color: {BAD}; }}")
     row.addWidget(photar_btn)
     row.addStretch(1)
@@ -624,25 +619,25 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
     page_lay.addWidget(card2)
 
     # 3. Settings (bottom)
-    card3, cl3 = dialog._create_card_frame("Epsilon settings")
+    card3, cl3 = dialog._create_card_frame(tr('Epsilon settings'))
     s = info["settings"]
 
     def save(key):
         def _apply(value):
             if not comp.set_epsilon_setting(key, value):
-                ThemedMessageBox.warning(dialog, "Epsilon", f"Could not write {info['settings_path']}.")
+                ThemedMessageBox.warning(dialog, tr("Epsilon"), tr('Could not write {0}.').format(info['settings_path'],))
         return _apply
 
-    cl3.addWidget(_toggle(dialog, "Fetch DLCs when adding", "Register the game's DLCs together with it.",
+    cl3.addWidget(_toggle(dialog, tr("Fetch DLCs when adding"), tr("Register the game's DLCs together with it."),
                           s.get("fetch_dlcs_on_inject", True), save("fetch_dlcs_on_inject")))
-    cl3.addWidget(_toggle(dialog, "Add delisted DLCs", "Include delisted and bonus DLC manifests.",
+    cl3.addWidget(_toggle(dialog, tr("Add delisted DLCs"), tr("Include delisted and bonus DLC manifests."),
                           s.get("add_delisted_dlcs", True), save("add_delisted_dlcs")))
-    cl3.addWidget(_row("Hubcap route", _combo(comp.GATEWAY_OPTIONS, s.get("hubcap_gateway", "auto"),
-                                              save("hubcap_gateway")), "How Epsilon reaches the Hubcap API."))
+    cl3.addWidget(_row(tr("Hubcap route"), _combo(comp.GATEWAY_OPTIONS, s.get("hubcap_gateway", "auto"),
+                                              save("hubcap_gateway")), tr("How Epsilon reaches the Hubcap API.")))
     _key_row(dialog, cl3, s.get("manifest_api_key", ""),
              lambda k, ts: comp.update_companion_settings(
                  {"manifest_api_key": k, "manifest_api_key_timestamp": ts}))
-    cl3.addWidget(_label("Saved to the settings file Uran and Epsilon share; used the next time the bridge wakes."))
+    cl3.addWidget(_label(tr("Saved to the settings file Uran and Epsilon share; used the next time the bridge wakes.")))
     page_lay.addWidget(card3)
     _epsilon_console_card(dialog, page_lay, info, rebuild)
     page_lay.addStretch(1)
@@ -659,37 +654,37 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
             return
         _busy(False)
         if isinstance(live, Exception):
-            stats.set("Bridge", "unknown", WARN)
+            stats.set(tr("Bridge"), tr("unknown"), WARN)
             return
         sock, upd, st, sd = live["socket"], live["updater"], live["status"] or {}, live["stats"] or {}
         if not live["systemd"]:
-            stats.set("Bridge", "no systemd user session", WARN)
+            stats.set(tr("Bridge"), tr("no systemd user session"), WARN)
         elif st.get("ok"):
-            stats.set("Bridge", "running", OK)
+            stats.set(tr("Bridge"), tr("running"), OK)
         elif sock["active"]:
-            stats.set("Bridge", "listening (asleep)", OK)
+            stats.set(tr("Bridge"), tr("listening (asleep)"), OK)
         else:
-            stats.set("Bridge", "off", OFF)
+            stats.set(tr("Bridge"), tr("off"), OFF)
         if st.get("version"):
-            stats.set("Version", str(st["version"]))
-        stats.set("Auto-update", "on" if (upd["enabled"] or upd["active"]) else "off",
+            stats.set(tr("Version"), str(st["version"]))
+        stats.set(tr("Auto-update"), tr("on") if (upd["enabled"] or upd["active"]) else tr("off"),
                   OK if (upd["enabled"] or upd["active"]) else OFF)
         if sd.get("available"):
             added = sd.get("added", 0)
             failed = sd.get("failed", 0)
-            stats.set("Games added (7 days)", f"{added}" + (f" ({failed} failed)" if failed else ""),
+            stats.set(tr("Games added (7 days)"), f"{added}" + (tr(' ({0} failed)').format(failed) if failed else ""),
                       WARN if failed else "#FFFFFF")
-            stats.set("Last added", sd.get("last") or "—")
+            stats.set(tr("Last added"), sd.get("last") or "—")
         else:
-            stats.set("Games added (7 days)", "—", OFF)
-            stats.set("Last added", "—", OFF)
+            stats.set(tr("Games added (7 days)"), "—", OFF)
+            stats.set(tr("Last added"), "—", OFF)
         for w, state in ((enabled_sw, sock), (updater_sw, upd)):
             w.blockSignals(True)
             w.setChecked(state["enabled"] or state["active"])
             w.blockSignals(False)
             w.setEnabled(live["systemd"] and state["known"])
         if not sock["known"]:
-            enabled_sw.setToolTip("The service is not set up: use Repair service.")
+            enabled_sw.setToolTip(tr("The service is not set up: use Repair service."))
 
     def refresh():
         _busy(True)
@@ -699,7 +694,7 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
         def _done(res):
             if isinstance(res, Exception) or not res[0]:
                 msg = str(res) if isinstance(res, Exception) else res[1]
-                ThemedMessageBox.warning(dialog, "Epsilon", f"systemctl did not accept the change:\n\n{msg}")
+                ThemedMessageBox.warning(dialog, tr("Epsilon"), tr('systemctl did not accept the change:\n\n{0}').format(msg,))
             refresh()
 
         _start(dialog, lambda: fn(bool(value)), _done)
@@ -720,10 +715,10 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
 
     def _uninstall():
         choice = ThemedMessageBox.choices(
-            dialog, "Uninstall Epsilon",
-            "Stop Epsilon and remove its systemd service?\n\n"
-            "You can also delete its files (the Epsilon folder). Your settings file is kept either way.",
-            [("Cancel", "cancel"), ("Remove service", "service"), ("Remove service and files", "all")],
+            dialog, tr("Uninstall Epsilon"),
+            tr("Stop Epsilon and remove its systemd service?\n\n"
+            "You can also delete its files (the Epsilon folder). Your settings file is kept either way."),
+            [("Cancel", "cancel"), (tr("Remove service"), "service"), (tr("Remove service and files"), "all")],
             default="cancel", severity="warning",
         )
         if choice not in ("service", "all"):
@@ -739,7 +734,7 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
 
         def _done(res):
             ok, out = (False, str(res)) if isinstance(res, Exception) else res
-            _show_output(dialog, "Uninstall Epsilon", ok, out)
+            _show_output(dialog, tr("Uninstall Epsilon"), ok, out)
             rebuild()
 
         _start(dialog, _work, _done)
@@ -751,7 +746,7 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
             from ui.dialogs.themed_dialog import install_themed_frame
 
             d = QDialog(dialog)
-            d.setWindowTitle("Epsilon log")
+            d.setWindowTitle(tr("Epsilon log"))
             d.resize(720, 420)
             body = install_themed_frame(d, margins=(12, 8, 12, 12), spacing=8)
             view = QPlainTextEdit(str(text))
@@ -764,9 +759,9 @@ def _epsilon_installed_page(dialog, page_lay, info, rebuild) -> None:
         _start(dialog, comp.epsilon_log, _done)
 
     refresh_btn.clicked.connect(refresh)
-    restart_btn.clicked.connect(_action("restart", "Restart Epsilon"))
-    update_btn.clicked.connect(_action("update", "Update Epsilon"))
-    repair_btn.clicked.connect(_action("repair", "Repair Epsilon"))
+    restart_btn.clicked.connect(_action(tr("restart"), tr("Restart Epsilon")))
+    update_btn.clicked.connect(_action(tr("update"), tr("Update Epsilon")))
+    repair_btn.clicked.connect(_action(tr("repair"), tr("Repair Epsilon")))
     uninstall_btn.clicked.connect(_uninstall)
     logs_btn.clicked.connect(_logs)
     refresh()

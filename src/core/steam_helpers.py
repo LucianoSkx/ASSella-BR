@@ -8,6 +8,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
+from utils.i18n import tr
 
 
 logger = logging.getLogger(__name__)
@@ -109,8 +110,7 @@ def _build_steam_env() -> SteamEnv:
         loginusers_path = loginusers_candidate if (loginusers_candidate and loginusers_candidate.exists()) else None
 
         logger.info(
-            f"SteamEnv: Flatpak Steam detected. "
-            f"SLS config: {sls_config_path}, log: {sls_log_path}"
+            tr('SteamEnv: Flatpak Steam detected. SLS config: {0}, log: {1}').format(sls_config_path, sls_log_path)
         )
 
     else:
@@ -159,8 +159,7 @@ def _build_steam_env() -> SteamEnv:
         )
 
         logger.info(
-            f"SteamEnv: Native Steam detected. "
-            f"SLS config: {sls_config_path}, log: {sls_log_path}"
+            tr('SteamEnv: Native Steam detected. SLS config: {0}, log: {1}').format(sls_config_path, sls_log_path)
         )
 
     # --- Additional steamapps from libraryfolders.vdf ---
@@ -175,13 +174,12 @@ def _build_steam_env() -> SteamEnv:
                     if candidate_sa.is_dir() and candidate_sa not in steamapps_paths:
                         steamapps_paths.append(candidate_sa)
         except (OSError, IOError) as e:
-            logger.warning(f"SteamEnv: could not parse libraryfolders.vdf: {e}")
+            logger.warning(tr('SteamEnv: could not parse libraryfolders.vdf: {0}').format(e))
 
     # --- Emit warnings for missing critical paths ---
     if not steam_path:
         logger.warning(
-            "SteamEnv: Steam installation not found in any expected location. "
-            "SLSsteam features that require Steam (ACF creation, library index) will use fallbacks."
+            tr('SteamEnv: Steam installation not found in any expected location. SLSsteam features that require Steam (ACF creation, library index) will use fallbacks.')
         )
 
     env = SteamEnv(
@@ -221,7 +219,7 @@ def invalidate_steam_env_cache() -> None:
     global _steam_env_cache
     with _steam_env_lock:
         _steam_env_cache = None
-    logger.info("SteamEnv cache invalidated — will re-detect on next access")
+    logger.info(tr("SteamEnv cache invalidated — will re-detect on next access"))
 
 
 _cached_steam_client_version: Optional[str] = None
@@ -251,7 +249,7 @@ def get_installed_steam_client_version(force_refresh: bool = False) -> Optional[
         if env.steam_path:
             candidate_roots.append(Path(env.steam_path))
     except Exception as e:
-        logger.debug(f"Could not read the Steam environment while detecting the client version: {e}")
+        logger.debug(tr('Could not read the Steam environment while detecting the client version: {0}').format(e))
 
     # Standard candidate locations (Flatpak + Native)
     candidate_roots.extend([
@@ -309,7 +307,7 @@ def get_installed_steam_client_version(force_refresh: bool = False) -> Optional[
                         _steam_client_version_looked_up = True
                         return _cached_steam_client_version
                 except Exception as e:
-                    logger.debug(f"Could not read Steam manifest {manifest_file}: {e}")
+                    logger.debug(tr('Could not read Steam manifest {0}: {1}').format(manifest_file, e))
 
     _steam_client_version_looked_up = True
     return None
@@ -329,7 +327,7 @@ def find_steam_install():
         path = _find_steam_linux()
     else:
         logger.warning(
-            f"Automatic Steam path detection is not supported on this OS: {sys.platform}."
+            tr('Automatic Steam path detection is not supported on this OS: {0}.').format(sys.platform)
         )
         return None
 
@@ -345,10 +343,10 @@ def _find_steam_windows():
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam")
         steam_path, _ = winreg.QueryValueEx(key, "SteamPath")
         winreg.CloseKey(key)
-        logger.info(f"Found Steam installation at: {steam_path}")
+        logger.info(tr('Found Steam installation at: {0}').format(steam_path))
         return os.path.normpath(steam_path)
     except OSError:
-        logger.error("Failed to read Steam path from registry.")
+        logger.error(tr("Failed to read Steam path from registry."))
         return None
 
 
@@ -372,12 +370,12 @@ def _find_steam_linux():
             real_path = os.path.realpath(path)
             arm_bin = os.path.join(path, "steamrtarm64", "steam")
             if os.path.exists(arm_bin):
-                logger.info(f"Found native ARM64 Steam installation at: {real_path} (binary: {arm_bin})")
+                logger.info(tr('Found native ARM64 Steam installation at: {0} (binary: {1})').format(real_path, arm_bin))
             else:
-                logger.info(f"Found Steam installation at: {real_path} (from {path})")
+                logger.info(tr('Found Steam installation at: {0} (from {1})').format(real_path, path))
             return real_path
 
-    logger.error("Could not find Steam installation in common Linux directories.")
+    logger.error(tr("Could not find Steam installation in common Linux directories."))
     return None
 
 
@@ -400,7 +398,7 @@ def get_owned_steam_appids() -> set:
             if p not in candidates:
                 candidates.append(p)
     except Exception as _silent_err:
-        logger.debug("[steam_helpers] get_owned_steam_appids: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[steam_helpers] get_owned_steam_appids: ignored %s"), _silent_err, exc_info=False)
 
     for userdata_dir in candidates:
         if not userdata_dir.is_dir():
@@ -416,9 +414,9 @@ def get_owned_steam_appids() -> set:
                             if m:
                                 owned.update(re.findall(r'"(\d+)"', m.group(1)))
                         except Exception as e:
-                            logger.debug(f"Error reading apptickets from {cfg}: {e}")
+                            logger.debug(tr('Error reading apptickets from {0}: {1}').format(cfg, e))
         except Exception as e:
-            logger.debug(f"Error iterating userdata dir {userdata_dir}: {e}")
+            logger.debug(tr('Error iterating userdata dir {0}: {1}').format(userdata_dir, e))
 
     return owned
 
@@ -434,7 +432,7 @@ def parse_library_folders(vdf_path):
             if os.path.isdir(os.path.join(normalized_path, "steamapps")):
                 library_paths.append(normalized_path)
     except (OSError, UnicodeDecodeError) as e:
-        logger.error(f"Failed to parse libraryfolders.vdf: {e}")
+        logger.error(tr('Failed to parse libraryfolders.vdf: {0}').format(e))
     return library_paths
 
 
@@ -454,7 +452,7 @@ def get_steam_libraries():
         try:
             vdf_mtime = os.path.getmtime(vdf_path)
         except OSError as _silent_err:
-            logger.debug("[steam_helpers] get_steam_libraries: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[steam_helpers] get_steam_libraries: ignored %s"), _silent_err, exc_info=False)
 
     if (
         _cached_steam_libraries is not None
@@ -509,7 +507,7 @@ def is_path_in_steam_library(target_path: str, steam_libraries: Optional[List[st
             ):
                 return True
     except Exception as e:
-        logger.debug(f"is_path_in_steam_library check failed for {target_path}: {e}")
+        logger.debug(tr('is_path_in_steam_library check failed for {0}: {1}').format(target_path, e))
     return False
 
 
@@ -546,25 +544,25 @@ def is_steam_running():
 
 def kill_steam_process() -> bool:
     """Deprecated: Steam process termination has been removed from ASSella."""
-    logger.debug("kill_steam_process called, but Steam process killing is removed.")
+    logger.debug(tr("kill_steam_process called, but Steam process killing is removed."))
     return False
 
 
 def start_steam() -> str:
     """Deprecated: Steam execution launch has been removed from ASSella."""
-    logger.debug("start_steam called, but Steam launch execution is removed.")
+    logger.debug(tr("start_steam called, but Steam launch execution is removed."))
     return "FAILED"
 
 
 def start_steam_with_slssteam(slssteam_path=None, library_inject_path=None) -> str:
     """Deprecated: Steam execution launch has been removed from ASSella."""
-    logger.debug("start_steam_with_slssteam called, but Steam launch execution is removed.")
+    logger.debug(tr("start_steam_with_slssteam called, but Steam launch execution is removed."))
     return "FAILED"
 
 
 def run_dll_injector(steam_path) -> bool:
     """Deprecated: DLL injector execution has been removed from ASSella."""
-    logger.debug("run_dll_injector called, but DLL injector execution is removed.")
+    logger.debug(tr("run_dll_injector called, but DLL injector execution is removed."))
     return False
 
 
@@ -613,7 +611,7 @@ def get_library_index(library_path: str, steam_path: str | None = None) -> int:
         # Default to 0 if not found (main library)
         return 0
     except (OSError, ValueError) as e:
-        logger.error(f"Failed to get library index: {e}")
+        logger.error(tr('Failed to get library index: {0}').format(e))
         return 0
 
 
@@ -635,17 +633,15 @@ def _notify_steam_restart_for_new_library(real_path: str) -> None:
                 parent = app.activeWindow()
                 ThemedMessageBox.information(
                     parent,
-                    "Steam Restart Required",
-                    f"A new Steam library folder has been registered:\n{real_path}\n\n"
-                    "Because Steam is currently running, it will not recognize this new library until Steam is restarted.\n\n"
-                    "Please restart Steam so it can detect and save the new library location.",
+                    tr("Steam Restart Required"),
+                    tr('A new Steam library folder has been registered:\n{0}\n\nBecause Steam is currently running, it will not recognize this new library until Steam is restarted.\n\nPlease restart Steam so it can detect and save the new library location.').format(real_path,),
                 )
             except Exception as e:
-                logger.debug(f"Failed to display Steam restart dialog: {e}")
+                logger.debug(tr('Failed to display Steam restart dialog: {0}').format(e))
 
         post_to_main_thread(_show)
     except Exception as e:
-        logger.debug(f"Failed to dispatch Steam restart notice: {e}")
+        logger.debug(tr('Failed to dispatch Steam restart notice: {0}').format(e))
 
 
 def ensure_steam_library(
@@ -675,7 +671,7 @@ def ensure_steam_library(
     try:
         os.makedirs(os.path.join(real_path, "steamapps", "common"), exist_ok=True)
     except OSError as e:
-        logger.warning(f"ensure_steam_library: could not create steamapps/common in {real_path}: {e}")
+        logger.warning(tr('ensure_steam_library: could not create steamapps/common in {0}: {1}').format(real_path, e))
 
     # Ensure sidecar libraryfolder.vdf exists at library root
     try:
@@ -684,7 +680,7 @@ def ensure_steam_library(
             with open(sidecar_path, "w", encoding="utf-8") as sf:
                 sf.write('"libraryfolder"\n{\n\t"contentid"\t\t"0"\n\t"label"\t\t""\n}\n')
     except OSError as e:
-        logger.debug(f"ensure_steam_library: sidecar creation skipped: {e}")
+        logger.debug(tr('ensure_steam_library: sidecar creation skipped: {0}').format(e))
 
     if not steam_path:
         steam_path = find_steam_install()
@@ -767,7 +763,7 @@ def ensure_steam_library(
             try:
                 _write_vdf_atomic(config_vdf, updated_content)
             except OSError as err:
-                logger.debug(f"ensure_steam_library: config mirror skipped: {err}")
+                logger.debug(tr('ensure_steam_library: config mirror skipped: {0}').format(err))
 
         # Invalidate memory, mtime, and SteamEnv cache
         global _cached_steam_libraries, _cached_libraries_vdf_mtime
@@ -775,7 +771,7 @@ def ensure_steam_library(
         _cached_libraries_vdf_mtime = None
         invalidate_steam_env_cache()
 
-        logger.info(f"Registered new Steam library in libraryfolders.vdf at index {next_idx}: {real_path}")
+        logger.info(tr('Registered new Steam library in libraryfolders.vdf at index {0}: {1}').format(next_idx, real_path))
 
         if notify_if_steam_running and is_steam_running() and real_path not in _notified_steam_restart_paths:
             _notified_steam_restart_paths.add(real_path)
@@ -784,7 +780,7 @@ def ensure_steam_library(
         return next_idx
 
     except Exception as e:
-        logger.warning(f"ensure_steam_library failed for {real_path}: {e}")
+        logger.warning(tr('ensure_steam_library failed for {0}: {1}').format(real_path, e))
         return None
 
 
@@ -816,10 +812,10 @@ def dispatch_steam_url(url: str) -> bool:
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
             )
-            logger.info(f"[SteamDispatch] Successfully dispatched URL via {cmd[0]}: {url}")
+            logger.info(tr('[SteamDispatch] Successfully dispatched URL via {0}: {1}').format(cmd[0], url))
             return True
     except Exception as e:
-        logger.warning(f"[SteamDispatch] Failed to dispatch Steam URL {url}: {e}")
+        logger.warning(tr('[SteamDispatch] Failed to dispatch Steam URL {0}: {1}').format(url, e))
     return False
 
 
@@ -838,7 +834,7 @@ def slssteam_api_send(command: str) -> bool:
         from utils.slssteam_integration import _slssteam_api_send
         return _slssteam_api_send(command)
     except Exception as e:
-        logger.debug(f"slssteam_api_send fallback failed: {e}")
+        logger.debug(tr('slssteam_api_send fallback failed: {0}').format(e))
         return False
 
 
@@ -855,7 +851,7 @@ def fix_greenluma_offline_mode():
         from utils.settings import get_settings
         from utils.yaml_config_manager import is_greenluma_wrapper_mode_enabled
     except ImportError as _silent_err:
-        logger.debug("[steam_helpers] fix_greenluma_offline_mode: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[steam_helpers] fix_greenluma_offline_mode: ignored %s"), _silent_err, exc_info=False)
         return
 
     settings = get_settings()
@@ -890,12 +886,12 @@ def fix_greenluma_offline_mode():
             with open(login_file, "w", encoding="utf-8") as f:
                 vdf.dump(data, f)
             logger.info(
-                "Fixed WantsOfflineMode in loginusers.vdf to prevent GreenLuma issues"
+                tr("Fixed WantsOfflineMode in loginusers.vdf to prevent GreenLuma issues")
             )
     except ImportError:
-        logger.warning("vdf library not installed, cannot fix offline mode")
+        logger.warning(tr('vdf library not installed, cannot fix offline mode'))
     except OSError as e:
-        logger.error(f"Failed to fix offline mode: {e}")
+        logger.error(tr('Failed to fix offline mode: {0}').format(e))
 
 
 def find_next_applist_number(app_list_dir):
@@ -913,7 +909,7 @@ def find_next_applist_number(app_list_dir):
                 if num > max_num:
                     max_num = num
     except OSError as e:
-        logger.error(f"Error scanning AppList directory: {e}")
+        logger.error(tr('Error scanning AppList directory: {0}').format(e))
 
     return max_num + 1
 
@@ -933,10 +929,10 @@ def app_id_exists_in_applist(app_list_dir, app_id_to_check):
                         if content == app_id_to_check:
                             return True
                 except (OSError, UnicodeDecodeError) as _silent_err:
-                    logger.debug("[steam_helpers] app_id_exists_in_applist: ignored %s", _silent_err, exc_info=False)
+                    logger.debug(tr("[steam_helpers] app_id_exists_in_applist: ignored %s"), _silent_err, exc_info=False)
                     continue
     except OSError as _silent_err:
-        logger.debug("[steam_helpers] app_id_exists_in_applist: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[steam_helpers] app_id_exists_in_applist: ignored %s"), _silent_err, exc_info=False)
 
 
 def get_most_recent_steam_id() -> Optional[str]:
@@ -1015,10 +1011,10 @@ def get_most_recent_steam_id() -> Optional[str]:
                 key=lambda u: (u["auto_login"], u["most_recent"], u["timestamp"]),
                 reverse=True,
             )
-            logger.debug(f"get_most_recent_steam_id: found {users[0]['steam_id']} from {path}")
+            logger.debug(tr('get_most_recent_steam_id: found {0} from {1}').format(users[0]['steam_id'], path))
             return users[0]["steam_id"]
         except Exception as e:
-            logger.error(f"Error parsing loginusers.vdf at {path}: {e}")
+            logger.error(tr('Error parsing loginusers.vdf at {0}: {1}').format(path, e))
 
-    logger.warning("get_most_recent_steam_id: loginusers.vdf not found in any known location")
+    logger.warning(tr('get_most_recent_steam_id: loginusers.vdf not found in any known location'))
     return None

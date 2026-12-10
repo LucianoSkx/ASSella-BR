@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ try:
     import psutil
 except ImportError:
     logging.critical(
-        "Failed to import 'psutil'. Pausing/resuming downloads will not work."
+        tr("Failed to import 'psutil'. Pausing/resuming downloads will not work.")
     )
     psutil = None
 
@@ -136,7 +137,7 @@ class DownloadDepotsTask(QObject):
         """
         Main execution method to download selected depots.
         """
-        logger.info(f"Download task starting for {len(selected_depots)} depots.")
+        logger.info(tr('Download task starting for {0} depots.').format(len(selected_depots)))
         self.game_data = game_data
         self.dest_path = dest_path
         self._terminal_signal_emitted = False
@@ -150,7 +151,7 @@ class DownloadDepotsTask(QObject):
                 self.progress.emit(
                     "ERROR: .NET 9 runtime is required and could not be installed automatically."
                 )
-                logger.critical(".NET 9 runtime not available")
+                logger.critical(tr('.NET 9 runtime not available'))
                 self._emit_error((RuntimeError, ".NET 9 runtime not available", None))
                 return
 
@@ -162,7 +163,7 @@ class DownloadDepotsTask(QObject):
                     proxy_url = self._setup_stealth_proxy(settings, failover_from=failover_from)
                     break
                 except Exception as e:
-                    logger.warning(f"[DownloadDepotsTask] Stealth proxy setup failed: {e}")
+                    logger.warning(tr('[DownloadDepotsTask] Stealth proxy setup failed: {0}').format(e))
                     if not self._is_running:
                         self._emit_completed()
                         return
@@ -180,12 +181,12 @@ class DownloadDepotsTask(QObject):
                     else:
                         self._is_running = False
                         self.progress.emit("Download cancelled due to stealth connection failure.")
-                        logger.info(f"[DownloadDepotsTask] User cancelled download on stealth failure: {e}")
+                        logger.info(tr('[DownloadDepotsTask] User cancelled download on stealth failure: {0}').format(e))
                         self._emit_error((InterruptedError, "Download cancelled due to stealth connection failure.", None))
                         return
 
             if not self._is_running:
-                logger.info("[DownloadDepotsTask] Download task stopped during stealth setup.")
+                logger.info(tr("[DownloadDepotsTask] Download task stopped during stealth setup."))
                 self._emit_completed()
                 return
 
@@ -216,14 +217,14 @@ class DownloadDepotsTask(QObject):
             self.completed_so_far_for_this_job = 0
 
             logger.info(
-                f"Task tracking total download size: {self.total_download_size_for_this_job} bytes"
+                tr('Task tracking total download size: {0} bytes').format(self.total_download_size_for_this_job)
             )
 
             # Track sidecar writes across all depots — determines DD_DELTA vs DD_FULL
             _sidecar_written_count = 0
             for i, current_cmd in enumerate(commands):
                 if not self._is_running:
-                    logger.info("Download task stopping before next depot.")
+                    logger.info(tr("Download task stopping before next depot."))
                     break
 
                 try:
@@ -245,7 +246,7 @@ class DownloadDepotsTask(QObject):
 
                 return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                 if not self._is_running:
-                    logger.info("Download task stopping because stop() was called.")
+                    logger.info(tr("Download task stopping because stop() was called."))
                     self._emit_completed()
                     return
 
@@ -263,7 +264,7 @@ class DownloadDepotsTask(QObject):
                     commands[i] = current_cmd
                     return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                     if not self._is_running:
-                        logger.info("Download task stopping because stop() was called.")
+                        logger.info(tr("Download task stopping because stop() was called."))
                         self._emit_completed()
                         return
 
@@ -277,7 +278,7 @@ class DownloadDepotsTask(QObject):
 
                     if is_stealth_dropped:
                         net_err = self._current_depot_network_error or "Stealth connection dropped or timed out mid-download."
-                        logger.warning(f"[DownloadDepotsTask] Mid-flight stealth error on depot {depot_id}: {net_err}")
+                        logger.warning(tr('[DownloadDepotsTask] Mid-flight stealth error on depot {0}: {1}').format(depot_id, net_err))
 
                         # 2a. Attempt automatic pool rotation failover if rotation is enabled
                         rotation_on = settings.value("stealth_rotation_enabled", False, type=bool)
@@ -300,18 +301,18 @@ class DownloadDepotsTask(QObject):
                                     self.progress.emit(f"Failed over to new stealth endpoint: {active_url}. Resuming depot {depot_id}...")
                                     return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                                     if not self._is_running:
-                                        logger.info("Download task stopping because stop() was called.")
+                                        logger.info(tr("Download task stopping because stop() was called."))
                                         self._emit_completed()
                                         return
                                     if return_code == 0:
                                         failed_over = True
                             except Exception as failover_err:
-                                logger.warning(f"[DownloadDepotsTask] Stealth pool failover failed: {failover_err}")
+                                logger.warning(tr('[DownloadDepotsTask] Stealth pool failover failed: {0}').format(failover_err))
 
                         # 2b. If rotation failed or is disabled, prompt user with modal fallback
                         if not failed_over and return_code != 0:
                             if not self._is_running:
-                                logger.info("Download task stopping because stop() was called.")
+                                logger.info(tr("Download task stopping because stop() was called."))
                                 self._emit_completed()
                                 return
                             from utils.kuroko import prompt_stealth_fallback
@@ -333,11 +334,11 @@ class DownloadDepotsTask(QObject):
                                         current_cmd = commands[i]
                                         return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                                         if not self._is_running:
-                                            logger.info("Download task stopping because stop() was called.")
+                                            logger.info(tr("Download task stopping because stop() was called."))
                                             self._emit_completed()
                                             return
                                 except Exception as retry_err:
-                                    logger.warning(f"[DownloadDepotsTask] Stealth retry failed: {retry_err}")
+                                    logger.warning(tr('[DownloadDepotsTask] Stealth retry failed: {0}').format(retry_err))
                             elif user_action == "direct":
                                 self.progress.emit(f"Stealth dropped mid-download. Proceeding directly (non-stealth) for depot {depot_id}...")
                                 self._cleanup_stealth_proxy()
@@ -351,13 +352,13 @@ class DownloadDepotsTask(QObject):
                                 current_cmd = commands[i]
                                 return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                                 if not self._is_running:
-                                    logger.info("Download task stopping because stop() was called.")
+                                    logger.info(tr("Download task stopping because stop() was called."))
                                     self._emit_completed()
                                     return
                             else:
                                 self._is_running = False
                                 self.progress.emit("Download cancelled due to stealth connection failure.")
-                                logger.info(f"[DownloadDepotsTask] Download cancelled by user after stealth drop: {net_err}")
+                                logger.info(tr('[DownloadDepotsTask] Download cancelled by user after stealth drop: {0}').format(net_err))
                                 self._cleanup_temp_files()
                                 self._emit_error((InterruptedError, "Download cancelled due to stealth connection failure.", None))
                                 return
@@ -427,7 +428,7 @@ class DownloadDepotsTask(QObject):
                         while self._is_running and time.time() < _t_end:
                             time.sleep(0.25)
                         if not self._is_running:
-                            logger.info("Download task stopping because stop() was called.")
+                            logger.info(tr("Download task stopping because stop() was called."))
                             self._emit_completed()
                             return
                         retry_cmd = [arg for arg in current_cmd if arg != "-use-lancache"]
@@ -435,7 +436,7 @@ class DownloadDepotsTask(QObject):
                         commands[i] = current_cmd
                         return_code = self._execute_depot_cmd(current_cmd, creation_flags, depot_id)
                         if not self._is_running:
-                            logger.info("Download task stopping because stop() was called.")
+                            logger.info(tr("Download task stopping because stop() was called."))
                             self._emit_completed()
                             return
                         _cur_pct = self._dl_last_pct if self._dl_last_pct is not None else (
@@ -483,7 +484,7 @@ class DownloadDepotsTask(QObject):
                                 if os.path.exists(bad_p):
                                     os.remove(bad_p)
                             except OSError as rm_err:
-                                logger.debug(f"[DownloadDepotsTask] Could not remove {bad_p}: {rm_err}")
+                                logger.debug(tr('[DownloadDepotsTask] Could not remove {0}: {1}').format(bad_p, rm_err))
 
                         try:
                             from core import morrenus_api
@@ -506,28 +507,28 @@ class DownloadDepotsTask(QObject):
                                         mf.write(clean_bytes)
                                     recovered_manifest = True
                                     self.progress.emit(f"Successfully re-fetched clean manifest for depot {depot_id} via wudrm/Steam CDN. Retrying download...")
-                                    logger.info(f"[DownloadDepotsTask] Re-fetched clean manifest for depot {depot_id} ({len(clean_bytes)} bytes)")
+                                    logger.info(tr('[DownloadDepotsTask] Re-fetched clean manifest for depot {0} ({1} bytes)').format(depot_id, len(clean_bytes)))
                                 else:
                                     _, v_err = validate_manifest_reason(clean_bytes)
                                     self._current_depot_last_recovery_err = f"Re-fetched manifest failed validation ({v_err})"
-                                    logger.error(f"[DownloadDepotsTask] Re-fetched manifest for depot {depot_id} is invalid: {v_err}")
+                                    logger.error(tr('[DownloadDepotsTask] Re-fetched manifest for depot {0} is invalid: {1}').format(depot_id, v_err))
                             else:
                                 self._current_depot_last_recovery_err = gen_err or "Unknown recovery error"
-                                logger.error(f"[DownloadDepotsTask] wudrm manifest recovery failed for depot {depot_id}: {gen_err}")
+                                logger.error(tr('[DownloadDepotsTask] wudrm manifest recovery failed for depot {0}: {1}').format(depot_id, gen_err))
                         except Exception as _rec_e:
                             self._current_depot_last_recovery_err = str(_rec_e)
-                            logger.error(f"[DownloadDepotsTask] Error during wudrm manifest recovery: {_rec_e}")
+                            logger.error(tr('[DownloadDepotsTask] Error during wudrm manifest recovery: {0}').format(_rec_e))
 
                     if recovered_manifest and self._is_running:
                         retry_cmd = [arg for arg in current_cmd if arg != "-use-lancache"]
                         return_code = self._execute_depot_cmd(retry_cmd, creation_flags, depot_id)
                         if not self._is_running:
-                            logger.info("Download task stopping because stop() was called.")
+                            logger.info(tr("Download task stopping because stop() was called."))
                             self._emit_completed()
                             return
 
                 if not self._is_running:
-                    logger.info("Download task stopping because stop() was called.")
+                    logger.info(tr("Download task stopping because stop() was called."))
                     self._emit_completed()
                     return
 
@@ -596,8 +597,7 @@ class DownloadDepotsTask(QObject):
                         dl_secs = max(0.0, t1 - t0)
                         if not _auto_tune.should_learn(wire_bytes, dl_secs):
                             logger.debug(
-                                f"[DownloadDepotsTask] Auto-tune: depot {depot_id} "
-                                f"moved {wire_bytes} wire bytes in {dl_secs:.1f}s — too small to learn, holding N={used_n}"
+                                tr('[DownloadDepotsTask] Auto-tune: depot {0} moved {1} wire bytes in {2:.1f}s — too small to learn, holding N={3}').format(depot_id, wire_bytes, dl_secs, used_n)
                             )
                             self.progress.emit(
                                 f"Auto-tune: depot {depot_id} too small to measure, holding at "
@@ -624,11 +624,10 @@ class DownloadDepotsTask(QObject):
                                 f"with {used_n} chunks → next: {next_n} (cap {self._auto_cap})."
                             )
                             logger.info(
-                                f"[DownloadDepotsTask] Auto-tune: depot {depot_id} "
-                                f"{speed_bps:.0f} B/s N={used_n} errors={self._current_depot_errors} → N={next_n}"
+                                tr('[DownloadDepotsTask] Auto-tune: depot {0} {1:.0f} B/s N={2} errors={3} → N={4}').format(depot_id, speed_bps, used_n, self._current_depot_errors, next_n)
                             )
                     except Exception as _at_err:
-                        logger.debug(f"[DownloadDepotsTask] Auto-tune step failed: {_at_err}")
+                        logger.debug(tr('[DownloadDepotsTask] Auto-tune step failed: {0}').format(_at_err))
                 self._current_depot_downloaded_bytes = 0
                 self._current_depot_uncompressed_bytes = 0
                 self._last_speed_calc_time = 0.0
@@ -665,19 +664,19 @@ class DownloadDepotsTask(QObject):
                             f.write(sha1.digest())
 
                         _sidecar_written_count += 1
-                        logger.info(f"Successfully copied manifest and created SHA sidecar for depot {depot_id} to enable delta patching.")
+                        logger.info(tr('Successfully copied manifest and created SHA sidecar for depot {0} to enable delta patching.').format(depot_id))
 
                         try:
                             from utils.manifest_resolver import restore_depot_symlinks
                             restored_symlinks = restore_depot_symlinks(dest_manifest_path, self.download_dir)
                             if restored_symlinks:
-                                logger.info(f"Restored {len(restored_symlinks)} symlinks for depot {depot_id}")
+                                logger.info(tr('Restored {0} symlinks for depot {1}').format(len(restored_symlinks), depot_id))
                         except Exception as e:
-                            logger.debug(f"Failed restoring symlinks for depot {depot_id}: {e}")
+                            logger.debug(tr('Failed restoring symlinks for depot {0}: {1}').format(depot_id, e))
                     else:
-                        logger.warning(f"Manifest file not found at {manifest_file_path}, skipping delta manifest setup.")
+                        logger.warning(tr('Manifest file not found at {0}, skipping delta manifest setup.').format(manifest_file_path))
                 except Exception as e:
-                    logger.warning(f"Failed to copy manifest for depot {depot_id}: {e}", exc_info=True)
+                    logger.warning(tr('Failed to copy manifest for depot {0}: {1}').format(depot_id, e), exc_info=True)
 
             if skipped_depots:
                 # Never finalise an install with missing depots: that would write
@@ -692,7 +691,7 @@ class DownloadDepotsTask(QObject):
                 return
 
             if not self._is_running:
-                logger.info("Download task stopped before cleanup.")
+                logger.info(tr("Download task stopped before cleanup."))
                 self._emit_completed()
                 return
 
@@ -711,19 +710,19 @@ class DownloadDepotsTask(QObject):
                 "Ensure .NET Runtime is installed and 'dotnet' is in your PATH."
             )
             self.progress.emit(error_msg)
-            logger.critical(f"'{binary}' not found.")
+            logger.critical(tr("'{0}' not found.").format(binary))
             self._emit_error((FileNotFoundError, f"'{binary}' not found", None))
             raise
 
         except (OSError, subprocess.SubprocessError) as e:
             self.progress.emit(f"An unexpected error occurred during download: {e}")
-            logger.error(f"Download subprocess failed: {e}", exc_info=True)
+            logger.error(tr('Download subprocess failed: {0}').format(e), exc_info=True)
             self.process = None
             self._emit_error((type(e), str(e), None))
             raise
         except Exception as e:
             self.progress.emit(f"An unexpected error occurred during download: {e}")
-            logger.error(f"Download task failed: {e}", exc_info=True)
+            logger.error(tr('Download task failed: {0}').format(e), exc_info=True)
             self.process = None
             self._emit_error((type(e), str(e), None))
             raise
@@ -737,7 +736,7 @@ class DownloadDepotsTask(QObject):
             if not self._terminal_signal_emitted:
                 if self._is_running:
                     logger.error(
-                        "[DownloadDepotsTask] Task ended without reporting a result; emitting error."
+                        tr("[DownloadDepotsTask] Task ended without reporting a result; emitting error.")
                     )
                     self._emit_error(
                         (RuntimeError, "Download task ended without reporting a result", None)
@@ -796,7 +795,7 @@ class DownloadDepotsTask(QObject):
             try:
                 self.process.stdout.close()
             except OSError as pipe_err:
-                logger.debug(f"[DownloadDepotsTask] Pipe close error: {pipe_err}")
+                logger.debug(tr('[DownloadDepotsTask] Pipe close error: {0}').format(pipe_err))
 
         self._flush_chunk_summary()
         self._flush_log_buffer()
@@ -806,7 +805,7 @@ class DownloadDepotsTask(QObject):
                 try:
                     self.process.terminate()
                 except Exception as term_err:
-                    logger.debug(f"[DownloadDepotsTask] Terminate error: {term_err}")
+                    logger.debug(tr('[DownloadDepotsTask] Terminate error: {0}').format(term_err))
             self.process = None
             return -1
 
@@ -818,23 +817,23 @@ class DownloadDepotsTask(QObject):
                 return_code = self.process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 logger.warning(
-                    f"[DownloadDepotsTask] Process for depot {depot_id or 'unknown'} did not exit within 5s after EOF, terminating."
+                    tr('[DownloadDepotsTask] Process for depot {0} did not exit within 5s after EOF, terminating.').format(depot_id or 'unknown')
                 )
                 try:
                     self.process.terminate()
                     return_code = self.process.wait(timeout=2)
                 except subprocess.TimeoutExpired:
                     logger.warning(
-                        f"[DownloadDepotsTask] Process for depot {depot_id or 'unknown'} did not exit after SIGTERM, killing."
+                        tr('[DownloadDepotsTask] Process for depot {0} did not exit after SIGTERM, killing.').format(depot_id or 'unknown')
                     )
                     try:
                         self.process.kill()
                         return_code = self.process.wait(timeout=2)
                     except Exception as kill_err:
-                        logger.debug(f"[DownloadDepotsTask] Kill error: {kill_err}")
+                        logger.debug(tr('[DownloadDepotsTask] Kill error: {0}').format(kill_err))
                         return_code = -1
                 except Exception as wait_err:
-                    logger.debug(f"[DownloadDepotsTask] Teardown wait error: {wait_err}")
+                    logger.debug(tr('[DownloadDepotsTask] Teardown wait error: {0}').format(wait_err))
                     return_code = -1
             self.process = None
 
@@ -848,7 +847,7 @@ class DownloadDepotsTask(QObject):
                     "No valid decryption key (AccessDenied) or 0 bytes downloaded"
                 )
             logger.error(
-                f"[DownloadDepotsTask] Depot {depot_id or 'unknown'} failed download: {self._current_depot_error_reason}"
+                tr('[DownloadDepotsTask] Depot {0} failed download: {1}').format(depot_id or 'unknown', self._current_depot_error_reason)
             )
 
         return return_code
@@ -894,7 +893,7 @@ class DownloadDepotsTask(QObject):
                         line = part.decode("utf-8", errors="replace")
                         self._handle_downloader_output(line)
                     except UnicodeDecodeError as dec_err:
-                        logger.debug(f"[DownloadDepotsTask] Output decode skipped: {dec_err}")
+                        logger.debug(tr('[DownloadDepotsTask] Output decode skipped: {0}').format(dec_err))
 
         # Process remaining buffer
         if buffer:
@@ -940,7 +939,7 @@ class DownloadDepotsTask(QObject):
         try:
             os.makedirs(central_depotcache_dir, exist_ok=True)
         except Exception as e:
-            logger.error(f"Failed to create central depotcache directory: {e}")
+            logger.error(tr('Failed to create central depotcache directory: {0}').format(e))
             return
 
         try:
@@ -954,9 +953,9 @@ class DownloadDepotsTask(QObject):
                         pass
                     dst = os.path.join(central_depotcache_dir, fname)
                     shutil.copy2(src, dst)
-                    logger.info(f"Copied manifest {fname} to Steam's central depotcache")
+                    logger.info(tr("Copied manifest {0} to Steam's central depotcache").format(fname))
         except Exception as e:
-            logger.error(f"Failed to copy manifests to central depotcache: {e}")
+            logger.error(tr('Failed to copy manifests to central depotcache: {0}').format(e))
 
     def _cleanup_temp_files(self):
         """Cleans up temporary files created during the download process."""
@@ -1107,7 +1106,7 @@ class DownloadDepotsTask(QObject):
                     try:
                         self.process.terminate()
                     except Exception as term_err:
-                        logger.debug(f"[DownloadDepotsTask] Stall watchdog terminate failed: {term_err}")
+                        logger.debug(tr('[DownloadDepotsTask] Stall watchdog terminate failed: {0}').format(term_err))
                 return
 
         if (
@@ -1237,7 +1236,7 @@ class DownloadDepotsTask(QObject):
 
                         speed_display = f"Speed: {speed_str} | ETA: {eta_str}"
                         self.speed_update.emit(speed_display)
-                        logger.debug(f"Download Progress: {total_percentage}% | {speed_display} | Completed: {total_progress_bytes:.0f} bytes")
+                        logger.debug(tr('Download Progress: {0}% | {1} | Completed: {2:.0f} bytes').format(total_percentage, speed_display, total_progress_bytes))
                 else:
                     # Fallback when total download size is unannounced
                     int_percentage = int(percentage)
@@ -1305,7 +1304,7 @@ class DownloadDepotsTask(QObject):
             try:
                 os.fchmod(fd, 0o600)
             except OSError as fchmod_err:
-                logger.debug(f"[DownloadDepotsTask] fchmod error: {fchmod_err}")
+                logger.debug(tr('[DownloadDepotsTask] fchmod error: {0}').format(fchmod_err))
         with open(fd, "w", encoding="utf-8") as f:
             for depot_id in selected_depots:
                 depots_map = game_data.get("depots", {})
@@ -1326,12 +1325,11 @@ class DownloadDepotsTask(QObject):
                         key = cached_dkm_keys.get(str(depot_id))
                         if key:
                             logger.info(
-                                f"[DownloadDepotsTask] Recovered missing key for depot {depot_id} "
-                                f"from DepotKeyManager"
+                                tr('[DownloadDepotsTask] Recovered missing key for depot {0} from DepotKeyManager').format(depot_id)
                             )
                     except Exception as e:
                         logger.warning(
-                            f"[DownloadDepotsTask] Failed to query DepotKeyManager for depot {depot_id}: {e}"
+                            tr('[DownloadDepotsTask] Failed to query DepotKeyManager for depot {0}: {1}').format(depot_id, e)
                         )
 
                 # Fallback 2: If key is still missing, attempt live Hubcap API bundle download to extract fresh keys
@@ -1356,16 +1354,16 @@ class DownloadDepotsTask(QObject):
                                 cached_dkm_keys = DepotKeyManager().get_depot_keys(appid_str) or {}
                                 key = recovered_keys.get(str(depot_id))
                                 if key:
-                                    logger.info(f"[DownloadDepotsTask] Recovered fresh key for depot {depot_id} via live Hubcap bundle")
+                                    logger.info(tr('[DownloadDepotsTask] Recovered fresh key for depot {0} via live Hubcap bundle').format(depot_id))
                                     self.progress.emit(f"Successfully recovered decryption key for depot {depot_id}")
                     except Exception as fetch_err:
-                        logger.warning(f"[DownloadDepotsTask] Failed live key fetch for depot {depot_id}: {fetch_err}")
+                        logger.warning(tr('[DownloadDepotsTask] Failed live key fetch for depot {0}: {1}').format(depot_id, fetch_err))
 
                 if key:
                     f.write(f"{depot_id};{key}\n")
                 else:
                     logger.warning(
-                        f"[DownloadDepotsTask] No decryption key available for depot {depot_id}"
+                        tr('[DownloadDepotsTask] No decryption key available for depot {0}').format(depot_id)
                     )
                     self.progress.emit(
                         f"Warning: No decryption key found for depot {depot_id}. Download may fail or be skipped."
@@ -1412,7 +1410,7 @@ class DownloadDepotsTask(QObject):
                 f"(cap {self._auto_cap})."
             )
             logger.info(
-                f"[DownloadDepotsTask] Auto-tune enabled: start N={max_downloads} cap={self._auto_cap}"
+                tr('[DownloadDepotsTask] Auto-tune enabled: start N={0} cap={1}').format(max_downloads, self._auto_cap)
             )
         else:
             max_downloads = self._auto_cap
@@ -1449,11 +1447,11 @@ class DownloadDepotsTask(QObject):
                                     if len(parts) == 2 and parts[1].isdigit():
                                         manifest_id = parts[1]
                                         logger.info(
-                                            f"[DownloadDepotsTask] Recovered manifest ID {manifest_id} for depot {depot_id_str} from disk ({fn})"
+                                            tr('[DownloadDepotsTask] Recovered manifest ID {0} for depot {1} from disk ({2})').format(manifest_id, depot_id_str, fn)
                                         )
                                         break
                         except Exception as _disc_err:
-                            logger.debug(f"[DownloadDepotsTask] Error inspecting {search_dir}: {_disc_err}")
+                            logger.debug(tr('[DownloadDepotsTask] Error inspecting {0}: {1}').format(search_dir, _disc_err))
                     if manifest_id:
                         break
 
@@ -1474,10 +1472,10 @@ class DownloadDepotsTask(QObject):
                             manifest_id = m_res.get("manifest_id")
                     if manifest_id:
                         logger.info(
-                            f"[DownloadDepotsTask] Recovered manifest ID {manifest_id} for depot {depot_id_str} from Steam PICS"
+                            tr('[DownloadDepotsTask] Recovered manifest ID {0} for depot {1} from Steam PICS').format(manifest_id, depot_id_str)
                         )
                 except Exception as e:
-                    logger.warning(f"[DownloadDepotsTask] Failed Steam PICS lookup for depot {depot_id_str}: {e}")
+                    logger.warning(tr('[DownloadDepotsTask] Failed Steam PICS lookup for depot {0}: {1}').format(depot_id_str, e))
 
             if manifest_id:
                 game_data.setdefault("manifests", {})[depot_id_str] = str(manifest_id)
@@ -1522,7 +1520,7 @@ class DownloadDepotsTask(QObject):
                             mf.write(manifest_bytes)
                         self.progress.emit(f"Successfully generated single manifest: {os.path.basename(manifest_file_path)}")
                     else:
-                        logger.warning(f"Single manifest generation failed ({gen_err}). Falling back to bundle download...")
+                        logger.warning(tr('Single manifest generation failed ({0}). Falling back to bundle download...').format(gen_err))
                         import zipfile
                         app_id = appid_str
                         target_branch = game_data.get("branch") or morrenus_api.get_selected_branch(app_id)
@@ -1546,7 +1544,7 @@ class DownloadDepotsTask(QObject):
             try:
                 sanitize_manifest_file(manifest_file_path)
             except Exception as _m_san_err:
-                logger.debug(f"[DownloadDepotsTask] Failed to sanitize manifest {manifest_file_path}: {_m_san_err}")
+                logger.debug(tr('[DownloadDepotsTask] Failed to sanitize manifest {0}: {1}').format(manifest_file_path, _m_san_err))
 
             if not os.path.exists(manifest_file_path) or not is_valid_manifest(manifest_file_path):
                 _, pre_reason = validate_manifest_reason(manifest_file_path)
@@ -1578,7 +1576,7 @@ class DownloadDepotsTask(QObject):
                             em_err = f"recovered payload invalid ({v_reason})"
                 except Exception as _em_err:
                     em_err = str(_em_err)
-                    logger.debug(f"[DownloadDepotsTask] Emergency wudrm pre-check failed: {_em_err}")
+                    logger.debug(tr('[DownloadDepotsTask] Emergency wudrm pre-check failed: {0}').format(_em_err))
 
                 if not emergency_ok:
                     reason_parts = [f"Validation: {pre_reason}"]
@@ -1717,12 +1715,12 @@ class DownloadDepotsTask(QObject):
             endpoint = manager.proxy_url.split("://")[-1]
             self._proxy_info_tag = f"[via Stealth: {mode_display} ({endpoint})]"
             self.progress.emit(f"Stealth proxy active: {mode_display} ({manager.proxy_url})")
-            logger.info(f"[DownloadDepotsTask] Stealth proxy active: mode={mode_display}, endpoint={manager.proxy_url}")
+            logger.info(tr('[DownloadDepotsTask] Stealth proxy active: mode={0}, endpoint={1}').format(mode_display, manager.proxy_url))
         elif proxy_url:
             endpoint = proxy_url.split("://")[-1]
             self._proxy_info_tag = f"[via Stealth: Proxy ({endpoint})]"
             self.progress.emit(f"Routing download through custom proxy: {proxy_url}")
-            logger.info(f"[DownloadDepotsTask] Custom proxy active: {proxy_url}")
+            logger.info(tr('[DownloadDepotsTask] Custom proxy active: {0}').format(proxy_url))
         return proxy_url
 
     def _cleanup_stealth_proxy(self):
@@ -1732,13 +1730,13 @@ class DownloadDepotsTask(QObject):
         if manager is not None:
             try:
                 manager.stop()
-                logger.info("[DownloadDepotsTask] Kuroko stealth proxy stopped.")
+                logger.info(tr("[DownloadDepotsTask] Kuroko stealth proxy stopped."))
             except Exception as e:
-                logger.debug(f"[DownloadDepotsTask] Error stopping Kuroko proxy: {e}")
+                logger.debug(tr('[DownloadDepotsTask] Error stopping Kuroko proxy: {0}').format(e))
 
     def stop(self):
         """Signals the task to stop."""
-        logger.debug("Stop signal received by download task.")
+        logger.debug(tr("Stop signal received by download task."))
         self._is_running = False
         # Resume any paused (SIGSTOP) process tree before terminating so SIGTERM is handled immediately
         proc = self.process
@@ -1750,19 +1748,19 @@ class DownloadDepotsTask(QObject):
                         try:
                             p.resume()
                         except psutil.Error as ps_err:
-                            logger.debug(f"[DownloadDepotsTask] psutil resume skipped for {p.pid}: {ps_err}")
+                            logger.debug(tr('[DownloadDepotsTask] psutil resume skipped for {0}: {1}').format(p.pid, ps_err))
                 except psutil.Error as ps_err:
-                    logger.debug(f"[DownloadDepotsTask] psutil process lookup failed in stop(): {ps_err}")
+                    logger.debug(tr('[DownloadDepotsTask] psutil process lookup failed in stop(): {0}').format(ps_err))
             import signal as _sig
             if hasattr(_sig, "SIGCONT"):
                 try:
                     os.kill(proc.pid, _sig.SIGCONT)
                 except OSError as sig_err:
-                    logger.debug(f"[DownloadDepotsTask] SIGCONT skipped in stop(): {sig_err}")
+                    logger.debug(tr('[DownloadDepotsTask] SIGCONT skipped in stop(): {0}').format(sig_err))
             try:
                 proc.terminate()
             except Exception as e:
-                logger.debug(f"[DownloadDepotsTask] Error terminating process in stop(): {e}")
+                logger.debug(tr('[DownloadDepotsTask] Error terminating process in stop(): {0}').format(e))
         self._cleanup_stealth_proxy()
 
     def toggle_pause(self, pause: bool):
@@ -1770,11 +1768,11 @@ class DownloadDepotsTask(QObject):
         Pauses or resumes the download process tree.
         """
         if not psutil:
-            logger.error("psutil not found. Cannot pause or resume.")
+            logger.error(tr("psutil not found. Cannot pause or resume."))
             raise RuntimeError("psutil library is not loaded.")
 
         if not self.process:
-            logger.warning("Attempted to pause/resume, but no process is running.")
+            logger.warning(tr('Attempted to pause/resume, but no process is running.'))
             return
 
         target_action = "pausing" if pause else "resuming"
@@ -1791,18 +1789,18 @@ class DownloadDepotsTask(QObject):
                     else:
                         proc.resume()
                 except psutil.NoSuchProcess:
-                    logger.warning(f"Process {proc.pid} no longer exists. Skipping.")
+                    logger.warning(tr('Process {0} no longer exists. Skipping.').format(proc.pid))
 
             result_status = "paused" if pause else "resumed"
-            logger.info(f"Download process tree {result_status}.")
+            logger.info(tr('Download process tree {0}.').format(result_status))
 
         except psutil.NoSuchProcess:
             logger.error(
-                f"Main process {self.process.pid} not found. Cannot pause/resume."
+                tr('Main process {0} not found. Cannot pause/resume.').format(self.process.pid)
             )
             # Do not clear the handle here: the worker thread still owns it and
             # needs it to reap the child and read the remaining stdout. Clearing
             # it from another thread raced the reader and could report success.
         except psutil.Error as e:
-            logger.error(f"An error occurred while {target_action} process: {e}")
+            logger.error(tr('An error occurred while {0} process: {1}').format(target_action, e))
             raise

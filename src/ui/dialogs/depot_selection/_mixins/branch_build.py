@@ -10,6 +10,7 @@ from typing import Optional, Dict
 from PyQt6.QtWidgets import QPushButton
 
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -91,12 +92,12 @@ class BranchBuildMixin:
                                     self.current_build_id = bid
                                     self._selected_build_id = bid
                                     if hasattr(self, "builds_btn") and self.builds_btn is not None:
-                                        self.builds_btn.setText(f"Build: {bid} (Older)")
+                                        self.builds_btn.setText(tr('Build: {0} (Older)').format(bid,))
                             from utils.main_thread import post_to_main_thread
                             post_to_main_thread(_update_ui)
                             break
             except Exception as e:
-                logger.debug(f"[DepotSelection] Background build ID match failed: {e}")
+                logger.debug(tr('[DepotSelection] Background build ID match failed: {0}').format(e))
 
         import threading
         threading.Thread(target=_worker, daemon=True).start()
@@ -122,7 +123,7 @@ class BranchBuildMixin:
                 self.current_build_id = new_bid
                 self._selected_build_id = new_bid
                 if hasattr(self, "builds_btn") and self.builds_btn is not None:
-                    self.builds_btn.setText(f"Build: {new_bid}")
+                    self.builds_btn.setText(tr('Build: {0}').format(new_bid,))
 
         self._is_build_pinned = (new_branch != "public")
         if hasattr(self, "builds_btn") and self.builds_btn is not None:
@@ -147,7 +148,7 @@ class BranchBuildMixin:
                             if "manifests" in d_data:
                                 self.depots[str(did)]["manifests"] = d_data["manifests"]
             except Exception as e:
-                logger.debug(f"[DepotSelection] Could not fetch PICS depot info for branch manifests: {e}")
+                logger.debug(tr('[DepotSelection] Could not fetch PICS depot info for branch manifests: {0}').format(e))
 
         if new_branch != "public":
             for did, d_info in depots_source.items():
@@ -158,7 +159,7 @@ class BranchBuildMixin:
                     self._manifest_overrides[str(did)] = str(gid)
                     if str(did) in self.depots and isinstance(self.depots[str(did)], dict):
                         self.depots[str(did)]["manifest_id"] = str(gid)
-            logger.info(f"[DepotSelection] Branch '{new_branch}' (Build {new_bid}) manifest overrides: {self._manifest_overrides}")
+            logger.info(tr("[DepotSelection] Branch '{0}' (Build {1}) manifest overrides: {2}").format(new_branch, new_bid, self._manifest_overrides))
         else:
             for did, d_info in depots_source.items():
                 if str(did) == str(self.app_id):
@@ -167,7 +168,7 @@ class BranchBuildMixin:
                 if gid:
                     if str(did) in self.depots and isinstance(self.depots[str(did)], dict):
                         self.depots[str(did)]["manifest_id"] = str(gid)
-            logger.info(f"[DepotSelection] Switched to public branch (Build {new_bid})")
+            logger.info(tr('[DepotSelection] Switched to public branch (Build {0})').format(new_bid))
 
     def _update_build_btn_style(self):
         if getattr(self, "_is_build_pinned", False):
@@ -228,7 +229,7 @@ class BranchBuildMixin:
         if not selected_bid:
             return
         self._selected_build_id = selected_bid
-        self.builds_btn.setText(f"Build: {selected_bid}")
+        self.builds_btn.setText(tr('Build: {0}').format(selected_bid,))
         has_mid_diff = bool(patch_depots)
         if self.current_build_id and selected_bid == self.current_build_id and not has_mid_diff:
             self._is_build_pinned = False
@@ -243,7 +244,7 @@ class BranchBuildMixin:
                     self._manifest_overrides[str(did)] = str(mid)
                     if str(did) in self.depots and isinstance(self.depots[str(did)], dict):
                         self.depots[str(did)]["manifest_id"] = str(mid)
-                    logger.info(f"[DepotSelection] Overrode depot {did} manifest to {mid} for build {selected_bid}")
+                    logger.info(tr('[DepotSelection] Overrode depot {0} manifest to {1} for build {2}').format(did, mid, selected_bid))
 
     def _on_builds_clicked(self):
         first_depot = next(iter(self.depots.keys())) if self.depots else str(self.app_id)

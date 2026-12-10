@@ -46,6 +46,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.dialogs.depot_selection.dialog import DepotSelectionDialog
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -57,15 +58,15 @@ R_HEADER = Qt.ItemDataRole.UserRole + 300
 
 CAT_GAME, CAT_DLC, CAT_MUSIC, CAT_EXTRAS = "game", "dlc", "music", "extras"
 CAT_ORDER = (CAT_GAME, CAT_DLC, CAT_MUSIC, CAT_EXTRAS)
-CAT_HEADERS = {CAT_GAME: "Content", CAT_DLC: "DLC", CAT_MUSIC: "Soundtracks", CAT_EXTRAS: "Extras"}
+CAT_HEADERS = {CAT_GAME: tr("Content"), CAT_DLC: tr("DLC"), CAT_MUSIC: tr("Soundtracks"), CAT_EXTRAS: tr("Extras")}
 _MUSIC_RE = re.compile(r"\b(?:soundtrack|o\.?s\.?t\.?|music|score)\b", re.I)
 _EXTRAS_RE = re.compile(r"\b(?:art\s*-?\s*book|artbook|digital\s+(?:art|book)|wallpapers?|comic|guide|manual|making\s+of)\b", re.I)
 _TAG_PREFIX_RE = re.compile(r"^(?:\s*\[[^\]]*\]\s*)+")
 # Status prefixes the classic table puts in front of its label. Here they are
 # pills, so only these are lifted out; OS / arch / DLC / language tags stay.
+_STATUS_NAMES_EN = "Steam Owned|Unreleased|No Key|Key Ready|Awaiting Key|Missing|Checking|Recovered|Unavailable|Missing from Hubcap|Unavailable on Hubcap \\(404\\)"
 _STATUS_PREFIX_RE = re.compile(
-    r"^(?:\s*\[(?:Steam Owned|Unreleased|No Key|Key Ready|Awaiting Key|Missing|Checking|Recovered|"
-    r"Unavailable|Missing from Hubcap|Unavailable on Hubcap \(404\))\]\s*)+",
+    r"^(?:\s*\[(?:" + _STATUS_NAMES_EN + "|" + "|".join(re.escape(x) for x in (tr("Steam Owned"), tr("Unreleased"), tr("No Key"), tr("Key Ready"), tr("Awaiting Key"), tr("Missing"), tr("Checking"), tr("Recovered"), tr("Unavailable"), tr("Missing from Hubcap"), tr("Unavailable on Hubcap (404)"))) + r")\]\s*)+",
     re.I,
 )
 _SIZE_RE = re.compile(r"([\d.,]+)\s*([KMGT]?i?B)", re.I)
@@ -301,7 +302,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
                 " padding: 0; text-align: left; }}"
                 f"QPushButton:hover {{ color: {getattr(self, 'accent_color', '#a1c9fd')}; text-decoration: underline; }}"
             )
-            appid_btn.setToolTip("Copy AppID")
+            appid_btn.setToolTip(tr("Copy AppID"))
             sub.addWidget(appid_btn)
         sub.addStretch(1)
         title_col.addLayout(sub)
@@ -359,7 +360,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
             shown = fm.elidedText(name, Qt.TextElideMode.ElideRight, room) + arrow
             _set(shown)
             btn.setFixedWidth(max(72, min(self.EDITION_MAX_W, fm.horizontalAdvance(shown) + pad)))
-            btn.setToolTip(name if shown != full else "Select game edition / package")
+            btn.setToolTip(name if shown != full else tr("Select game edition / package"))
 
         btn.setText = set_text
         btn.setText(btn.text())
@@ -391,13 +392,13 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         ll = QVBoxLayout(left)
         ll.setContentsMargins(4, 8, 4, 6)   # same top margin as the right pane
         ll.setSpacing(4)
-        content_hdr = QLabel("Content")
+        content_hdr = QLabel(tr("Content"))
         content_hdr.setFixedHeight(self.HEAD_H)
         content_hdr.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; font-weight: 600; padding-left: 6px;")
         ll.addWidget(content_hdr)
         self._filter_edit = QLineEdit()
         self._filter_edit.setObjectName("csFilter")
-        self._filter_edit.setPlaceholderText("Filter content...")
+        self._filter_edit.setPlaceholderText(tr("Filter content..."))
         self._filter_edit.setFixedHeight(26)
         self._filter_edit.textChanged.connect(self._on_filter)
         self._filter_edit.setVisible(False)
@@ -422,7 +423,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         rl.setSpacing(4)
         head = QHBoxLayout()
         head.setSpacing(8)
-        self._detail_title = _ElideLabel("Depots")
+        self._detail_title = _ElideLabel(tr("Depots"))
         self._detail_title.setFixedHeight(self.HEAD_H)
         self._detail_title.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; font-weight: 600;")
         self._detail_sub = QLabel("")
@@ -473,10 +474,10 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         if len(paths) > 1 and not locked:
             from PyQt6.QtWidgets import QCheckBox
             from PyQt6.QtCore import Qt
-            self.remember_storage_chk = QCheckBox("Remember choice")
+            self.remember_storage_chk = QCheckBox(tr("Remember choice"))
             self.remember_storage_chk.setChecked(False)
             self.remember_storage_chk.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.remember_storage_chk.setToolTip("Use this library from now on without asking.\nChange it in Settings → Downloads.")
+            self.remember_storage_chk.setToolTip(tr("Use this library from now on without asking.\nChange it in Settings → Downloads."))
             self.remember_storage_chk.setStyleSheet("""
                 QCheckBox {
                     font-size: 8pt;
@@ -494,7 +495,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
 
         browse = next((b for b in self.findChildren(QPushButton) if b.text().startswith("Browse Files")), None)
         if browse is not None:
-            browse.setText("Browse files")
+            browse.setText(tr("Browse files"))
             browse.setStyleSheet(self._pill_style())
             browse.setFixedSize(self._drive_combo.width(), self._drive_combo.height())  # twin of the storage box
             bar.addWidget(browse)
@@ -532,12 +533,12 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
             combo.add_item(label, p, subtitle=sub)
             combo.setItemData(combo.count() - 1, sub, Qt.ItemDataRole.ToolTipRole)
         if not paths:
-            combo.add_item("Default location", None)
+            combo.add_item(tr("Default location"), None)
         idx = combo.findData(current) if current else 0
         combo.setCurrentIndex(max(idx, 0))
         combo.setEnabled(not locked and len(paths) > 1)
         if locked:
-            combo.setToolTip("Installed games keep their current location.")
+            combo.setToolTip(tr("Installed games keep their current location."))
         combo.blockSignals(False)
 
     def _on_drive_changed(self, idx: int) -> None:
@@ -622,7 +623,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
             tag = ""
             if owned:
                 tag = "owned"
-            elif kind == "unreleased" or "[Unreleased]" in cfg:
+            elif kind == "unreleased" or tr('[Unreleased]') in cfg:
                 tag = "unreleased"
             elif kind == "missing":
                 tag = "no key"
@@ -807,7 +808,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         lst.blockSignals(True)
         lst.clear()
 
-        everything = _Group(self.ALL_KEY, "All", CAT_GAME,
+        everything = _Group(self.ALL_KEY, tr("All"), CAT_GAME,
                             [d for g in self._groups.values() for d in g.depots])
         all_item = QListWidgetItem()
         all_item.setData(ROLE, self.ALL_KEY)
@@ -865,9 +866,9 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         name = _ElideLabel(g.name, Qt.TextElideMode.ElideRight)
         full = g.full_name or g.name
         if g.key == self.ALL_KEY:
-            name.setToolTip("Every depot of this game")
+            name.setToolTip(tr("Every depot of this game"))
         else:
-            name.setToolTip(full if g.key.startswith("name:") else f"{full}\nApp {g.key}")
+            name.setToolTip(full if g.key.startswith("name:") else tr('{0}\nApp {1}').format(full, g.key))
         name.setStyleSheet(f"color: {TEXT if sel else DIM}; font-size: 9pt; background: transparent;")
         name.setMinimumHeight(24)
         lay.addWidget(name, 1, Qt.AlignmentFlag.AlignVCenter)
@@ -902,7 +903,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
         picked = [d for d in sel if d.checked and d.tag != "license"]
         self._detail_title.setFullText("Depots")
         self._detail_sub.setText(
-            f"{len(picked)} of {len(sel)} depot{'s' if len(sel) != 1 else ''} · {_fmt_size(sum(d.size for d in picked))}"
+            tr('{0} of {1} depot{2} · {3}').format(len(picked), len(sel), 's' if len(sel) != 1 else '', _fmt_size(sum((d.size for d in picked))))
         )
 
         tbl.setRowCount(0)
@@ -970,7 +971,7 @@ class ContentDepotSelectionDialog(DepotSelectionDialog):
             lead = f"{len(picked_groups)} group{'s' if len(picked_groups) != 1 else ''} · "
         else:
             lead = ""
-        self._summary.setText(f"{lead}{len(picked)} depot{'s' if len(picked) != 1 else ''} · {_fmt_size(total)}")
+        self._summary.setText(tr('{0}{1} depot{2} · {3}').format(lead, len(picked), 's' if len(picked) != 1 else '', _fmt_size(total)))
 
     # -------------------------------------------------------- interactions
     def _on_filter(self, text: str) -> None:

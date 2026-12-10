@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import logging
 
 from PyQt6.QtCore import Qt, QTimer
@@ -150,10 +151,10 @@ class LibraryImageLoaderMixin:
                         from managers.db_manager import DatabaseManager
                         DatabaseManager().upsert_app_info(app_id, {"header_url": url})
                     except Exception as db_err:
-                        logger.debug(f"Failed to save header URL to db for {app_id}: {db_err}")
+                        logger.debug(tr('Failed to save header URL to db for {0}: {1}').format(app_id, db_err))
                 return url
             except Exception as e:
-                logger.warning(f"Header refresh failed for {app_id}: {e}")
+                logger.warning(tr('Header refresh failed for {0}: {1}').format(app_id, e))
             return None
 
         def on_complete(future_result):
@@ -164,7 +165,7 @@ class LibraryImageLoaderMixin:
 
                     post_to_main_thread(lambda: self._apply_header_refresh(app_id, url))
             except RuntimeError as e:
-                logger.debug(f"[ImageLoader] Header refresh skipped/failed for {app_id}: {e}")
+                logger.debug(tr('[ImageLoader] Header refresh skipped/failed for {0}: {1}').format(app_id, e))
 
         future = self.executor.submit(fetch_and_update)
         future.add_done_callback(on_complete)
@@ -186,4 +187,4 @@ class LibraryImageLoaderMixin:
                 )
                 fetcher.start()
         except RuntimeError as e:
-            logger.warning(f"Failed to apply header refresh: {e}")
+            logger.warning(tr('Failed to apply header refresh: {0}').format(e))

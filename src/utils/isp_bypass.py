@@ -5,6 +5,7 @@ Provides DNS-over-HTTPS (DoH) resolution and managed background Tor/SOCKS5 proxy
 strictly for Hubcap API requests (hubcapmanifest.com).
 """
 
+from utils.i18n import tr
 import atexit
 import contextlib
 import json
@@ -70,7 +71,7 @@ class TorManager:
                 s.settimeout(1.0)
                 return s.connect_ex(("127.0.0.1", port)) == 0
         except Exception as e:
-            logger.debug(f"[ISPBypass] is_proxy_active({port}) error: {e}")
+            logger.debug(tr('[ISPBypass] is_proxy_active({0}) error: {1}').format(port, e))
             return False
 
     @classmethod
@@ -95,7 +96,7 @@ class TorManager:
         global _tor_process
 
         if cls.is_proxy_active(cls.TOR_HTTP_PORT) or cls.is_proxy_active(cls.TOR_SOCKS_PORT):
-            logger.debug(f"[ISPBypass] Active Tor proxy detected on 127.0.0.1")
+            logger.debug(tr('[ISPBypass] Active Tor proxy detected on 127.0.0.1'))
             return True
 
         with _tor_lock:
@@ -103,13 +104,13 @@ class TorManager:
                 if cls.is_proxy_active(cls.TOR_HTTP_PORT) or cls.is_proxy_active(cls.TOR_SOCKS_PORT):
                     return True
                 # Zombie process running without an active listener — clean it up
-                logger.warning("[ISPBypass] Detected unresponsive Tor process without active listener. Terminating...")
+                logger.warning(tr('[ISPBypass] Detected unresponsive Tor process without active listener. Terminating...'))
                 cls.stop_tor()
 
             # Locate tor executable
             tor_path = cls._find_tor_binary()
             if not tor_path:
-                logger.warning("[ISPBypass] Tor executable not found on system or AppImage.")
+                logger.warning(tr('[ISPBypass] Tor executable not found on system or AppImage.'))
                 return False
 
             try:
@@ -131,7 +132,7 @@ class TorManager:
                     "--Log", f"notice file {log_file}"
                 ]
 
-                logger.info(f"[ISPBypass] Starting background Tor process: {' '.join(cmd)}")
+                logger.info(tr('[ISPBypass] Starting background Tor process: {0}').format(' '.join(cmd)))
                 _tor_process = subprocess.Popen(
                     cmd,
                     stdout=subprocess.DEVNULL,
@@ -144,16 +145,16 @@ class TorManager:
                     time.sleep(0.5)
                     if cls.is_proxy_active(cls.TOR_HTTP_PORT) or cls.is_proxy_active(cls.TOR_SOCKS_PORT):
                         logger.info(
-                            f"[ISPBypass] Background Tor process successfully listening on 127.0.0.1:{cls.TOR_HTTP_PORT}"
+                            tr('[ISPBypass] Background Tor process successfully listening on 127.0.0.1:{0}').format(cls.TOR_HTTP_PORT)
                         )
                         return True
 
-                logger.warning("[ISPBypass] Tor process started but listener did not open on 9080 within timeout. Terminating...")
+                logger.warning(tr('[ISPBypass] Tor process started but listener did not open on 9080 within timeout. Terminating...'))
                 cls.stop_tor()
                 return False
 
             except Exception as e:
-                logger.error(f"[ISPBypass] Failed to start background Tor process: {e}")
+                logger.error(tr('[ISPBypass] Failed to start background Tor process: {0}').format(e))
                 cls.stop_tor()
                 return False
 
@@ -164,15 +165,15 @@ class TorManager:
         with _tor_lock:
             if _tor_process:
                 try:
-                    logger.info("[ISPBypass] Terminating background Tor helper process...")
+                    logger.info(tr("[ISPBypass] Terminating background Tor helper process..."))
                     _tor_process.terminate()
                     try:
                         _tor_process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
                         _tor_process.kill()
-                    logger.info("[ISPBypass] Background Tor helper process terminated.")
+                    logger.info(tr("[ISPBypass] Background Tor helper process terminated."))
                 except Exception as e:
-                    logger.warning(f"[ISPBypass] Error terminating Tor process: {e}")
+                    logger.warning(tr('[ISPBypass] Error terminating Tor process: {0}').format(e))
                 finally:
                     _tor_process = None
 
@@ -247,7 +248,7 @@ def get_assella_proxy_token() -> str:
         if custom_tok and custom_tok.strip():
             return custom_tok.strip()
     except Exception as e:
-        logger.debug(f"[ISPBypass] Could not read custom proxy token from settings: {e}")
+        logger.debug(tr('[ISPBypass] Could not read custom proxy token from settings: {0}').format(e))
     try:
         import base64
         raw = base64.b85decode(_ASSELLA_TOKEN_SECRET.encode("ascii"))
@@ -281,7 +282,7 @@ def _process_429_response(resp: requests.Response) -> Tuple[float, str]:
         try:
             retry_after = max(1.0, float(hdr_retry))
         except (ValueError, TypeError) as e:
-            logger.debug(f"[ISPBypass] Failed to parse Retry-After header '{hdr_retry}': {e}")
+            logger.debug(tr("[ISPBypass] Failed to parse Retry-After header '{0}': {1}").format(hdr_retry, e))
 
     # 2. Check JSON payload
     try:
@@ -292,16 +293,15 @@ def _process_429_response(resp: requests.Response) -> Tuple[float, str]:
                 try:
                     retry_after = max(retry_after, float(body["retry_after"]))
                 except (ValueError, TypeError) as e:
-                    logger.debug(f"[ISPBypass] Failed to parse retry_after payload: {e}")
+                    logger.debug(tr('[ISPBypass] Failed to parse retry_after payload: {0}').format(e))
     except Exception as e:
-        logger.debug(f"[ISPBypass] Failed to parse 429 response body: {e}")
+        logger.debug(tr('[ISPBypass] Failed to parse 429 response body: {0}').format(e))
 
     with _hubcap_rate_lock:
         _hubcap_backoff_until = max(_hubcap_backoff_until, time.time() + retry_after)
 
     logger.warning(
-        f"[ISPBypass] Hubcap 429 Too Many Requests (scope: {scope}). "
-        f"Backing off for {retry_after:.1f}s. Halting multi-tier fallbacks."
+        tr('[ISPBypass] Hubcap 429 Too Many Requests (scope: {0}). Backing off for {1:.1f}s. Halting multi-tier fallbacks.').format(scope, retry_after)
     )
     return retry_after, scope
 
@@ -321,7 +321,7 @@ def _enforce_hubcap_rate_limit(max_requests: int = 3, per_seconds: float = 3.05)
         global _hubcap_backoff_until
         if _hubcap_backoff_until > now:
             sleep_needed = _hubcap_backoff_until - now
-            logger.warning(f"[ISPBypass] Hubcap 429 backoff active. Waiting {sleep_needed:.2f}s...")
+            logger.warning(tr('[ISPBypass] Hubcap 429 backoff active. Waiting {0:.2f}s...').format(sleep_needed))
             time.sleep(sleep_needed)
             now = time.time()
 
@@ -592,10 +592,10 @@ def resolve_doh(domain: str = TARGET_DOMAIN) -> Optional[str]:
             answers = data.get("Answer", [])
             ips = [a["data"] for a in answers if a.get("type") == 1]
             if ips:
-                logger.info(f"[ISPBypass] Cloudflare DoH resolved {domain} -> {ips[0]}")
+                logger.info(tr('[ISPBypass] Cloudflare DoH resolved {0} -> {1}').format(domain, ips[0]))
                 return ips[0]
     except Exception as e:
-        logger.debug(f"[ISPBypass] Cloudflare DoH failed for {domain}: {e}")
+        logger.debug(tr('[ISPBypass] Cloudflare DoH failed for {0}: {1}').format(domain, e))
 
     # 2. Try Google DoH (dns.google)
     try:
@@ -605,10 +605,10 @@ def resolve_doh(domain: str = TARGET_DOMAIN) -> Optional[str]:
             answers = data.get("Answer", [])
             ips = [a["data"] for a in answers if a.get("type") == 1]
             if ips:
-                logger.info(f"[ISPBypass] Google DoH resolved {domain} -> {ips[0]}")
+                logger.info(tr('[ISPBypass] Google DoH resolved {0} -> {1}').format(domain, ips[0]))
                 return ips[0]
     except Exception as e:
-        logger.debug(f"[ISPBypass] Google DoH failed for {domain}: {e}")
+        logger.debug(tr('[ISPBypass] Google DoH failed for {0}: {1}').format(domain, e))
 
     return None
 
@@ -645,7 +645,7 @@ def execute_hubcap_request(
     # 1. Enforce GET/HEAD only on Hubcap routes per worker policy
     method_upper = method.upper()
     if method_upper not in ("GET", "HEAD"):
-        logger.warning(f"[ISPBypass] Non-GET/HEAD method '{method}' requested on Hubcap route: {url}")
+        logger.warning(tr("[ISPBypass] Non-GET/HEAD method '{0}' requested on Hubcap route: {1}").format(method, url))
 
     # 2. Attach X-Assella-Token to every Hubcap request that can go through the worker
     headers = dict(headers or {})
@@ -727,7 +727,7 @@ def execute_hubcap_request(
     # 1. Tier 1: Direct connection
     if use_direct:
         try:
-            logger.debug(f"[ISPBypass] Trying direct request to {url}")
+            logger.debug(tr('[ISPBypass] Trying direct request to {0}').format(url))
             probe_timeout = min(timeout, _DIRECT_PROBE_TIMEOUT)
             resp = session.request(method, url, headers=headers, params=params, timeout=probe_timeout, stream=stream)
             connection_status = "Direct"
@@ -749,7 +749,7 @@ def execute_hubcap_request(
         ) as e:
             _direct_connection_failed = True
             _last_direct_check_time = now
-            logger.warning(f"[ISPBypass] Direct request to {url} failed: {e}. Initiating automatic DoH fallback...")
+            logger.warning(tr('[ISPBypass] Direct request to {0} failed: {1}. Initiating automatic DoH fallback...').format(url, e))
 
     # Tiers 2-4: bypass TLS verification for circumvention proxies
     bypass_kwargs = {"verify": False}
@@ -758,7 +758,7 @@ def execute_hubcap_request(
     resolved_ip = resolve_doh(TARGET_DOMAIN)
     if resolved_ip:
         try:
-            logger.info(f"[ISPBypass] Attempting request via DoH IP override ({resolved_ip})...")
+            logger.info(tr('[ISPBypass] Attempting request via DoH IP override ({0})...').format(resolved_ip))
             doh_headers = dict(headers or {})
             if "User-Agent" not in doh_headers:
                 try:
@@ -775,17 +775,17 @@ def execute_hubcap_request(
             if not stream and is_html_or_blocked_payload(resp):
                 raise requests.exceptions.ConnectionError("DoH request returned empty or HTML payload.")
 
-            logger.info(f"[ISPBypass] DoH request to {url} SUCCESSFUL!")
+            logger.info(tr('[ISPBypass] DoH request to {0} SUCCESSFUL!').format(url))
             return resp
         except HubcapRateLimitError:
             raise
         except Exception as doh_err:
-            logger.warning(f"[ISPBypass] DoH request failed: {doh_err}. Initiating Wirecutter fallback...")
+            logger.warning(tr('[ISPBypass] DoH request failed: {0}. Initiating Wirecutter fallback...').format(doh_err))
 
     # 3. Tier 3: Wirecutter Cloudflare Worker Proxy Fallback
     try:
         worker_url = rewrite_url_for_wirecutter(url)
-        logger.info(f"[ISPBypass] Attempting request via Wirecutter/Worker proxy: {worker_url}...")
+        logger.info(tr('[ISPBypass] Attempting request via Wirecutter/Worker proxy: {0}...').format(worker_url))
         resp = session.request(
             method, worker_url, headers=headers, params=params,
             timeout=timeout + 3, stream=stream, **bypass_kwargs
@@ -794,18 +794,18 @@ def execute_hubcap_request(
         _check_and_raise_for_status(resp)
         if not stream and is_html_or_blocked_payload(resp):
             raise requests.exceptions.ConnectionError("Wirecutter request returned empty or HTML payload.")
-        logger.info(f"[ISPBypass] Wirecutter request to {worker_url} SUCCESSFUL!")
+        logger.info(tr('[ISPBypass] Wirecutter request to {0} SUCCESSFUL!').format(worker_url))
         return resp
     except HubcapRateLimitError:
         raise
     except Exception as wc_err:
-        logger.warning(f"[ISPBypass] Wirecutter proxy request failed: {wc_err}. Initiating Tor fallback...")
+        logger.warning(tr('[ISPBypass] Wirecutter proxy request failed: {0}. Initiating Tor fallback...').format(wc_err))
 
     # 4. Tier 4: Tor HTTP Tunnel Proxy Fallback (last resort)
     if TorManager.start_tor_if_needed():
         try:
             tor_proxies = TorManager.get_tor_proxies()
-            logger.info(f"[ISPBypass] Attempting request via Tor (127.0.0.1:{TorManager.TOR_HTTP_PORT})...")
+            logger.info(tr('[ISPBypass] Attempting request via Tor (127.0.0.1:{0})...').format(TorManager.TOR_HTTP_PORT))
             resp = session.request(
                 method, url, headers=headers, params=params, proxies=tor_proxies,
                 timeout=timeout + 5, stream=stream, **bypass_kwargs
@@ -814,12 +814,12 @@ def execute_hubcap_request(
             _check_and_raise_for_status(resp)
             if not stream and is_html_or_blocked_payload(resp):
                 raise requests.exceptions.ConnectionError("Tor request returned empty or HTML payload.")
-            logger.info(f"[ISPBypass] Tor request to {url} SUCCESSFUL!")
+            logger.info(tr('[ISPBypass] Tor request to {0} SUCCESSFUL!').format(url))
             return resp
         except HubcapRateLimitError:
             raise
         except Exception as tor_err:
-            logger.error(f"[ISPBypass] Tor request failed: {tor_err}")
+            logger.error(tr('[ISPBypass] Tor request failed: {0}').format(tor_err))
 
     # If all fallbacks failed, raise connection error
     connection_status = "Offline"

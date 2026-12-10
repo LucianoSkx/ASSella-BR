@@ -39,6 +39,7 @@ from utils.kuroko import (
 from utils.main_thread import post_to_main_thread
 from utils.paths import Paths
 from utils.task_runner import TaskRunner
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +126,7 @@ def create_stealth_subtab(dialog) -> QWidget:
                 elif hasattr(mw, "refresh_system_status"):
                     mw.refresh_system_status()
         except Exception as e:
-            logger.debug(f"[StealthTab] Error refreshing visor: {e}")
+            logger.debug(tr('[StealthTab] Error refreshing visor: {0}').format(e))
 
     # Hidden/internal line edit to preserve legacy setting getters
     dialog.stealth_proxy_wg_edit = QLineEdit()
@@ -148,7 +149,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     # Header Row
     routing_hdr = QHBoxLayout()
     routing_hdr.setContentsMargins(0, 0, 0, 0)
-    routing_title = QLabel("Stealth Routing (beta)")
+    routing_title = QLabel(tr("Stealth Routing (beta)"))
     routing_title.setStyleSheet(f"font-size: 9.5pt; font-weight: bold; color: {accent_color}; border: none; background: transparent;")
     routing_hdr.addWidget(routing_title)
     routing_hdr.addStretch()
@@ -156,11 +157,11 @@ def create_stealth_subtab(dialog) -> QWidget:
 
     # Master Toggle (The on/off switch for the entire stealth pipeline)
     dialog.enable_stealth_proxy_checkbox = create_checkbox_setting(
-        "Route Depot Downloads Through Proxy / VPN",
+        tr('Route Depot Downloads Through Proxy / VPN'),
         "enable_stealth_proxy",
         False,
         dialog,
-        "Routes DepotDownloader through an encrypted tunnel or proxy. Stops downloads immediately if disconnected.",
+        tr('Routes DepotDownloader through an encrypted tunnel or proxy. Stops downloads immediately if disconnected.'),
     )
     card_routing_layout.addWidget(dialog.enable_stealth_proxy_checkbox)
 
@@ -172,11 +173,11 @@ def create_stealth_subtab(dialog) -> QWidget:
 
     # Multi-Endpoint Rotation Toggle
     dialog.stealth_rotation_checkbox = create_checkbox_setting(
-        "Enable Multi-Endpoint Rotation & Auto-Failover",
+        tr('Enable Multi-Endpoint Rotation & Auto-Failover'),
         "stealth_rotation_enabled",
         False,
         dialog,
-        "Pool multiple endpoints (WARP, WireGuard profiles, custom proxies) with automatic dead-peer failover and speed benchmarking.",
+        tr('Pool multiple endpoints (WARP, WireGuard profiles, custom proxies) with automatic dead-peer failover and speed benchmarking.'),
     )
     card_sub_options_layout.addWidget(dialog.stealth_rotation_checkbox)
 
@@ -189,10 +190,10 @@ def create_stealth_subtab(dialog) -> QWidget:
     benchmark_btn_row = QHBoxLayout()
     benchmark_btn_row.setSpacing(10)
 
-    benchmark_all_btn = QPushButton("Benchmark All")
+    benchmark_all_btn = QPushButton(tr("Benchmark All"))
     benchmark_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     benchmark_all_btn.setFixedHeight(26)
-    benchmark_all_btn.setToolTip("Sequentially measures ping & 5 MB burst throughput across all active candidates")
+    benchmark_all_btn.setToolTip(tr("Sequentially measures ping & 5 MB burst throughput across all active candidates"))
     benchmark_all_btn.setStyleSheet(f"""
         QPushButton {{
             background-color: rgba(255, 255, 255, 0.08);
@@ -278,8 +279,8 @@ def create_stealth_subtab(dialog) -> QWidget:
     ):
         if state == "testing":
             btn.setEnabled(False)
-            btn.setText("Testing...")
-            btn.setToolTip("Benchmarking latency and 5 MB burst throughput...")
+            btn.setText(tr('Testing...'))
+            btn.setToolTip(tr("Benchmarking latency and 5 MB burst throughput..."))
             btn.setStyleSheet("""
                 QPushButton {
                     background-color: #3b4261;
@@ -300,7 +301,7 @@ def create_stealth_subtab(dialog) -> QWidget:
                 }
             """)
             if ip_lbl:
-                ip_lbl.setText("Testing...")
+                ip_lbl.setText(tr('Testing...'))
                 ip_lbl.setStyleSheet("color: #e0af68; font-size: 8pt; font-weight: 500; border: none; background: transparent;")
         elif state == "ok":
             btn.setEnabled(True)
@@ -340,13 +341,13 @@ def create_stealth_subtab(dialog) -> QWidget:
             if ip_lbl:
                 ip_summary = _extract_ip_summary(exit_label)
                 ip_lbl.setText(ip_summary)
-                ip_lbl.setToolTip(f"Exit IP: {exit_label}")
+                ip_lbl.setToolTip(tr('Exit IP: {0}').format(exit_label,))
                 ip_lbl.setStyleSheet("color: #81C784; font-size: 8pt; font-weight: 500; border: none; background: transparent;")
         elif state == "error":
             btn.setEnabled(True)
-            btn.setText("Failed")
+            btn.setText(tr("Failed"))
             err = err_msg or "Connection verification failed"
-            btn.setToolTip(f"{err}\n\n(Click to retry)")
+            btn.setToolTip(tr('{0}\n\n(Click to retry)').format(err,))
             btn.setStyleSheet("""
                 QPushButton {
                     background-color: #5c1d1d;
@@ -373,8 +374,8 @@ def create_stealth_subtab(dialog) -> QWidget:
                 ip_lbl.setText("")
         else:
             btn.setEnabled(True)
-            btn.setText("Test")
-            btn.setToolTip("Test connection and benchmark speed")
+            btn.setText(tr("Test"))
+            btn.setToolTip(tr("Test connection and benchmark speed"))
             btn.setStyleSheet(f"""
                 QPushButton {{
                     background-color: rgba(255, 255, 255, 0.08);
@@ -437,13 +438,13 @@ def create_stealth_subtab(dialog) -> QWidget:
     warp_hdr = QHBoxLayout()
     warp_hdr.setSpacing(10)
 
-    warp_radio = QRadioButton("Cloudflare WARP (Automatic Userspace VPN)")
+    warp_radio = QRadioButton(tr("Cloudflare WARP (Automatic Userspace VPN)"))
     warp_radio.setCursor(Qt.CursorShape.PointingHandCursor)
     warp_radio.setStyleSheet("font-size: 9.5pt; font-weight: bold; color: #FFFFFF;")
     single_mode_group.addButton(warp_radio)
     warp_hdr.addWidget(warp_radio)
 
-    warp_check = QCheckBox("Cloudflare WARP (Automatic Userspace VPN)")
+    warp_check = QCheckBox(tr("Cloudflare WARP (Automatic Userspace VPN)"))
     warp_check.setCursor(Qt.CursorShape.PointingHandCursor)
     warp_check.setStyleSheet("font-size: 9.5pt; font-weight: bold; color: #FFFFFF;")
     warp_check.setChecked(dialog.settings.value("stealth_pool_warp", True, type=bool))
@@ -452,12 +453,12 @@ def create_stealth_subtab(dialog) -> QWidget:
 
     warp_hdr.addStretch()
 
-    warp_badge = QLabel("Built-in")
+    warp_badge = QLabel(tr('Built-in'))
     warp_badge.setStyleSheet("background-color: rgba(129, 199, 132, 0.15); border: 1px solid rgba(129, 199, 132, 0.4); border-radius: 4px; padding: 2px 6px; font-size: 7.5pt; font-weight: bold; color: #81C784;")
     warp_hdr.addWidget(warp_badge)
     card_warp_layout.addLayout(warp_hdr)
 
-    warp_desc = QLabel("Routes through free Cloudflare WARP servers.")
+    warp_desc = QLabel(tr("Routes through free Cloudflare WARP servers."))
     warp_desc.setWordWrap(True)
     warp_desc.setStyleSheet("color: #AAAAAA; font-size: 8.5pt;")
     card_warp_layout.addWidget(warp_desc)
@@ -466,14 +467,14 @@ def create_stealth_subtab(dialog) -> QWidget:
     warp_act_row.setSpacing(8)
     warp_act_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-    warp_test_btn = QPushButton("Test")
+    warp_test_btn = QPushButton(tr("Test"))
     warp_test_btn.setFixedSize(100, 26)
     warp_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    reset_warp_btn = QPushButton("Reset Key")
+    reset_warp_btn = QPushButton(tr("Reset Key"))
     reset_warp_btn.setFixedSize(100, 26)
     reset_warp_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    reset_warp_btn.setToolTip("Re-registers a fresh Cloudflare WARP identity if connection stalls or gets rate-limited")
+    reset_warp_btn.setToolTip(tr("Re-registers a fresh Cloudflare WARP identity if connection stalls or gets rate-limited"))
     reset_warp_btn.setStyleSheet(f"""
         QPushButton {{
             background-color: rgba(255, 255, 255, 0.05);
@@ -525,7 +526,7 @@ def create_stealth_subtab(dialog) -> QWidget:
 
     def _on_reset_warp():
         reset_warp_btn.setEnabled(False)
-        reset_warp_btn.setText("Resetting...")
+        reset_warp_btn.setText(tr('Resetting...'))
 
         def _bg_reset():
             from utils.kuroko import get_or_create_warp_config
@@ -534,14 +535,14 @@ def create_stealth_subtab(dialog) -> QWidget:
 
         def _on_reset_done(result):
             reset_warp_btn.setEnabled(True)
-            reset_warp_btn.setText("Reset Key")
+            reset_warp_btn.setText(tr("Reset Key"))
             if isinstance(result, tuple) and len(result) == 5:
                 ok, exit_label, ping_ms, speed_mbps, err_msg = result
                 _update_test_button_state(warp_test_btn, "ok" if ok else "error", exit_label, ping_ms, speed_mbps, err_msg, ip_lbl=warp_ip_lbl)
 
         worker = dialog._stealth_task_runner.run(_bg_reset)
         worker.finished.connect(_on_reset_done)
-        worker.error.connect(lambda _e: (reset_warp_btn.setEnabled(True), reset_warp_btn.setText("Reset Key")))
+        worker.error.connect(lambda _e: (reset_warp_btn.setEnabled(True), reset_warp_btn.setText(tr("Reset Key"))))
 
     reset_warp_btn.clicked.connect(_on_reset_warp)
 
@@ -557,13 +558,13 @@ def create_stealth_subtab(dialog) -> QWidget:
     wg_hdr = QHBoxLayout()
     wg_hdr.setSpacing(10)
 
-    wg_title = QLabel("WireGuard")
+    wg_title = QLabel(tr("WireGuard"))
     wg_title.setStyleSheet(f"font-size: 9.5pt; font-weight: bold; color: {accent_color}; border: none; background: transparent;")
     wg_hdr.addWidget(wg_title)
     wg_hdr.addStretch()
     card_wg_layout.addLayout(wg_hdr)
 
-    wg_desc = QLabel("Import your VPN/proxy/SOCKS5 config files.")
+    wg_desc = QLabel(tr("Import your VPN/proxy/SOCKS5 config files."))
     wg_desc.setWordWrap(True)
     wg_desc.setStyleSheet("color: #AAAAAA; font-size: 8.5pt;")
     card_wg_layout.addWidget(wg_desc)
@@ -582,9 +583,9 @@ def create_stealth_subtab(dialog) -> QWidget:
     def _on_add_conf():
         path, _ = ThemedFileDialog.getOpenFileName(
             dialog,
-            "Import WireGuard Configuration",
+            tr("Import WireGuard Configuration"),
             os.path.expanduser("~"),
-            "WireGuard Config (*.conf);;All Files (*)",
+            tr("WireGuard Config (*.conf);;All Files (*)"),
         )
         if path:
             imported = WireguardProfileManager.import_profile(path)
@@ -599,7 +600,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     def _on_import_folder():
         folder = ThemedFileDialog.getExistingDirectory(
             dialog,
-            "Select Folder with WireGuard Configurations",
+            tr("Select Folder with WireGuard Configurations"),
             os.path.expanduser("~"),
         )
         if folder and os.path.isdir(folder):
@@ -618,15 +619,15 @@ def create_stealth_subtab(dialog) -> QWidget:
                 _trigger_visor_refresh()
                 ThemedMessageBox.information(
                     dialog,
-                    "Profiles Imported",
-                    f"Successfully imported {imported_count} WireGuard configuration(s).",
+                    tr("Profiles Imported"),
+                    tr('Successfully imported {0} WireGuard configuration(s).').format(imported_count,),
                 )
 
     def _on_delete_profile(profile_fname: str):
         confirmed = ThemedMessageBox.question(
             dialog,
-            "Delete Profile",
-            f"Are you sure you want to delete WireGuard configuration '{profile_fname}'?",
+            tr("Delete Profile"),
+            tr("Are you sure you want to delete WireGuard configuration '{0}'?").format(profile_fname,),
         )
         if confirmed:
             WireguardProfileManager.delete_profile(profile_fname)
@@ -670,7 +671,7 @@ def create_stealth_subtab(dialog) -> QWidget:
         is_rot = dialog.stealth_rotation_checkbox.isChecked()
 
         if not profiles:
-            empty_lbl = QLabel("No WireGuard profiles imported yet.")
+            empty_lbl = QLabel(tr("No WireGuard profiles imported yet."))
             empty_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.4); font-size: 8.5pt; font-style: italic; padding: 4px 6px;")
             profiles_layout.addWidget(empty_lbl)
         else:
@@ -720,7 +721,7 @@ def create_stealth_subtab(dialog) -> QWidget:
                 r_lay.addWidget(p_check, 1)
 
                 # Dynamic Test Button (Hubcap style)
-                p_test_btn = QPushButton("Test")
+                p_test_btn = QPushButton(tr("Test"))
                 p_test_btn.setFixedSize(100, 26)
                 p_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -748,13 +749,13 @@ def create_stealth_subtab(dialog) -> QWidget:
                 # Delete Button with trash icon
                 p_del_btn = QPushButton()
                 p_del_btn.setFixedSize(26, 26)
-                p_del_btn.setToolTip(f"Remove profile '{fname}'")
+                p_del_btn.setToolTip(tr("Remove profile '{0}'").format(fname,))
                 p_del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 bin_icon = _colored_svg_icon(Paths.icon("bin.svg"), "#E57373", 14)
                 if not bin_icon.isNull():
                     p_del_btn.setIcon(bin_icon)
                 else:
-                    p_del_btn.setText("X")
+                    p_del_btn.setText(tr("X"))
                 p_del_btn.setStyleSheet("""
                     QPushButton {
                         background-color: transparent;
@@ -816,7 +817,7 @@ def create_stealth_subtab(dialog) -> QWidget:
         add_btns_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         add_btns_row.addStretch()
 
-        add_conf_btn = QPushButton("+ Add .conf")
+        add_conf_btn = QPushButton(tr("+ Add .conf"))
         add_conf_btn.setFixedSize(92, 26)
         add_conf_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         add_conf_btn.setStyleSheet(f"""
@@ -845,7 +846,7 @@ def create_stealth_subtab(dialog) -> QWidget:
         add_conf_btn.clicked.connect(_on_add_conf)
         add_btns_row.addWidget(add_conf_btn)
 
-        import_folder_btn = QPushButton("+ Import Folder")
+        import_folder_btn = QPushButton(tr("+ Import Folder"))
         import_folder_btn.setFixedSize(105, 26)
         import_folder_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         import_folder_btn.setStyleSheet(f"""
@@ -905,13 +906,13 @@ def create_stealth_subtab(dialog) -> QWidget:
     custom_hdr = QHBoxLayout()
     custom_hdr.setSpacing(10)
 
-    custom_radio = QRadioButton("Custom Proxy")
+    custom_radio = QRadioButton(tr("Custom Proxy"))
     custom_radio.setCursor(Qt.CursorShape.PointingHandCursor)
     custom_radio.setStyleSheet("font-size: 9.5pt; font-weight: bold; color: #FFFFFF;")
     single_mode_group.addButton(custom_radio)
     custom_hdr.addWidget(custom_radio)
 
-    custom_check = QCheckBox("Custom Proxy")
+    custom_check = QCheckBox(tr("Custom Proxy"))
     custom_check.setCursor(Qt.CursorShape.PointingHandCursor)
     custom_check.setStyleSheet("font-size: 9.5pt; font-weight: bold; color: #FFFFFF;")
     custom_check.setChecked(dialog.settings.value("stealth_pool_custom", False, type=bool))
@@ -921,7 +922,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     custom_hdr.addStretch()
     card_custom_layout.addLayout(custom_hdr)
 
-    custom_desc = QLabel("Remote SOCKS5 / HTTP (Tor and SSH)")
+    custom_desc = QLabel(tr("Remote SOCKS5 / HTTP (Tor and SSH)"))
     custom_desc.setWordWrap(True)
     custom_desc.setStyleSheet("color: #AAAAAA; font-size: 8.5pt;")
     card_custom_layout.addWidget(custom_desc)
@@ -930,13 +931,13 @@ def create_stealth_subtab(dialog) -> QWidget:
     url_row = QHBoxLayout()
     url_row.setSpacing(8)
 
-    url_lbl = QLabel("Proxy URL:")
+    url_lbl = QLabel(tr("Proxy URL:"))
     url_lbl.setFixedWidth(70)
     url_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 500;")
     url_row.addWidget(url_lbl)
 
     dialog.stealth_proxy_custom_edit = QLineEdit()
-    dialog.stealth_proxy_custom_edit.setPlaceholderText("socks5://127.0.0.1:1080 (or socks5://user:pass@host:port)")
+    dialog.stealth_proxy_custom_edit.setPlaceholderText(tr('socks5://127.0.0.1:1080 (or socks5://user:pass@host:port)'))
     custom_saved_url = dialog.settings.value("stealth_proxy_custom_url", "", type=str)
     dialog.stealth_proxy_custom_edit.setText(custom_saved_url)
     dialog.stealth_proxy_custom_edit.setStyleSheet(f"""
@@ -960,7 +961,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     custom_act_row.setSpacing(8)
     custom_act_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-    custom_test_btn = QPushButton("Test")
+    custom_test_btn = QPushButton(tr("Test"))
     custom_test_btn.setFixedSize(100, 26)
     custom_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -989,13 +990,13 @@ def create_stealth_subtab(dialog) -> QWidget:
 
     custom_clear_btn = QPushButton()
     custom_clear_btn.setFixedSize(26, 26)
-    custom_clear_btn.setToolTip("Clear custom proxy URL")
+    custom_clear_btn.setToolTip(tr("Clear custom proxy URL"))
     custom_clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     bin_icon_custom = _colored_svg_icon(Paths.icon("bin.svg"), "#E57373", 14)
     if not bin_icon_custom.isNull():
         custom_clear_btn.setIcon(bin_icon_custom)
     else:
-        custom_clear_btn.setText("X")
+        custom_clear_btn.setText(tr("X"))
     custom_clear_btn.setStyleSheet("""
         QPushButton {
             background-color: transparent;
@@ -1034,8 +1035,8 @@ def create_stealth_subtab(dialog) -> QWidget:
         custom_test_btn.setEnabled(has_url)
         custom_clear_btn.setEnabled(has_url)
         if not has_url:
-            custom_check.setToolTip("Enter a proxy URL first to include in rotation")
-            custom_radio.setToolTip("Enter a proxy URL first to select this mode")
+            custom_check.setToolTip(tr("Enter a proxy URL first to include in rotation"))
+            custom_radio.setToolTip(tr("Enter a proxy URL first to select this mode"))
             if custom_check.isChecked():
                 custom_check.setChecked(False)
             if custom_radio.isChecked():
@@ -1113,7 +1114,7 @@ def create_stealth_subtab(dialog) -> QWidget:
     def _on_benchmark_all():
         benchmark_all_btn.setEnabled(False)
         benchmark_summary_lbl.setVisible(True)
-        benchmark_summary_lbl.setText("Testing candidates sequentially (5 MB burst)...")
+        benchmark_summary_lbl.setText(tr("Testing candidates sequentially (5 MB burst)..."))
         benchmark_summary_lbl.setStyleSheet("color: #90CAF9; font-size: 8.5pt;")
 
         for entry in candidate_row_widgets.values():
@@ -1121,7 +1122,7 @@ def create_stealth_subtab(dialog) -> QWidget:
             ip_lbl = entry.get("ip_lbl") if isinstance(entry, dict) else None
             if btn:
                 btn.setEnabled(False)
-                btn.setText("Waiting...")
+                btn.setText(tr('Waiting...'))
                 btn.setStyleSheet("""
                     QPushButton {
                         background-color: rgba(255, 255, 255, 0.04);
@@ -1160,19 +1161,19 @@ def create_stealth_subtab(dialog) -> QWidget:
                     f_name = fastest.get("name", "Fastest")
                     f_speed = fastest.get("speed_mbps", 0.0)
                     f_ping = fastest.get("ping_ms", 0)
-                    benchmark_summary_lbl.setText(f"Benchmark complete. Fastest: {f_name} ({f_speed} Mbps, {f_ping} ms)")
+                    benchmark_summary_lbl.setText(tr('Benchmark complete. Fastest: {0} ({1} Mbps, {2} ms)').format(f_name, f_speed, f_ping))
                     benchmark_summary_lbl.setStyleSheet("color: #81C784; font-size: 8.5pt; font-weight: bold;")
                 else:
-                    benchmark_summary_lbl.setText("All benchmarked endpoints failed connectivity verification.")
+                    benchmark_summary_lbl.setText(tr("All benchmarked endpoints failed connectivity verification."))
                     benchmark_summary_lbl.setStyleSheet("color: #E57373; font-size: 8.5pt; font-weight: bold;")
             else:
-                benchmark_summary_lbl.setText("Benchmark finished.")
+                benchmark_summary_lbl.setText(tr("Benchmark finished."))
 
         worker = dialog._stealth_task_runner.run(
             StealthPoolManager.benchmark_all_candidates, dialog.settings, _progress_cb
         )
         worker.finished.connect(_done_all)
-        worker.error.connect(lambda _e: (benchmark_all_btn.setEnabled(True), benchmark_summary_lbl.setText("Benchmark encountered an error.")))
+        worker.error.connect(lambda _e: (benchmark_all_btn.setEnabled(True), benchmark_summary_lbl.setText(tr("Benchmark encountered an error."))))
 
     benchmark_all_btn.clicked.connect(_on_benchmark_all)
 

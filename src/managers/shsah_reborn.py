@@ -4,6 +4,7 @@ Handles reading and writing Steam UserGameStats binary files and schemas
 across both Flatpak and Native Steam installations.
 """
 
+from utils.i18n import tr
 import copy
 import io
 import logging
@@ -106,7 +107,7 @@ class SHSAHRebornManager:
                 if candidate.is_dir():
                     return candidate
         except Exception as e:
-            logger.debug(f"Error checking SteamEnv for stats dir: {e}")
+            logger.debug(tr('Error checking SteamEnv for stats dir: {0}').format(e))
 
         # Candidate fallback paths
         home = Path.home()
@@ -138,7 +139,7 @@ class SHSAHRebornManager:
                 m = re.search(r"UserGameStats_(\d+)_", matches[0].name)
                 if m:
                     acc_id = int(m.group(1))
-                    logger.debug(f"Found account ID {acc_id} from existing stats file for appid {appid}")
+                    logger.debug(tr('Found account ID {0} from existing stats file for appid {1}').format(acc_id, appid))
                     return acc_id
 
         # Look up via get_most_recent_steam_id()
@@ -147,7 +148,7 @@ class SHSAHRebornManager:
             if sid64 and str(sid64).isdigit():
                 return int(sid64) & 0xFFFFFFFF
         except Exception as e:
-            logger.debug(f"Error fetching steam id from loginusers: {e}")
+            logger.debug(tr('Error fetching steam id from loginusers: {0}').format(e))
 
         # Scan any UserGameStats_*.bin in stats_dir to deduce active account
         if stats_dir and stats_dir.is_dir():
@@ -166,19 +167,19 @@ class SHSAHRebornManager:
         """
         stats_dir = self.get_stats_dir()
         if not stats_dir:
-            logger.warning("Stats directory not found")
+            logger.warning(tr('Stats directory not found'))
             return []
 
         schema_file = stats_dir / f"UserGameStatsSchema_{appid}.bin"
         if not schema_file.exists():
-            logger.info(f"Schema file not found: {schema_file}")
+            logger.info(tr('Schema file not found: {0}').format(schema_file))
             return []
 
         try:
             with open(schema_file, "rb") as f:
                 data = vdf.binary_load(f)
         except Exception as e:
-            logger.error(f"Failed to parse schema file {schema_file}: {e}")
+            logger.error(tr('Failed to parse schema file {0}: {1}').format(schema_file, e))
             return []
 
         app_info = data.get(str(appid), {})
@@ -252,7 +253,7 @@ class SHSAHRebornManager:
             with open(stats_file, "rb") as f:
                 return vdf.binary_load(f)
         except Exception as e:
-            logger.error(f"Failed to parse user stats {stats_file}: {e}")
+            logger.error(tr('Failed to parse user stats {0}: {1}').format(stats_file, e))
             return {"cache": {"crc": 0, "PendingChanges": 0}}
 
     def get_achievements_with_status(
@@ -369,7 +370,7 @@ class SHSAHRebornManager:
         with open(temp_file, "wb") as f:
             f.write(raw_bytes)
         temp_file.replace(dest_file)
-        logger.info(f"Saved stats file: {dest_file} ({len(raw_bytes)} bytes)")
+        logger.info(tr('Saved stats file: {0} ({1} bytes)').format(dest_file, len(raw_bytes)))
         return dest_file
 
     def get_cached_icon_path(self, appid: int | str, icon_hash: Optional[str]) -> Optional[Path]:
@@ -421,7 +422,7 @@ class SHSAHRebornManager:
                             on_complete(dest)
                         return
             except Exception as e:
-                logger.debug(f"Failed to download icon {icon_hash} for app {appid}: {e}")
+                logger.debug(tr('Failed to download icon {0} for app {1}: {2}').format(icon_hash, appid, e))
             finally:
                 with self._download_lock:
                     self._active_downloads.discard(key)

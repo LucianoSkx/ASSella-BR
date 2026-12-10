@@ -28,6 +28,7 @@ from ui.widgets.modern_dropdown import ModernComboBox
 
 from ui.dialog_titlebar import DialogTitleBar
 from utils.settings import get_settings
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -125,12 +126,12 @@ class ThemedInputDialog(QDialog):
         buttons.setSpacing(8)
         buttons.addStretch()
 
-        self.cancel_button = QPushButton("Cancel", self)
+        self.cancel_button = QPushButton(tr("Cancel"), self)
         self.cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_button.setFixedSize(95, 28)
         self.cancel_button.clicked.connect(self.reject)
 
-        self.ok_button = QPushButton("OK", self)
+        self.ok_button = QPushButton(tr("OK"), self)
         self.ok_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.ok_button.setFixedSize(95, 28)
         self.ok_button.setDefault(True)

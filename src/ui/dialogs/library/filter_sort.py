@@ -13,6 +13,7 @@ from ui.dialogs.library.widgets import (
     format_size,
 )
 from ui.dialogs.library.tab_bar import TAB_ACCELA, TAB_ATOM, TAB_STEAM
+from utils.i18n import tr
 
 try:
     from managers.db_manager import DatabaseManager
@@ -119,7 +120,7 @@ class LibraryFilterSortMixin:
 
     def _on_sort_changed(self) -> None:
         if hasattr(self, "sort_button") and hasattr(self, "sort_combo"):
-            self.sort_button.setText(f"Sort by: {self.sort_combo.currentText()} ▾")
+            self.sort_button.setText(tr('Sort by: {0} ▾').format(self.sort_combo.currentText(),))
         if self.settings:
             sort_option = self.sort_combo.currentData()
             self.settings.setValue("library_sort_option", sort_option)
@@ -133,14 +134,14 @@ class LibraryFilterSortMixin:
             if not s.value("konami_settings_unlocked", False, type=bool):
                 s.setValue("konami_settings_unlocked", True)
                 s.sync()
-                logger.info("[GameLibrary] Keyboard cheat code unlocked Settings tab.")
+                logger.info(tr("[GameLibrary] Keyboard cheat code unlocked Settings tab."))
         elif query == "luatools":
             from utils.settings import get_settings
             s = self.settings or get_settings()
             if not s.value("luatools_unlocked", False, type=bool):
                 s.setValue("luatools_unlocked", True)
                 s.sync()
-                logger.info("[GameLibrary] Search secret code unlocked LuaTools feature.")
+                logger.info(tr("[GameLibrary] Search secret code unlocked LuaTools feature."))
         self.search_timer.start(50)
 
     def _apply_search_filter(self) -> None:
@@ -167,9 +168,9 @@ class LibraryFilterSortMixin:
         if total_count == 0:
             if hasattr(self, "info_label") and self.info_label:
                 if active_tab == TAB_STEAM and getattr(self, "_steam_scan_in_progress", False):
-                    self.info_label.setText("Scanning Steam libraries for installed games... Please wait.")
+                    self.info_label.setText(tr("Scanning Steam libraries for installed games... Please wait."))
                 else:
-                    self.info_label.setText(f"Found 0 {tab_label} game(s) - Total Size: 0 B")
+                    self.info_label.setText(tr('Found 0 {0} game(s) - Total Size: 0 B').format(tab_label,))
             return
 
         query = self.search_input.text().strip().lower() if hasattr(self, "search_input") else ""
@@ -204,14 +205,12 @@ class LibraryFilterSortMixin:
         if hasattr(self, "info_label") and self.info_label:
             if query:
                 self.info_label.setText(
-                    f"Showing {visible_count} of {total_count} {tab_label} game(s) - "
-                    f"Total Size: {format_size(visible_size)}"
+                    tr('Showing {0} of {1} {2} game(s) - Total Size: {3}').format(visible_count, total_count, tab_label, format_size(visible_size))
                 )
             else:
                 display_size = getattr(self, "_tab_total_games_size", visible_size)
                 self.info_label.setText(
-                    f"Found {total_count} {tab_label} game(s) - "
-                    f"Total Size: {format_size(display_size)}"
+                    tr('Found {0} {1} game(s) - Total Size: {2}').format(total_count, tab_label, format_size(display_size))
                 )
 
     def _refresh_game_list(self) -> None:
@@ -257,14 +256,14 @@ class LibraryFilterSortMixin:
                         if self.settings.value(k, False, type=bool):
                             self._dlc_only_cache[appid] = True
             except Exception as e:
-                logger.warning(f"Failed to populate settings caches: {e}")
+                logger.warning(tr('Failed to populate settings caches: {0}').format(e))
 
         # Pre-warm workshop keys in a single pass across DB, workshop_keys.txt, and config.yaml
         try:
             from utils.workshop_helpers import build_prewarmed_workshop_keys
             self._prewarmed_ws_keys = build_prewarmed_workshop_keys()
         except Exception as e:
-            logger.debug(f"Failed to prewarm workshop keys: {e}")
+            logger.debug(tr('Failed to prewarm workshop keys: {0}').format(e))
             self._prewarmed_ws_keys = None
 
         # Pre-scan manifests directory for mtimes
@@ -283,7 +282,7 @@ class LibraryFilterSortMixin:
                                 except Exception:
                                     pass
         except Exception as e:
-            logger.warning(f"Failed to pre-scan hubcap_manifests: {e}")
+            logger.warning(tr('Failed to pre-scan hubcap_manifests: {0}').format(e))
 
         active_tab = getattr(self, "_active_tab", TAB_ACCELA)
         all_manager_games = self.game_manager.get_all_games() if self.game_manager else []
@@ -305,7 +304,7 @@ class LibraryFilterSortMixin:
                     str(a).strip() for a in (get_additional_apps(cfg_path) or []) if str(a).strip()
                 }
         except Exception as _silent_err:
-            logger.debug("[Library] Could not read AdditionalApps in filter_sort: %s", _silent_err)
+            logger.debug(tr("[Library] Could not read AdditionalApps in filter_sort: %s"), _silent_err)
 
         owned_appids = set()
         try:
@@ -313,7 +312,7 @@ class LibraryFilterSortMixin:
 
             owned_appids = {str(a).strip() for a in (get_owned_steam_appids() or ()) if str(a).strip()}
         except Exception as _silent_err:
-            logger.debug("[Library] Could not read owned Steam appids in filter_sort: %s", _silent_err)
+            logger.debug(tr("[Library] Could not read owned Steam appids in filter_sort: %s"), _silent_err)
 
         ignore_demos = False
         try:
@@ -321,7 +320,7 @@ class LibraryFilterSortMixin:
 
             ignore_demos = bool(get_settings().value("ignore_steam_demos", False, type=bool))
         except Exception as _silent_err:
-            logger.debug("[Library] Could not read ignore_steam_demos setting: %s", _silent_err)
+            logger.debug(tr("[Library] Could not read ignore_steam_demos setting: %s"), _silent_err)
 
         from utils.library_rules import (
             is_demo_game_name,
@@ -349,7 +348,7 @@ class LibraryFilterSortMixin:
             for p_aid in plugin_lib.keys():
                 managed_appids.add(str(p_aid).strip())
         except Exception as _silent_err:
-            logger.debug("[Library] Could not read plugin_library in filter_sort: %s", _silent_err)
+            logger.debug(tr("[Library] Could not read plugin_library in filter_sort: %s"), _silent_err)
 
         # Steam tab games: owned Steam games not in AdditionalApps, plus owned ASSella DLC-only games
         seen_steam_aids = set()
@@ -409,7 +408,7 @@ class LibraryFilterSortMixin:
             installed_aids = {str(g.get("appid", "")).strip() for g in all_manager_games}
             pending_atom = get_pending_atom_games(installed_aids, plugin_lib=plugin_lib)
         except Exception as e:
-            logger.debug(f"[Library] Pending AT0-M games unavailable: {e}")
+            logger.debug(tr('[Library] Pending AT0-M games unavailable: {0}').format(e))
             pending_atom = []
         self._pending_atom_games = pending_atom
 
@@ -424,7 +423,7 @@ class LibraryFilterSortMixin:
                 dlc_only_cache=self._dlc_only_cache,
             )
         except Exception as e:
-            logger.debug(f"[Library] Pending ASSella games unavailable: {e}")
+            logger.debug(tr('[Library] Pending ASSella games unavailable: {0}').format(e))
             pending_assella = []
         self._pending_assella_games = pending_assella
 
@@ -492,7 +491,7 @@ class LibraryFilterSortMixin:
 
         if active_tab == TAB_STEAM and getattr(self, "_steam_scan_in_progress", False) and len(games) == 0:
             if hasattr(self, "info_label") and self.info_label:
-                self.info_label.setText("Scanning Steam libraries for installed games... Please wait.")
+                self.info_label.setText(tr("Scanning Steam libraries for installed games... Please wait."))
         else:
             self._apply_search_filter()
 
@@ -647,7 +646,7 @@ class LibraryFilterSortMixin:
             if row:
                 return str(row[0])
         except Exception as e:
-            logger.debug(f"DB lookup failed for '{name}': {e}")
+            logger.debug(tr("DB lookup failed for '{0}': {1}").format(name, e))
         return None
 
     def _update_item_with_resolved_id(

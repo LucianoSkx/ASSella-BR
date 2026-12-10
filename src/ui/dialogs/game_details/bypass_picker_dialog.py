@@ -27,6 +27,7 @@ from ui.dialogs.themed_file_dialog import ThemedFileDialog
 from ui.dialogs.themed_message_box import ThemedMessageBox
 from utils.color_utils import get_best_foreground_color
 from utils.executable_scanner import format_size, scan_game_executables
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +65,7 @@ class _ExeRowFrame(QFrame):
         name_row.addWidget(name_lbl)
 
         if is_active:
-            active_badge = QLabel("ACTIVE", self)
+            active_badge = QLabel(tr("ACTIVE"), self)
             active_badge.setStyleSheet("""
                 font-size: 7pt;
                 font-weight: bold;
@@ -154,13 +155,13 @@ class BypassPickerDialog(QDialog):
         self._load_executables()
 
     def _setup_ui(self):
-        lay = install_themed_frame(self, "Launcher Bypass - beta", use_power_close=True)
+        lay = install_themed_frame(self, tr("Launcher Bypass - beta"), use_power_close=True)
         lay.setContentsMargins(16, 12, 16, 14)
         lay.setSpacing(8)
 
         # Subtitle
         sub_lbl = QLabel(
-            "Select the game binary to launch directly, bypassing third-party launchers.",
+            tr("Select the game binary to launch directly, bypassing third-party launchers."),
             self,
         )
         sub_lbl.setWordWrap(True)
@@ -173,7 +174,7 @@ class BypassPickerDialog(QDialog):
         search_box.setSpacing(8)
 
         self.search_input = QLineEdit(self)
-        self.search_input.setPlaceholderText("Search executables...")
+        self.search_input.setPlaceholderText(tr("Search executables..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedHeight(32)
         self.search_input.setStyleSheet(f"""
@@ -192,7 +193,7 @@ class BypassPickerDialog(QDialog):
         self.search_input.textChanged.connect(self._on_search_changed)
         search_box.addWidget(self.search_input, 1)
 
-        browse_btn = QPushButton("Browse", self)
+        browse_btn = QPushButton(tr("Browse"), self)
         browse_btn.setFixedHeight(32)
         browse_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         browse_btn.setStyleSheet("""
@@ -258,10 +259,10 @@ class BypassPickerDialog(QDialog):
         bottom_bar.setSpacing(10)
 
         # Clear button (removes bypass)
-        self.clear_btn = QPushButton("Clear Bypass", self)
+        self.clear_btn = QPushButton(tr("Clear Bypass"), self)
         self.clear_btn.setFixedHeight(34)
         self.clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.clear_btn.setToolTip("Remove launcher bypass and restore normal launching")
+        self.clear_btn.setToolTip(tr("Remove launcher bypass and restore normal launching"))
         self.clear_btn.setStyleSheet("""
             QPushButton {
                 background: rgba(239, 68, 68, 0.15);
@@ -289,7 +290,7 @@ class BypassPickerDialog(QDialog):
 
         # Select button (confirms selection)
         fg = get_best_foreground_color(self.accent_color, dark_color="#121214", light_color="#FFFFFF")
-        self.select_btn = QPushButton("Select", self)
+        self.select_btn = QPushButton(tr("Select"), self)
         self.select_btn.setFixedHeight(34)
         self.select_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.select_btn.setStyleSheet(f"""
@@ -350,7 +351,7 @@ class BypassPickerDialog(QDialog):
 
     def _load_executables(self):
         if not self.install_path or not self.install_path.is_dir():
-            lbl = QLabel("Game installation folder not found on disk.", self)
+            lbl = QLabel(tr("Game installation folder not found on disk."), self)
             lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; padding: 20px;")
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.list_lay.addWidget(lbl)
@@ -407,7 +408,7 @@ class BypassPickerDialog(QDialog):
         ]
 
         if not matched_roots and not matched_subs:
-            empty = QLabel("No executables found matching your search.", self)
+            empty = QLabel(tr("No executables found matching your search."), self)
             empty.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 8.5pt; padding: 20px;")
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.list_lay.addWidget(empty)
@@ -417,7 +418,7 @@ class BypassPickerDialog(QDialog):
 
         # 1. Root executables section
         if matched_roots:
-            self.list_lay.addWidget(self._create_section_header("Root Executables (Recommended)", len(matched_roots)))
+            self.list_lay.addWidget(self._create_section_header(tr('Root Executables (Recommended)'), len(matched_roots)))
             for item in matched_roots:
                 is_act = bool(self.current_exe and item["relative_path"] == self.current_exe)
                 row = _ExeRowFrame(item, self.button_group, is_active=is_act)
@@ -428,7 +429,7 @@ class BypassPickerDialog(QDialog):
 
         # 2. Subdirectory executables section
         if matched_subs:
-            self.list_lay.addWidget(self._create_section_header("Subdirectory Executables", len(matched_subs)))
+            self.list_lay.addWidget(self._create_section_header(tr('Subdirectory Executables'), len(matched_subs)))
             for item in matched_subs:
                 is_act = bool(self.current_exe and item["relative_path"] == self.current_exe)
                 row = _ExeRowFrame(item, self.button_group, is_active=is_act)
@@ -459,16 +460,16 @@ class BypassPickerDialog(QDialog):
         start_dir = str(self.install_path) if self.install_path and self.install_path.is_dir() else ""
         chosen, _ = ThemedFileDialog.getOpenFileName(
             self,
-            "Select Executable",
+            tr("Select Executable"),
             start_dir,
-            "Executable Files (*.exe);;All Files (*)",
+            tr("Executable Files (*.exe);;All Files (*)"),
         )
         if not chosen:
             return
 
         chosen_path = Path(chosen).resolve()
         if not self.install_path:
-            ThemedMessageBox.warning(self, "Error", "Game installation folder is not set.")
+            ThemedMessageBox.warning(self, tr("Error"), tr("Game installation folder is not set."))
             return
 
         try:
@@ -476,10 +477,8 @@ class BypassPickerDialog(QDialog):
         except ValueError:
             ThemedMessageBox.warning(
                 self,
-                "Invalid Executable Location",
-                "The selected executable must be inside the game installation folder.\n\n"
-                f"Game directory: {self.install_path}\n"
-                f"Selected file: {chosen_path}",
+                tr("Invalid Executable Location"),
+                tr('The selected executable must be inside the game installation folder.\n\nGame directory: {0}\nSelected file: {1}').format(self.install_path, chosen_path),
             )
             return
 

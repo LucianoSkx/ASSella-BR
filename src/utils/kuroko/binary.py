@@ -1,5 +1,6 @@
 """Binary discovery, architecture detection, executable permissions, and port allocation for Kuroko."""
 
+from utils.i18n import tr
 import logging
 import os
 import platform
@@ -28,7 +29,7 @@ def find_free_port(preferred: int = 1080, host: str = "127.0.0.1") -> int:
                 s.bind((host, preferred))
                 return preferred
         except OSError as e:
-            logger.debug(f"[Kuroko] Preferred port {preferred} is unavailable: {e}")
+            logger.debug(tr('[Kuroko] Preferred port {0} is unavailable: {1}').format(preferred, e))
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind((host, 0))
@@ -62,7 +63,7 @@ def ensure_wireproxy_binary(progress_callback: Optional[Callable[[str], None]] =
                 if os.access(candidate, os.X_OK):
                     return candidate
             except OSError as e:
-                logger.debug(f"[Kuroko] Failed to chmod candidate {candidate}: {e}")
+                logger.debug(tr('[Kuroko] Failed to chmod candidate {0}: {1}').format(candidate, e))
 
     dest_path = candidate_paths[0]
 
@@ -82,14 +83,14 @@ def ensure_wireproxy_binary(progress_callback: Optional[Callable[[str], None]] =
         probe.touch()
         probe.unlink()
     except OSError as e:
-        logger.debug(f"[Kuroko] Primary deps directory not writable ({e}); falling back to base_path.")
+        logger.debug(tr('[Kuroko] Primary deps directory not writable ({0}); falling back to base_path.').format(e))
         dest_path = Path(get_base_path()) / "deps" / "wireproxy"
         dest_path.parent.mkdir(parents=True, exist_ok=True)
 
     url = f"{WIREPROXY_BASE_URL}/{asset_name}"
     if progress_callback:
         progress_callback(f"Downloading userspace stealth proxy binary ({arch})...")
-    logger.info(f"[Kuroko] Downloading wireproxy binary from {url} to {dest_path}...")
+    logger.info(tr('[Kuroko] Downloading wireproxy binary from {0} to {1}...').format(url, dest_path))
 
     try:
         with tempfile.TemporaryDirectory(prefix="wireproxy_dl_") as tmp_dir:
@@ -113,7 +114,7 @@ def ensure_wireproxy_binary(progress_callback: Optional[Callable[[str], None]] =
                 os.replace(temp_dest, dest_path)
                 os.chmod(dest_path, 0o755)
     except Exception as e:
-        logger.error(f"[Kuroko] Failed to download wireproxy binary: {e}")
+        logger.error(tr('[Kuroko] Failed to download wireproxy binary: {0}').format(e))
         raise RuntimeError(
             f"Failed to acquire stealth proxy binary for {arch}: {e}. "
             "Please ensure internet access or install wireproxy into PATH or src/deps/."
@@ -121,7 +122,7 @@ def ensure_wireproxy_binary(progress_callback: Optional[Callable[[str], None]] =
 
     if progress_callback:
         progress_callback("Kuroko stealth binary ready.")
-    logger.info(f"[Kuroko] Successfully installed wireproxy to {dest_path}")
+    logger.info(tr('[Kuroko] Successfully installed wireproxy to {0}').format(dest_path))
     return dest_path
 
 

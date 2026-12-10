@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -144,7 +145,7 @@ def get_yaml_boolean_value(config_path: Path, key: str, default: bool = False) -
                 return parsed
         return default
     except Exception as e:
-        logger.warning(f"Error reading '{key}' from {config_path}: {e}")
+        logger.warning(tr("Error reading '{0}' from {1}: {2}").format(key, config_path, e))
         return default
 
 def set_yaml_boolean_content(content: str, key: str, value_key: bool) -> Optional[str]:
@@ -167,8 +168,7 @@ def set_yaml_boolean_content(content: str, key: str, value_key: bool) -> Optiona
     if match and line_rest.strip() and not re.match(r"[ \t]+#", line_rest.replace("\t", " ")):
         # An unrecognised value is left for a human to fix.
         logger.warning(
-            f"Leaving '{key}' alone: its value is a single scalar "
-            f"that cannot be rewritten in place safely"
+            tr("Leaving '{0}' alone: its value is a single scalar that cannot be rewritten in place safely").format(key)
         )
         return None
 
@@ -179,9 +179,9 @@ def set_yaml_boolean_content(content: str, key: str, value_key: bool) -> Optiona
         # would resolve in favour of whichever came first.
         new_content = _rewrite_key_line(content, key, new_value)
         if new_content is not None:
-            logger.info(f"Rewrote existing '{key}' line to '{new_value}'")
+            logger.info(tr("Rewrote existing '{0}' line to '{1}'").format(key, new_value))
             return new_content
-        logger.info(f"Key '{key}' not found, appending '{key}: {new_value}'")
+        logger.info(tr("Key '{0}' not found, appending '{1}: {2}'").format(key, key, new_value))
         return _append_key_line(content, key, new_value)
 
     if _spellings_to_bool(match.group("val")) is value_key:
@@ -195,8 +195,7 @@ def set_yaml_boolean_content(content: str, key: str, value_key: bool) -> Optiona
     after_value = re.split(r"\r?\n", content[match.end():], maxsplit=1)[0]
     if not re.fullmatch(r"[ \t]*#[^\r\n]*|[ \t]*", after_value):
         logger.warning(
-            f"Leaving '{key}' alone: its value is a single scalar "
-            f"that cannot be rewritten in place safely"
+            tr("Leaving '{0}' alone: its value is a single scalar that cannot be rewritten in place safely").format(key)
         )
         return None
 
@@ -229,7 +228,7 @@ def update_yaml_boolean_value(config_path: Path, key: str, value: bool) -> bool:
     """
     try:
         if not config_path.exists():
-            logger.warning(f"Config file not found at {config_path}")
+            logger.warning(tr('Config file not found at {0}').format(config_path))
             return False
 
         memo = _cache_key(config_path, key, value)
@@ -250,9 +249,9 @@ def update_yaml_boolean_value(config_path: Path, key: str, value: bool) -> bool:
 
         if memo is not None:
             _ALREADY_CORRECT.discard(memo)
-        logger.info(f"Updated '{key}' to {'yes' if value else 'no'} in {config_path}")
+        logger.info(tr("Updated '{0}' to {1} in {2}").format(key, 'yes' if value else 'no', config_path))
         return True
 
     except OSError as e:
-        logger.error(f"Failed to update '{key}' in {config_path}: {e}", exc_info=True)
+        logger.error(tr("Failed to update '{0}' in {1}: {2}").format(key, config_path, e), exc_info=True)
         return False

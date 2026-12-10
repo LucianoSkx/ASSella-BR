@@ -12,6 +12,7 @@ If cached keys are missing or PICS reveals new depots, this task signals
 needs_full_zip=True so the caller falls back to the old endpoint.
 """
 
+from utils.i18n import tr
 import io
 import logging
 import time
@@ -87,18 +88,18 @@ class SmartUpdateTask(QObject):
                         depot_id, manifest_gid = parts[0], parts[1]
                         mapping[depot_id] = manifest_gid
         except Exception as e:
-            logger.error(f"Error parsing manifest zip: {e}")
+            logger.error(tr('Error parsing manifest zip: {0}').format(e))
         return mapping
 
     def run(self) -> None:
-        logger.info(f"[SmartUpdate] Starting smart update for AppID {self.appid} ({self.game_name})")
+        logger.info(tr('[SmartUpdate] Starting smart update for AppID {0} ({1})').format(self.appid, self.game_name))
         self.progress.emit(f"[Smart Update] Starting for {self.game_name} ({self.appid})...")
 
 
         try:
             self._execute()
         except Exception as e:
-            logger.error(f"[SmartUpdate] Unexpected error for AppID {self.appid}: {e}", exc_info=True)
+            logger.error(tr('[SmartUpdate] Unexpected error for AppID {0}: {1}').format(self.appid, e), exc_info=True)
             self.error.emit(f"Smart update failed: {e}")
 
     def _execute(self) -> None:
@@ -113,12 +114,12 @@ class SmartUpdateTask(QObject):
                 f"AppID {self.appid} has no cached depot keys. "
                 "A full manifest fetch is needed at least once to extract the LUA keys."
             )
-            logger.warning(f"[SmartUpdate] {reason}")
+            logger.warning(tr('[SmartUpdate] {0}').format(reason))
             self.progress.emit(f"[Smart Update] WARNING: {reason}")
             self.needs_full_zip.emit(reason)
             return
 
-        logger.info(f"[SmartUpdate] Found {len(cached_keys)} cached depot key(s) for AppID {self.appid}")
+        logger.info(tr('[SmartUpdate] Found {0} cached depot key(s) for AppID {1}').format(len(cached_keys), self.appid))
         self.progress.emit(
             f"[Smart Update] Step 1 OK: {len(cached_keys)} depot key(s) cached "
             f"({', '.join(cached_keys.keys())})"
@@ -126,10 +127,10 @@ class SmartUpdateTask(QObject):
 
         cached_token = dkm.get_app_token(self.appid)
         if cached_token:
-            logger.info(f"[SmartUpdate] AppToken loaded from depot_keys.db for AppID {self.appid}")
+            logger.info(tr('[SmartUpdate] AppToken loaded from depot_keys.db for AppID {0}').format(self.appid))
             self.progress.emit(f"[Smart Update] AppToken present in cache.")
         else:
-            logger.debug(f"[SmartUpdate] No AppToken cached for AppID {self.appid} (may not be required)")
+            logger.debug(tr('[SmartUpdate] No AppToken cached for AppID {0} (may not be required)').format(self.appid))
             self.progress.emit(f"[Smart Update] No AppToken cached (may be OK for public games).")
 
         # ── STEP 2: Fetch live Steam PICS data ─────────────────────────────────
@@ -138,14 +139,14 @@ class SmartUpdateTask(QObject):
         try:
             pics_data = get_depot_info_from_api(int(self.appid), force_refresh=True)
         except Exception as e:
-            logger.error(f"[SmartUpdate] PICS fetch failed for AppID {self.appid}: {e}")
+            logger.error(tr('[SmartUpdate] PICS fetch failed for AppID {0}: {1}').format(self.appid, e))
             self.progress.emit(f"[Smart Update] ERROR: PICS fetch failed — {e}")
             self.error.emit(f"PICS fetch failed: {e}")
             return
 
         if not pics_data:
             reason = f"Steam PICS returned no data for AppID {self.appid}"
-            logger.warning(f"[SmartUpdate] {reason}")
+            logger.warning(tr('[SmartUpdate] {0}').format(reason))
             self.progress.emit(f"[Smart Update] WARNING: {reason} — falling back to full zip")
             self.needs_full_zip.emit(reason)
             return
@@ -168,8 +169,7 @@ class SmartUpdateTask(QObject):
         pics_depot_ids = {str(k) for k in pics_depots.keys()}
 
         logger.info(
-            f"[SmartUpdate] PICS OK in {pics_elapsed:.2f}s — "
-            f"Game: '{game_name}', Build: {buildid}, Depots: {pics_depot_ids}"
+            tr("[SmartUpdate] PICS OK in {0:.2f}s — Game: '{1}', Build: {2}, Depots: {3}").format(pics_elapsed, game_name, buildid, pics_depot_ids)
         )
         self.progress.emit(
             f"[Smart Update] Step 2 OK ({pics_elapsed:.2f}s): "
@@ -180,14 +180,13 @@ class SmartUpdateTask(QObject):
         self.progress.emit(f"[Smart Update] Step 3/4: Comparing PICS depots vs cached keys...")
         if dkm.has_new_depots(self.appid, pics_depot_ids):
             logger.info(
-                f"[SmartUpdate] Steam PICS reports new depot(s) for AppID {self.appid}. "
-                "Attempting 0-token manifest generation with existing LUA first."
+                tr('[SmartUpdate] Steam PICS reports new depot(s) for AppID {0}. Attempting 0-token manifest generation with existing LUA first.').format(self.appid)
             )
             self.progress.emit(
                 f"[Smart Update] Step 3: New depot(s) detected — attempting smart update with existing LUA."
             )
         else:
-            logger.info(f"[SmartUpdate] No new depots detected — safe to use smart update path")
+            logger.info(tr('[SmartUpdate] No new depots detected — safe to use smart update path'))
             self.progress.emit(f"[Smart Update] Step 3 OK: Depot set unchanged — smart path is safe.")
 
         # Read saved .depot tracking if exists
@@ -216,13 +215,12 @@ class SmartUpdateTask(QObject):
                     target_depots[depot_id_str] = gid
                 elif self.branch != "public" and isinstance(manifests_dict, dict) and "public" in manifests_dict:
                     logger.info(
-                        f"[SmartUpdate] Depot {depot_id_str} has no manifest on branch '{self.branch}' "
-                        f"(only {sorted(manifests_dict.keys())}); it is not part of this branch's build and will be skipped."
+                        tr("[SmartUpdate] Depot {0} has no manifest on branch '{1}' (only {2}); it is not part of this branch's build and will be skipped.").format(depot_id_str, self.branch, sorted(manifests_dict.keys()))
                     )
 
         needed_count = len(target_depots)
         logger.info(
-            f"[SmartUpdate] Identified {needed_count} target depot(s) with live PICS GIDs for branch '{self.branch}': {target_depots}"
+            tr("[SmartUpdate] Identified {0} target depot(s) with live PICS GIDs for branch '{1}': {2}").format(needed_count, self.branch, target_depots)
         )
 
         # ── STEP 4: Tiered Manifest Generation Strategy ────────────────────────
@@ -241,14 +239,13 @@ class SmartUpdateTask(QObject):
                 local_mapping = self._extract_manifest_mapping_from_zip(local_zip_bytes)
                 if all(local_mapping.get(d_id) == str(d_gid) for d_id, d_gid in target_depots.items()):
                     logger.info(
-                        f"[SmartUpdate] Tier 0 SUCCESS: Exact manifest GID matches found in local cache {potential_zip.name}! "
-                        f"Skipping network generation ({len(local_mapping)} manifest(s))."
+                        tr('[SmartUpdate] Tier 0 SUCCESS: Exact manifest GID matches found in local cache {0}! Skipping network generation ({1} manifest(s)).').format(potential_zip.name, len(local_mapping))
                     )
                     self.progress.emit("[Smart Update] Local cached manifests are up to date! Skipping network fetch.")
                     zip_bytes = local_zip_bytes
                     manifest_mapping = local_mapping
             except Exception as e:
-                logger.debug(f"[SmartUpdate] Tier 0 cache check error: {e}")
+                logger.debug(tr('[SmartUpdate] Tier 0 cache check error: {0}').format(e))
 
         # If Tier 0 did not satisfy all target depots, proceed with remote generation
         if not manifest_mapping or not zip_bytes:
@@ -260,16 +257,14 @@ class SmartUpdateTask(QObject):
                         f"[Smart Update] Step 4/4: Single-depot target ({depot_id}) — fetching via /generate/manifest..."
                     )
                     logger.info(
-                        f"[SmartUpdate] Attempting single manifest generation for AppID {self.appid}, "
-                        f"Depot {depot_id}, GID {gid} (1,500/day pool)..."
+                        tr('[SmartUpdate] Attempting single manifest generation for AppID {0}, Depot {1}, GID {2} (1,500/day pool)...').format(self.appid, depot_id, gid)
                     )
                 else:
                     self.progress.emit(
                         f"[Smart Update] Step 4/4: Fetching {needed_count} depot manifest(s) via /generate/manifest..."
                     )
                     logger.info(
-                        f"[SmartUpdate] Attempting single manifest generation loop for AppID {self.appid} "
-                        f"({needed_count} depots, 1,500/day pool)..."
+                        tr('[SmartUpdate] Attempting single manifest generation loop for AppID {0} ({1} depots, 1,500/day pool)...').format(self.appid, needed_count)
                     )
 
                 gen_zip_buffer = io.BytesIO()
@@ -279,7 +274,7 @@ class SmartUpdateTask(QObject):
 
                 with zipfile.ZipFile(gen_zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
                     for d_id, d_gid in target_depots.items():
-                        logger.info(f"[SmartUpdate] Fetching Depot {d_id} (GID {d_gid}) via /generate/manifest...")
+                        logger.info(tr('[SmartUpdate] Fetching Depot {0} (GID {1}) via /generate/manifest...').format(d_id, d_gid))
                         d_key = cached_keys.get(d_id)
                         raw_bytes, s_err = morrenus_api.generate_single_manifest(d_id, d_gid, depot_key=d_key)
                         if raw_bytes and not s_err:
@@ -287,19 +282,18 @@ class SmartUpdateTask(QObject):
                             gen_mapping[d_id] = d_gid
                         else:
                             fail_reason = s_err or f"Failed to generate manifest for depot {d_id}"
-                            logger.warning(f"[SmartUpdate] Single manifest failed for Depot {d_id}: {fail_reason}")
+                            logger.warning(tr('[SmartUpdate] Single manifest failed for Depot {0}: {1}').format(d_id, fail_reason))
                             all_singles_ok = False
                             break
 
                 if all_singles_ok and len(gen_mapping) == needed_count:
-                    logger.info(f"[SmartUpdate] Manifest generation SUCCESS: Fetched all {needed_count} depot(s)!")
+                    logger.info(tr('[SmartUpdate] Manifest generation SUCCESS: Fetched all {0} depot(s)!').format(needed_count))
                     zip_bytes = gen_zip_buffer
                     manifest_mapping = gen_mapping
                 else:
                     # Fallback to Classic Full Zip Download (55/day pool)
                     logger.warning(
-                        f"[SmartUpdate] Single depot generation failed ({fail_reason}) — "
-                        "falling back to classic full zip download..."
+                        tr('[SmartUpdate] Single depot generation failed ({0}) — falling back to classic full zip download...').format(fail_reason)
                     )
                     self.progress.emit(
                         "[Smart Update] Single depot generation failed — falling back to classic full zip download..."
@@ -311,8 +305,7 @@ class SmartUpdateTask(QObject):
             else:
                 # ── No target depots identified in PICS -> Direct Fallback to Classic Full Zip ──
                 logger.warning(
-                    f"[SmartUpdate] No target depots identified in PICS for AppID {self.appid} — "
-                    "falling back to classic full zip download..."
+                    tr('[SmartUpdate] No target depots identified in PICS for AppID {0} — falling back to classic full zip download...').format(self.appid)
                 )
                 self.progress.emit(
                     f"[Smart Update] Step 4/4: No PICS depot mapping — falling back to full zip download..."
@@ -333,8 +326,7 @@ class SmartUpdateTask(QObject):
         gen_elapsed = time.time() - t0
 
         logger.info(
-            f"[SmartUpdate] Manifest fetch OK in {gen_elapsed:.2f}s — "
-            f"{len(manifest_mapping)} manifest(s): {manifest_mapping}"
+            tr('[SmartUpdate] Manifest fetch OK in {0:.2f}s — {1} manifest(s): {2}').format(gen_elapsed, len(manifest_mapping), manifest_mapping)
         )
         self.progress.emit(
             f"[Smart Update] Step 4 OK ({gen_elapsed:.2f}s): "
@@ -346,7 +338,7 @@ class SmartUpdateTask(QObject):
             # Skip depots not tracked in the saved depot config
             depot_id_str = str(depot_id)
             if saved_depot_ids and depot_id_str not in saved_depot_ids:
-                logger.debug(f"[SmartUpdate] Skipping untracked depot {depot_id} for AppID {self.appid}")
+                logger.debug(tr('[SmartUpdate] Skipping untracked depot {0} for AppID {1}').format(depot_id, self.appid))
                 continue
             depot_info = {"key": key, "desc": f"Depot {depot_id}"}
             # Enrich with PICS size/oslist if available
@@ -388,8 +380,7 @@ class SmartUpdateTask(QObject):
             get_settings().setValue(f"fetched_buildid/{self.appid}", buildid)
 
         logger.info(
-            f"[SmartUpdate] SUCCESS for AppID {self.appid} — "
-            f"game_data assembled with {len(enriched_depots)} depot(s), buildid={buildid}"
+            tr('[SmartUpdate] SUCCESS for AppID {0} — game_data assembled with {1} depot(s), buildid={2}').format(self.appid, len(enriched_depots), buildid)
         )
         self.progress.emit(
             f"[Smart Update] COMPLETE for '{game_name}' — "
@@ -413,7 +404,7 @@ class SmartUpdateTask(QObject):
             zip_bytes.seek(0)
             with open(save_path, "wb") as f:
                 f.write(zip_bytes.read())
-            logger.info(f"[SmartUpdate] Saved generate bundle to {save_path}")
+            logger.info(tr('[SmartUpdate] Saved generate bundle to {0}').format(save_path))
 
         except Exception as e:
-            logger.warning(f"[SmartUpdate] Failed to save generate zip: {e}")
+            logger.warning(tr('[SmartUpdate] Failed to save generate zip: {0}').format(e))

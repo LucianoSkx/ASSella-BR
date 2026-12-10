@@ -24,6 +24,7 @@ from PyQt6.QtCore import (
 )
 from ui.dialogs.themed_file_dialog import ThemedFileDialog
 from ui.dialogs.themed_message_box import ThemedMessageBox
+from utils.i18n import tr
 
 try:
     import psutil
@@ -63,7 +64,7 @@ def _remove_entries_created_since(game_dir: str, keep: Set[str]) -> int:
                     os.unlink(entry.path)
                 removed += 1
             except OSError as e:
-                logger.debug(f"[CancelCleanup] Error removing partial file {entry.path}: {e}")
+                logger.debug(tr('[CancelCleanup] Error removing partial file {0}: {1}').format(entry.path, e))
     return removed
 
 
@@ -82,14 +83,14 @@ def _job_continuation(method):
             return method(self, **kwargs)
         except Exception:
             logger.exception(
-                f"[TaskManager] Unhandled error in {method.__name__}; ending the job as failed."
+                tr('[TaskManager] Unhandled error in {0}; ending the job as failed.').format(method.__name__)
             )
             self._job_failed = True
             try:
                 self.job_finished()
             except Exception:
                 logger.exception(
-                    "[TaskManager] job_finished() failed while recovering from an error"
+                    tr("[TaskManager] job_finished() failed while recovering from an error")
                 )
         return None
 
@@ -190,11 +191,11 @@ class TaskManager(
         self._game_achievements_count = None
 
         self._last_ddm_status = "not_run"
-        self._last_ddm_status_text = "N/A"
+        self._last_ddm_status_text = tr("N/A")
         self._last_slscheevo_status = "not_run"
-        self._last_slscheevo_status_text = "N/A"
+        self._last_slscheevo_status_text = tr("N/A")
         self._last_steamless_status = "not_run"
-        self._last_steamless_status_text = "N/A"
+        self._last_steamless_status_text = tr("N/A")
         self._last_installed_game = None
 
         # Download metrics and timing
@@ -306,7 +307,7 @@ class TaskManager(
         preprocessed = (metadata or {}).get("preprocessed_game_data")
         if preprocessed:
             logger.info(
-                f"Using preprocessed package data for {zip_path}; launching depot selection directly."
+                tr('Using preprocessed package data for {0}; launching depot selection directly.').format(zip_path)
             )
             QTimer.singleShot(
                 0, lambda data=preprocessed: self._on_zip_processed(data)
@@ -321,7 +322,7 @@ class TaskManager(
         ):
             st = self.main_window.simplified_terminal
             if hasattr(st, "dl_text_2_0") and st.dl_text_2_0:
-                st.dl_text_2_0.setText("Extracting Manifest Files")
+                st.dl_text_2_0.setText(tr("Extracting Manifest Files"))
             game_name = (metadata or {}).get("game_name") or os.path.basename(
                 zip_path
             )
@@ -333,7 +334,7 @@ class TaskManager(
             self.main_window.progress_bar.setVisible(True)
             self.main_window.progress_bar.setRange(0, 0)
             self.main_window.drop_text_label.setText(
-                f"Processing: {os.path.basename(zip_path)}"
+                tr('Processing: {0}').format(os.path.basename(zip_path),)
             )
 
         from core.tasks.process_zip_task import ProcessZipTask
@@ -434,7 +435,7 @@ class TaskManager(
                                     "manifest_id"
                                 ] = str(m_id)
                     logger.info(
-                        f"[TaskManager] Applied manifest overrides: {overrides}"
+                        tr('[TaskManager] Applied manifest overrides: {0}').format(overrides)
                     )
 
             if merged.get("pin_build"):
@@ -480,11 +481,11 @@ class TaskManager(
                             ),
                         )
                         logger.info(
-                            f"Persisted pre-selected depot selection for AppID {appid}: {pre_selected}"
+                            tr('Persisted pre-selected depot selection for AppID {0}: {1}').format(appid, pre_selected)
                         )
                     except Exception as e:
                         logger.warning(
-                            f"Failed to cache pre-selected depot selection: {e}"
+                            tr('Failed to cache pre-selected depot selection: {0}').format(e)
                         )
                 self._start_download_with_destination(
                     pre_selected, library_dest
@@ -494,8 +495,8 @@ class TaskManager(
         else:
             ThemedMessageBox.warning(
                 self.main_window,
-                "No Depots Found",
-                "Zip file processed, but no downloadable depots were found.",
+                tr("No Depots Found"),
+                tr("Zip file processed, but no downloadable depots were found."),
             )
             self.job_finished()
 
@@ -584,8 +585,8 @@ class TaskManager(
 
             dlg = SingleDepotTimerDialog(
                 self.main_window,
-                "Single Depot Option",
-                "Game has only one depot.\n\nProceed to download and add it to queue?",
+                tr("Single Depot Option"),
+                tr("Game has only one depot.\n\nProceed to download and add it to queue?"),
                 seconds=3,
             )
             res = dlg.exec()
@@ -611,7 +612,7 @@ class TaskManager(
                         )
                     except Exception as e:
                         logger.warning(
-                            f"Failed to cache single-depot selection: {e}"
+                            tr('Failed to cache single-depot selection: {0}').format(e)
                         )
                 single_dest = (
                     (self.current_job_metadata or {}).get("library_path")
@@ -648,7 +649,7 @@ class TaskManager(
                     isinstance(known_tm, dict) and known_tm.get("library_path")
                 )
         except Exception as e:
-            logger.debug(f"[TaskManager] storage lock check failed: {e}")
+            logger.debug(tr('[TaskManager] storage lock check failed: {0}').format(e))
         self.main_window.ui_state.depot_dialog = DepotSelectionDialog(
             game_data["appid"],
             game_data["game_name"],
@@ -685,7 +686,7 @@ class TaskManager(
                 if selected_storage:
                     from utils.library_choice import remember_library
                     remember_library(selected_storage, self.settings)
-                    logger.info(f"[TaskManager] Remembered storage library: {selected_storage}")
+                    logger.info(tr('[TaskManager] Remembered storage library: {0}').format(selected_storage))
             if self.game_data:
                 self.game_data["selected_depots_list"] = selected_depots
                 self.game_data["selected_dlc_appids"] = list(
@@ -704,13 +705,13 @@ class TaskManager(
 
             if self.settings.value("demo_mode", False, type=bool):
                 logger.info(
-                    "[DemoMode] Demo Mode active: reached depot selection successfully. Skipping download and caching."
+                    tr("[DemoMode] Demo Mode active: reached depot selection successfully. Skipping download and caching.")
                 )
                 ThemedMessageBox.information(
                     self.main_window,
-                    "Demo Mode Active",
-                    "Demo Mode: Reached the depot selection screen successfully!\n\n"
-                    "Local caching and downloads are disabled in Demo Mode.",
+                    tr("Demo Mode Active"),
+                    tr("Demo Mode: Reached the depot selection screen successfully!\n\n"
+                    "Local caching and downloads are disabled in Demo Mode."),
                 )
                 self.job_finished()
                 return
@@ -732,10 +733,10 @@ class TaskManager(
                         ),
                     )
                     logger.info(
-                        f"Saved depot selection for AppID {appid}: {selected_depots}"
+                        tr('Saved depot selection for AppID {0}: {1}').format(appid, selected_depots)
                     )
                 except Exception as e:
-                    logger.warning(f"Failed to cache depot selection: {e}")
+                    logger.warning(tr('Failed to cache depot selection: {0}').format(e))
 
             self._start_download_with_destination(
                 selected_depots, selected_storage
@@ -795,7 +796,7 @@ class TaskManager(
                 os.makedirs(default_dir, exist_ok=True)
                 return default_dir
             return ThemedFileDialog.getExistingDirectory(
-                self.main_window, "Select Destination Folder"
+                self.main_window, tr("Select Destination Folder")
             )
 
     def _get_library_destination_path(self):
@@ -847,9 +848,9 @@ class TaskManager(
                 return default_dir
             ThemedMessageBox.warning(
                 self.main_window,
-                "No Steam Library Found",
-                "Steam has not initialized any library folders yet.\n\n"
-                "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue.",
+                tr("No Steam Library Found"),
+                tr("Steam has not initialized any library folders yet.\n\n"
+                "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue."),
             )
             return None
 
@@ -902,7 +903,7 @@ class TaskManager(
                                 self._pre_existing_install = True
             except Exception as e:
                 logger.error(
-                    f"Error checking pre-existing installation status: {e}"
+                    tr('Error checking pre-existing installation status: {0}').format(e)
                 )
 
         # Snapshot the destination so cancel cleanup can tell files this job
@@ -916,7 +917,7 @@ class TaskManager(
                 if game_dir and os.path.isdir(game_dir):
                     self._pre_download_entries = set(os.listdir(game_dir))
             except Exception as e:
-                logger.debug(f"Could not snapshot download destination {dest_path}: {e}")
+                logger.debug(tr('Could not snapshot download destination {0}: {1}').format(dest_path, e))
 
         self._last_steamless_success = None
         self._last_slscheevo_success = None
@@ -946,24 +947,24 @@ class TaskManager(
             if self.game_data
             else "download"
         )
-        action_verb = "Validating" if job_type == "verify" else "Downloading"
+        action_verb = tr("Validating") if job_type == "verify" else tr("Downloading")
         action_noun = (
             "Validating Game Files"
             if job_type == "verify"
-            else "Downloading Game Files"
+            else tr("Downloading Game Files")
         )
 
         self._last_ddm_status = "in_progress"
-        self._last_ddm_status_text = f"{action_verb}..."
+        self._last_ddm_status_text = tr('{0}...').format(action_verb)
         self._last_slscheevo_status = "not_run"
-        self._last_slscheevo_status_text = "N/A"
+        self._last_slscheevo_status_text = tr("N/A")
         self._last_steamless_status = "not_run"
-        self._last_steamless_status_text = "N/A"
+        self._last_steamless_status_text = tr("N/A")
 
-        logger.debug(f"{action_verb} started; GIF animation removed.")
+        logger.debug(tr('{0} started; GIF animation removed.').format(action_verb))
         self._update_status_button_color()
         self.main_window.drop_text_label.setText(
-            f"{action_verb}: {self.game_data.get('game_name', '')}"
+            tr('{0}: {1}').format(action_verb, self.game_data.get('game_name', ''))
         )
 
         self._init_simplified_stages(selected_depots)
@@ -1032,18 +1033,17 @@ class TaskManager(
 
         if is_standalone:
             logger.info(
-                f"[TaskManager] Standalone custom folder game '{game_title}' — using ASSella Downloader backend"
+                tr("[TaskManager] Standalone custom folder game '{0}' — using ASSella Downloader backend").format(game_title)
             )
             use_native_steam = False
         elif explicit_backend == "assella" or is_rollback_requested:
             logger.info(
-                f"[TaskManager] Job explicitly requested ASSella Downloader "
-                f"{'(Rollback/Downgrade)' if is_rollback_requested else ''} for '{game_title}'"
+                tr("[TaskManager] Job explicitly requested ASSella Downloader {0} for '{1}'").format('(Rollback/Downgrade)' if is_rollback_requested else '', game_title)
             )
             use_native_steam = False
         elif explicit_backend == "native":
             logger.info(
-                f"[TaskManager] Job explicitly requested Native Steam for '{game_title}'"
+                tr("[TaskManager] Job explicitly requested Native Steam for '{0}'").format(game_title)
             )
             use_native_steam = True
             action_mode = "handoff"
@@ -1092,15 +1092,13 @@ class TaskManager(
 
             if is_plugin_game and not is_accela_game:
                 logger.info(
-                    f"[TaskManager] Update for pre-existing Plugin/Native Steam game '{game_title}' — "
-                    "defaulting to handoff"
+                    tr("[TaskManager] Update for pre-existing Plugin/Native Steam game '{0}' — defaulting to handoff").format(game_title)
                 )
                 use_native_steam = True
                 action_mode = "handoff"
             else:
                 logger.info(
-                    f"[TaskManager] Update for pre-existing ACCELA game '{game_title}' — "
-                    "using ASSella Downloader backend"
+                    tr("[TaskManager] Update for pre-existing ACCELA game '{0}' — using ASSella Downloader backend").format(game_title)
                 )
                 use_native_steam = False
         elif enable_at0m:
@@ -1127,7 +1125,7 @@ class TaskManager(
                 choice = dlg.get_choice()
                 if choice == BACKEND_CANCEL:
                     logger.info(
-                        "[TaskManager] User cancelled download backend selection"
+                        tr("[TaskManager] User cancelled download backend selection")
                     )
                     self.job_finished()
                     return
@@ -1171,8 +1169,7 @@ class TaskManager(
         # second continuation against the same job. Ignore it; the first one owns the job.
         if getattr(self, "_download_probe_in_flight", False):
             logger.warning(
-                f"[TaskManager] Ignoring duplicate download request for {appid_str}: "
-                "the platform compatibility probe for the running job is still in progress."
+                tr('[TaskManager] Ignoring duplicate download request for {0}: the platform compatibility probe for the running job is still in progress.').format(appid_str)
             )
             return
         self._download_probe_in_flight = True
@@ -1183,7 +1180,7 @@ class TaskManager(
             and self.main_window.speed_label
         ):
             self.main_window.speed_label.setVisible(True)
-            self.main_window.speed_label.setText("Checking platform compatibility...")
+            self.main_window.speed_label.setText(tr("Checking platform compatibility..."))
 
         def _probe_download_mismatch():
             try:
@@ -1196,7 +1193,7 @@ class TaskManager(
                     game_name=game_title,
                 )
             except Exception as e:
-                logger.debug(f"[TaskManager] Error during platform mismatch check: {e}")
+                logger.debug(tr('[TaskManager] Error during platform mismatch check: {0}').format(e))
                 return False, {}
 
         def _on_dl_probe_done(res):
@@ -1216,7 +1213,7 @@ class TaskManager(
 
         def _on_dl_probe_err(err):
             self._download_probe_in_flight = False
-            logger.debug(f"[TaskManager] Platform mismatch probe error: {err}")
+            logger.debug(tr('[TaskManager] Platform mismatch probe error: {0}').format(err))
             self._continue_start_download(
                 dest_path=dest_path,
                 selected_depots=selected_depots,
@@ -1239,7 +1236,7 @@ class TaskManager(
         except Exception:
             # Never leave the flag (or the job) stuck if the worker cannot start.
             self._download_probe_in_flight = False
-            logger.exception("[TaskManager] Could not start the platform mismatch probe")
+            logger.exception(tr("[TaskManager] Could not start the platform mismatch probe"))
             self._job_failed = True
             self.job_finished()
 
@@ -1262,8 +1259,7 @@ class TaskManager(
             # flight. Nothing else will close it out from here: leaving is_processing
             # set would keep the download controls disabled until a restart.
             logger.info(
-                f"[TaskManager] Download of {game_title} abandoned after the platform "
-                f"probe: job already {'cancelled' if self.is_cancelling else 'finished'}."
+                tr('[TaskManager] Download of {0} abandoned after the platform probe: job already {1}.').format(game_title, 'cancelled' if self.is_cancelling else 'finished')
             )
             if self.is_processing:
                 self._job_failed = True
@@ -1290,20 +1286,19 @@ class TaskManager(
                 if m_act == ACTION_PROCEED:
                     force_add_only_mismatch = True
                     logger.info(
-                        f"[TaskManager] Platform mismatch acknowledged for {appid_str}; "
-                        "forcing add-only handoff (no auto-install) so Proton can be set before installing."
+                        tr('[TaskManager] Platform mismatch acknowledged for {0}; forcing add-only handoff (no auto-install) so Proton can be set before installing.').format(appid_str)
                     )
                 elif m_act == ACTION_ASSELLA_DOWNLOAD:
                     use_native_steam = False
                 else:  # ACTION_CANCEL
                     logger.info(
-                        "[TaskManager] User cancelled download on platform mismatch"
+                        tr("[TaskManager] User cancelled download on platform mismatch")
                     )
                     self.job_finished()
                     return
             except Exception as e:
                 logger.debug(
-                    f"[TaskManager] Error showing platform mismatch dialog: {e}"
+                    tr('[TaskManager] Error showing platform mismatch dialog: {0}').format(e)
                 )
 
         if use_native_steam:
@@ -1311,12 +1306,12 @@ class TaskManager(
             if not steam_libs:
                 ThemedMessageBox.warning(
                     self.main_window,
-                    "No Steam Library Found",
-                    "Steam has not initialized any library folders yet.\n\n"
-                    "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue.",
+                    tr("No Steam Library Found"),
+                    tr("Steam has not initialized any library folders yet.\n\n"
+                    "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue."),
                 )
                 logger.warning(
-                    "[TaskManager] Aborting native Steam download: No Steam libraries found."
+                    tr('[TaskManager] Aborting native Steam download: No Steam libraries found.')
                 )
                 self.job_finished()
                 return
@@ -1355,7 +1350,7 @@ class TaskManager(
                         self.current_dest_path = dest_path
                     else:
                         logger.info(
-                            "[TaskManager] User cancelled Steam library selection"
+                            tr("[TaskManager] User cancelled Steam library selection")
                         )
                         self.job_finished()
                         return
@@ -1365,7 +1360,7 @@ class TaskManager(
                     steam_helpers.ensure_steam_library(dest_path)
                 except Exception as e:
                     logger.warning(
-                        f"[TaskManager] Failed to ensure Steam library {dest_path}: {e}"
+                        tr('[TaskManager] Failed to ensure Steam library {0}: {1}').format(dest_path, e)
                     )
 
             if force_add_only_mismatch:
@@ -1387,7 +1382,7 @@ class TaskManager(
                 action = dlg.get_action()
                 if action == ACTION_CANCEL:
                     logger.info(
-                        "[TaskManager] User cancelled native Steam download action dialog"
+                        tr("[TaskManager] User cancelled native Steam download action dialog")
                     )
                     self.job_finished()
                     return
@@ -1402,7 +1397,7 @@ class TaskManager(
                         "vapor_start_download_action", saved_val
                     )
                     logger.info(
-                        f"[TaskManager] Remembered default native Steam action: {saved_val}"
+                        tr('[TaskManager] Remembered default native Steam action: {0}').format(saved_val)
                     )
                 chosen_action = "track" if action == ACTION_TRACK else "handoff"
             else:
@@ -1415,7 +1410,7 @@ class TaskManager(
                     perform_steam_handoff,
                 )
 
-                logger.info("[TaskManager] Initiating instant Steam handoff")
+                logger.info(tr("[TaskManager] Initiating instant Steam handoff"))
                 game_name = (
                     self.game_data.get("game_name", "Game")
                     if self.game_data
@@ -1451,7 +1446,7 @@ class TaskManager(
                 self._last_handoff_success = ok
                 self._is_handoff_job = True
                 if ok:
-                    logger.info(f"[TaskManager] Handoff complete: {msg}")
+                    logger.info(tr('[TaskManager] Handoff complete: {0}').format(msg))
                     if (
                         auto_inst
                         and self.game_data
@@ -1461,13 +1456,13 @@ class TaskManager(
                             str(self.game_data.get("appid"))
                         )
                 else:
-                    logger.error(f"[TaskManager] Handoff failed: {msg}")
+                    logger.error(tr('[TaskManager] Handoff failed: {0}').format(msg))
 
                 self.job_finished()
                 return
             else:
                 logger.info(
-                    "[TaskManager] Using monitored native Steam client download backend"
+                    tr("[TaskManager] Using monitored native Steam client download backend")
                 )
                 from core.tasks.native_steam_download_task import (
                     NativeSteamDownloadTask,
@@ -1526,7 +1521,7 @@ class TaskManager(
                     with open(token_file, "w") as f:
                         f.write(app_token)
                 except OSError as e:
-                    logger.error(f"Failed to write app token: {e}")
+                    logger.error(tr('Failed to write app token: {0}').format(e))
 
     def _start_speed_monitor(self):
         pass
@@ -1582,7 +1577,7 @@ class TaskManager(
         ):
             st = self.main_window.simplified_terminal
             if hasattr(st, "dl_text_2_0") and st.dl_text_2_0:
-                st.dl_text_2_0.setText(f"Downloading {display_name}")
+                st.dl_text_2_0.setText(tr('Downloading {0}').format(display_name,))
             st.set_stage_status("download", "in_progress")
             st.show_active_job(display_name)
 
@@ -1630,7 +1625,7 @@ class TaskManager(
         if watchers is None:
             watchers = self._vapor_watchers = {}
         if appid in watchers:
-            logger.debug(f"[VaporWatcher] Watcher already active for AppID {appid}")
+            logger.debug(tr('[VaporWatcher] Watcher already active for AppID {0}').format(appid))
             return
 
         try:
@@ -1642,7 +1637,7 @@ class TaskManager(
             ]
             if not steamapps_dirs:
                 logger.debug(
-                    f"[VaporWatcher] No steamapps directories found for AppID {appid}"
+                    tr('[VaporWatcher] No steamapps directories found for AppID {0}').format(appid)
                 )
                 return
 
@@ -1683,13 +1678,13 @@ class TaskManager(
                     watcher.fileChanged.disconnect()
                 except Exception as ex:
                     logger.debug(
-                        f"[VaporWatcher] Cleanup error for {appid}: {ex}"
+                        tr('[VaporWatcher] Cleanup error for {0}: {1}').format(appid, ex)
                     )
                 for obj in (watcher, timeout_timer, poll_timer):
                     try:
                         obj.deleteLater()
                     except RuntimeError as re:
-                        logger.debug(f"[VaporWatcher] Object already deleted: {re}")
+                        logger.debug(tr('[VaporWatcher] Object already deleted: {0}').format(re))
 
             def _check_acf():
                 if closed:
@@ -1705,7 +1700,7 @@ class TaskManager(
                             watcher.addPath(str_acf)
                         except Exception as add_err:
                             logger.debug(
-                                f"[VaporWatcher] Could not add path {str_acf}: {add_err}"
+                                tr('[VaporWatcher] Could not add path {0}: {1}').format(str_acf, add_err)
                             )
 
                     try:
@@ -1729,16 +1724,13 @@ class TaskManager(
 
                             if size_on_disk == 0 or not depot_matches:
                                 logger.warning(
-                                    f"[VaporWatcher] AppID {appid} reached StateFlags=4 but SizeOnDisk={size_on_disk} "
-                                    f"and InstalledDepots={depot_matches}. Ghost/empty download detected. "
-                                    "Aborting watcher without marking up_to_date."
+                                    tr('[VaporWatcher] AppID {0} reached StateFlags=4 but SizeOnDisk={1} and InstalledDepots={2}. Ghost/empty download detected. Aborting watcher without marking up_to_date.').format(appid, size_on_disk, depot_matches)
                                 )
                                 _cleanup()
                                 return
 
                             logger.info(
-                                f"[VaporWatcher] Steam download completed for AppID {appid} (StateFlags=4, SizeOnDisk={size_on_disk}). "
-                                "Marking up_to_date and refreshing library..."
+                                tr('[VaporWatcher] Steam download completed for AppID {0} (StateFlags=4, SizeOnDisk={1}). Marking up_to_date and refreshing library...').format(appid, size_on_disk)
                             )
                             try:
                                 from utils.update_status_cache import (
@@ -1749,11 +1741,11 @@ class TaskManager(
                                 cache.set_status(appid, "up_to_date")
                                 cache.save_async()
                                 logger.info(
-                                    f"[VaporWatcher] Set up_to_date for appid={appid} after confirmed Steam download"
+                                    tr('[VaporWatcher] Set up_to_date for appid={0} after confirmed Steam download').format(appid)
                                 )
                             except Exception as _cache_err:
                                 logger.debug(
-                                    f"[VaporWatcher] Error updating status cache for {appid}: {_cache_err}"
+                                    tr('[VaporWatcher] Error updating status cache for {0}: {1}').format(appid, _cache_err)
                                 )
 
                             from utils.settings import get_settings
@@ -1779,13 +1771,12 @@ class TaskManager(
                             return
                     except Exception as read_err:
                         logger.debug(
-                            f"[VaporWatcher] Error reading {acf_path}: {read_err}"
+                            tr('[VaporWatcher] Error reading {0}: {1}').format(acf_path, read_err)
                         )
 
             def _on_timeout():
                 logger.warning(
-                    f"[VaporWatcher] Timed out waiting for Steam to complete AppID {appid} download. "
-                    "Update status will remain as-is (not marked up_to_date)."
+                    tr('[VaporWatcher] Timed out waiting for Steam to complete AppID {0} download. Update status will remain as-is (not marked up_to_date).').format(appid)
                 )
                 _cleanup()
 
@@ -1802,7 +1793,7 @@ class TaskManager(
         except Exception as e:
             watchers.pop(appid, None)
             logger.debug(
-                f"[VaporWatcher] Error setting up watcher for AppID {appid}: {e}"
+                tr('[VaporWatcher] Error setting up watcher for AppID {0}: {1}').format(appid, e)
             )
 
     @pyqtSlot(str)
@@ -1843,13 +1834,13 @@ class TaskManager(
         app_id_str = str(app_id).strip()
         name = game_name or f"App {app_id_str}"
         logger.info(
-            f"[TaskManager] start_native_steam_handoff: {name} ({app_id_str}), auto_install={auto_install}"
+            tr('[TaskManager] start_native_steam_handoff: {0} ({1}), auto_install={2}').format(name, app_id_str, auto_install)
         )
 
         # Direct-call safeguard: platform compatibility check (offloaded off GUI thread)
         if platform_checked:
             logger.debug(
-                f"[TaskManager] Platform mismatch already handled for {app_id_str}; skipping duplicate prompt"
+                tr('[TaskManager] Platform mismatch already handled for {0}; skipping duplicate prompt').format(app_id_str)
             )
             self._continue_native_steam_handoff(
                 app_id_str=app_id_str,
@@ -1868,8 +1859,7 @@ class TaskManager(
         # second continuation and re-prompt the platform mismatch dialog.
         if getattr(self, "_handoff_probe_in_flight", False):
             logger.warning(
-                f"[TaskManager] Ignoring duplicate handoff for {app_id_str}: "
-                "the platform compatibility probe for the running handoff is still in progress."
+                tr('[TaskManager] Ignoring duplicate handoff for {0}: the platform compatibility probe for the running handoff is still in progress.').format(app_id_str)
             )
             return
         self._handoff_probe_in_flight = True
@@ -1885,7 +1875,7 @@ class TaskManager(
                 )
             except Exception as e:
                 logger.debug(
-                    f"[TaskManager] Error checking mismatch in start_native_steam_handoff: {e}"
+                    tr('[TaskManager] Error checking mismatch in start_native_steam_handoff: {0}').format(e)
                 )
                 return False, {}
 
@@ -1906,7 +1896,7 @@ class TaskManager(
 
         def _on_handoff_probe_err(err):
             self._handoff_probe_in_flight = False
-            logger.debug(f"[TaskManager] Handoff mismatch probe error: {err}")
+            logger.debug(tr('[TaskManager] Handoff mismatch probe error: {0}').format(err))
             self._continue_native_steam_handoff(
                 app_id_str=app_id_str,
                 name=name,
@@ -1928,7 +1918,7 @@ class TaskManager(
             )
         except Exception:
             self._handoff_probe_in_flight = False
-            logger.exception("[TaskManager] Could not start the handoff mismatch probe")
+            logger.exception(tr("[TaskManager] Could not start the handoff mismatch probe"))
             self._job_failed = True
             self.job_finished()
 
@@ -1948,7 +1938,7 @@ class TaskManager(
     ):
         if self.is_cancelling:
             logger.info(
-                f"[TaskManager] Handoff for {app_id_str} abandoned: the job was cancelled."
+                tr('[TaskManager] Handoff for {0} abandoned: the job was cancelled.').format(app_id_str)
             )
             return
 
@@ -1971,12 +1961,11 @@ class TaskManager(
                 if m_act == ACTION_PROCEED:
                     auto_install = False
                     logger.info(
-                        f"[TaskManager] Platform mismatch acknowledged for {app_id_str}; "
-                        "adding to Steam with auto_install=False so user can enable Proton before installing."
+                        tr('[TaskManager] Platform mismatch acknowledged for {0}; adding to Steam with auto_install=False so user can enable Proton before installing.').format(app_id_str)
                     )
                 elif m_act == ACTION_ASSELLA_DOWNLOAD:
                     logger.info(
-                        f"[TaskManager] User chose ASSella downloader for {app_id_str}"
+                        tr('[TaskManager] User chose ASSella downloader for {0}').format(app_id_str)
                     )
                     if self.main_window and hasattr(
                         self.main_window, "open_download_dialog"
@@ -1985,21 +1974,21 @@ class TaskManager(
                     return
                 else:  # ACTION_CANCEL
                     logger.info(
-                        f"[TaskManager] Handoff cancelled due to platform mismatch: {app_id_str}"
+                        tr('[TaskManager] Handoff cancelled due to platform mismatch: {0}').format(app_id_str)
                     )
                     return
             except Exception as e:
                 logger.debug(
-                    f"[TaskManager] Error showing mismatch dialog in _continue_native_steam_handoff: {e}"
+                    tr('[TaskManager] Error showing mismatch dialog in _continue_native_steam_handoff: {0}').format(e)
                 )
 
         steam_libs = steam_helpers.get_steam_libraries()
         if not steam_libs:
             ThemedMessageBox.warning(
                 self.main_window,
-                "No Steam Library Found",
-                "Steam has not initialized any library folders yet.\n\n"
-                "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue.",
+                tr("No Steam Library Found"),
+                tr("Steam has not initialized any library folders yet.\n\n"
+                "Please install at least one free game using the Steam client to generate your library folders, then restart ASSella to continue."),
             )
             return
 
@@ -2037,7 +2026,7 @@ class TaskManager(
                     library_path = lib_dlg.get_selected_path()
                 else:
                     logger.info(
-                        "[TaskManager] User cancelled Steam library selection"
+                        tr("[TaskManager] User cancelled Steam library selection")
                     )
                     return
 
@@ -2095,7 +2084,7 @@ class TaskManager(
             ):
                 self.main_window.speed_label.setVisible(True)
                 self.main_window.speed_label.setText(
-                    f"Handing off {name} to Steam..."
+                    tr('Handing off {0} to Steam...').format(name,)
                 )
 
         handoff_warnings: list[str] = []
@@ -2122,13 +2111,13 @@ class TaskManager(
             ok, msg = result
             self._last_handoff_success = ok
             if ok:
-                logger.info(f"[TaskManager] Handoff succeeded: {msg}")
+                logger.info(tr('[TaskManager] Handoff succeeded: {0}').format(msg))
                 if handoff_warnings:
                     self._notify_handoff_warnings(handoff_warnings)
                 if auto_install:
                     self._start_vapor_install_watcher(app_id_str)
             else:
-                logger.error(f"[TaskManager] Handoff failed: {msg}")
+                logger.error(tr('[TaskManager] Handoff failed: {0}').format(msg))
 
             if (
                 self.main_window
@@ -2145,7 +2134,7 @@ class TaskManager(
         worker.finished.connect(_on_handoff_finished)
         worker.error.connect(
             lambda err: (
-                logger.error(f"[TaskManager] Handoff error: {err}"),
+                logger.error(tr('[TaskManager] Handoff error: {0}').format(err)),
                 _on_handoff_finished((False, str(err))),
             )
         )
@@ -2156,7 +2145,7 @@ class TaskManager(
             return
         ThemedMessageBox.warning(
             self.main_window,
-            "AT0-M Depots Excluded",
+            tr("AT0-M Depots Excluded"),
             "The hand-off continued, but some selected depots could not be added:\n\n"
             + "\n\n".join(str(w) for w in warnings),
         )
@@ -2182,7 +2171,7 @@ class TaskManager(
             self.job_finished()
             return
         ThemedMessageBox.critical(
-            self.main_window, "Error", f"An error occurred: {error_value}"
+            self.main_window, tr("Error"), tr('An error occurred: {0}').format(error_value,)
         )
         if not self.is_cancelling:
             self.job_finished()
@@ -2193,7 +2182,7 @@ class TaskManager(
             return
 
         logger.info(
-            f"Job '{os.path.basename(self.current_job or 'Unknown')}' finished."
+            tr("Job '{0}' finished.").format(os.path.basename(self.current_job or 'Unknown'))
         )
 
         if self.game_data:
@@ -2229,7 +2218,7 @@ class TaskManager(
             steamless_ok=steamless_ok,
         )
         if is_handoff and ddm_ok:
-            self._last_ddm_status_text = "Handed Off"
+            self._last_ddm_status_text = tr("Handed Off")
 
         # Record installation log entry for SimplifiedTerminalWidget
         if self.game_data:
@@ -2251,7 +2240,7 @@ class TaskManager(
             last_ach_status = getattr(self, "_last_slscheevo_status", "")
             ach_count = getattr(self, "_game_achievements_count", None)
             if last_ach_status == "skipped_no_ach":
-                ach_status = "N/A"
+                ach_status = tr("N/A")
             elif not self._slscheevo_ran:
                 ach_status = "Skipped"
             else:
@@ -2298,7 +2287,7 @@ class TaskManager(
                     history_entry
                 )
 
-        logger.debug("Job finished; GIF animation removed.")
+        logger.debug(tr("Job finished; GIF animation removed."))
         self.main_window.progress_bar.setVisible(False)
         self.main_window.speed_label.setVisible(False)
         self.game_data = None
@@ -2319,14 +2308,14 @@ class TaskManager(
 
                 prompt_component_missing(self.main_window, pending_component)
             except Exception as e:
-                logger.debug(f"Could not prompt for optional component: {e}")
+                logger.debug(tr('Could not prompt for optional component: {0}').format(e))
 
         try:
             from core.steam_api import disconnect_shared_client
 
             disconnect_shared_client()
         except Exception as e:
-            logger.debug(f"Error disconnecting shared client after job: {e}")
+            logger.debug(tr('Error disconnecting shared client after job: {0}').format(e))
 
         try:
             from core.morrenus_api import pop_hubcap_manifest_used
@@ -2338,10 +2327,10 @@ class TaskManager(
                     self.main_window.refresh_hubcap_stats()
             else:
                 logger.debug(
-                    "[Hubcap] Skipping post-job stats refresh (no Hubcap manifest quota was consumed)"
+                    tr("[Hubcap] Skipping post-job stats refresh (no Hubcap manifest quota was consumed)")
                 )
         except Exception as e:
-            logger.debug(f"[Hubcap] Error checking manifest usage flag: {e}")
+            logger.debug(tr('[Hubcap] Error checking manifest usage flag: {0}').format(e))
 
         self._update_status_button_color()
         self.current_job = None
@@ -2435,7 +2424,7 @@ class TaskManager(
             if self.is_download_paused:
                 self.main_window.ui_state.set_pause_button_text("Resume")
                 self.main_window.drop_text_label.setText(
-                    f"Paused: {os.path.basename(self.current_job)}"
+                    tr('Paused: {0}').format(os.path.basename(self.current_job),)
                 )
                 self._stop_speed_monitor()
             else:
@@ -2446,28 +2435,28 @@ class TaskManager(
                     else "download"
                 )
                 action_verb = (
-                    "Validating" if job_type == "verify" else "Downloading"
+                    tr("Validating") if job_type == "verify" else tr("Downloading")
                 )
                 self.main_window.drop_text_label.setText(
-                    f"{action_verb}: {os.path.basename(self.current_job)}"
+                    tr('{0}: {1}').format(action_verb, os.path.basename(self.current_job))
                 )
                 self._start_speed_monitor()
         except Exception as e:
-            logger.error(f"Failed to toggle pause: {e}")
+            logger.error(tr('Failed to toggle pause: {0}').format(e))
 
     def cancel_current_job(self):
         if self.workshop_task and self.current_job:
             reply = ThemedMessageBox.question(
                 self.main_window,
-                "Cancel Job",
-                "Are you sure you want to cancel the Workshop download?",
+                tr("Cancel Job"),
+                tr("Are you sure you want to cancel the Workshop download?"),
                 ThemedMessageBox.StandardButton.Yes
                 | ThemedMessageBox.StandardButton.No,
                 ThemedMessageBox.StandardButton.No,
             )
             if reply == ThemedMessageBox.StandardButton.No:
                 return
-            logger.info("--- Cancelling Workshop job ---")
+            logger.info(tr("--- Cancelling Workshop job ---"))
             self.is_cancelling = True
             if self.workshop_runner is not None:
                 self.is_awaiting_workshop_stop = True
@@ -2492,8 +2481,8 @@ class TaskManager(
 
         reply = ThemedMessageBox.question(
             self.main_window,
-            "Cancel Job",
-            f"Are you sure you want to cancel the download for '{display_name}'?",
+            tr("Cancel Job"),
+            tr("Are you sure you want to cancel the download for '{0}'?").format(display_name,),
             ThemedMessageBox.StandardButton.Yes
             | ThemedMessageBox.StandardButton.No,
             ThemedMessageBox.StandardButton.No,
@@ -2503,7 +2492,7 @@ class TaskManager(
             return
 
         logger.info(
-            f"--- Cancelling job: {os.path.basename(self.current_job)} ---"
+            tr('--- Cancelling job: {0} ---').format(os.path.basename(self.current_job))
         )
         self.is_cancelling = True
         self._finalize_cancel_event.set()
@@ -2524,7 +2513,7 @@ class TaskManager(
             try:
                 self.zip_task.stop()
             except Exception as e:
-                logger.debug(f"Error stopping zip_task on cancel: {e}")
+                logger.debug(tr('Error stopping zip_task on cancel: {0}').format(e))
         self._kill_download_process()
 
         if self.achievement_task:
@@ -2571,7 +2560,7 @@ class TaskManager(
 
         reply = ThemedMessageBox.question(
             self.main_window,
-            "Cancel Download",
+            tr("Cancel Download"),
             message,
             ThemedMessageBox.StandardButton.Yes
             | ThemedMessageBox.StandardButton.No,
@@ -2583,7 +2572,7 @@ class TaskManager(
         if self.download_task and self.download_task.process:
             if psutil is None:
                 logger.error(
-                    "psutil unavailable; cannot terminate process safely."
+                    tr("psutil unavailable; cannot terminate process safely.")
                 )
                 return
             try:
@@ -2597,7 +2586,7 @@ class TaskManager(
             except psutil.NoSuchProcess:
                 pass
             except Exception as e:
-                logger.error(f"Failed to kill process: {e}")
+                logger.error(tr('Failed to kill process: {0}').format(e))
 
             # Leave the handle owned by the worker thread; nulling it here raced
             # the reader/wait path (AttributeError / false success). The task
@@ -2609,7 +2598,7 @@ class TaskManager(
 
         if getattr(self, "_pre_existing_install", False):
             logger.info(
-                "Skipping cancelled job file cleanup: Pre-existing installation detected."
+                tr("Skipping cancelled job file cleanup: Pre-existing installation detected.")
             )
             return
 
@@ -2630,14 +2619,13 @@ class TaskManager(
                 # Never delete the user-selected destination folder itself (e.g.
                 # ~/Games), and never delete entries that were already there
                 # when the download started.
-                logger.info(f"[CancelCleanup] Preserving standalone custom root folder: {game_dir}")
+                logger.info(tr('[CancelCleanup] Preserving standalone custom root folder: {0}').format(game_dir))
                 if os.path.isdir(game_dir):
                     keep = getattr(self, "_pre_download_entries", set())
                     removed = _remove_entries_created_since(game_dir, keep)
                     if removed:
                         logger.info(
-                            f"[CancelCleanup] Removed {removed} partial entr{'y' if removed == 1 else 'ies'} "
-                            f"from {game_dir}"
+                            tr('[CancelCleanup] Removed {0} partial entries from {1}').format(removed, game_dir)
                         )
             else:
                 steamapps_dir = os.path.join(self.current_dest_path, "steamapps")
@@ -2667,7 +2655,7 @@ class TaskManager(
                 shutil.rmtree(temp_manifest_dir)
 
         except OSError as e:
-            logger.error(f"Failed during cancel cleanup: {e}")
+            logger.error(tr('Failed during cancel cleanup: {0}').format(e))
 
     def cleanup(self):
         """Clean up all tasks during shutdown"""
@@ -2689,7 +2677,7 @@ class TaskManager(
         if self.is_processing:
             if self.download_task or self.zip_task:
                 ddm_status = "in_progress"
-                ddm_status_text = "Downloading..."
+                ddm_status_text = tr("Downloading...")
                 slscheevo_status = self._last_slscheevo_status
                 slscheevo_status_text = self._last_slscheevo_status_text
                 steamless_status = self._last_steamless_status
@@ -2740,7 +2728,7 @@ class TaskManager(
 
         if slscheevo_ok is None:
             self._last_slscheevo_status = "not_run"
-            self._last_slscheevo_status_text = "N/A"
+            self._last_slscheevo_status_text = tr("N/A")
         else:
             self._last_slscheevo_status = "ok" if slscheevo_ok else "error"
             if slscheevo_ok:
@@ -2765,7 +2753,7 @@ class TaskManager(
 
         if steamless_ok is None:
             self._last_steamless_status = "not_run"
-            self._last_steamless_status_text = "N/A"
+            self._last_steamless_status_text = tr("N/A")
         else:
             log_text = "\n".join(self._steamless_progress_log).lower()
             is_linux_no_drm = "no suitable game executables found" in log_text

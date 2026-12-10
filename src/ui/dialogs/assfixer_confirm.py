@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ class AssfixerConfirmDialog(QDialog):
         bg_color: str = "#111318",
     ):
         super().__init__(parent)
-        self.setWindowTitle("Confirm Config Repair")
+        self.setWindowTitle(tr("Confirm Config Repair"))
         self.setMinimumWidth(480)
         self.setMaximumWidth(560)
         self.setSizeGripEnabled(False)
@@ -72,11 +73,11 @@ class AssfixerConfirmDialog(QDialog):
 
     def _build_ui(self) -> None:
         root = install_themed_frame(
-            self, "Confirm Config Repair", margins=(22, 22, 22, 18), spacing=14
+            self, tr("Confirm Config Repair"), margins=(22, 22, 22, 18), spacing=14
         )
 
         # ── Title ─────────────────────────────────────────────────────────
-        title = QLabel("Config Repair / Resync")
+        title = QLabel(tr("Config Repair / Resync"))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet(
             f"font-size: 13pt; font-weight: bold; color: {self.accent_color};"
@@ -96,7 +97,7 @@ class AssfixerConfirmDialog(QDialog):
         exp_lay.setContentsMargins(14, 12, 14, 12)
         exp_lay.setSpacing(6)
 
-        exp_heading = QLabel("What will happen")
+        exp_heading = QLabel(tr("What will happen"))
         exp_heading.setStyleSheet(
             "font-size: 9.5pt; font-weight: bold; color: #FFFFFF; "
             "border: none; background: transparent;"
@@ -104,9 +105,9 @@ class AssfixerConfirmDialog(QDialog):
         exp_lay.addWidget(exp_heading)
 
         exp_body = QLabel(
-            "ASSella will download the latest SLSsteam config template from GitHub "
+            tr("ASSella will download the latest SLSsteam config template from GitHub "
             "and rebuild your local config to include any new settings, removing any "
-            "obsolete keys while preserving your personal values (AppIds, tokens, etc.)."
+            "obsolete keys while preserving your personal values (AppIds, tokens, etc.).")
         )
         exp_body.setWordWrap(True)
         exp_body.setStyleSheet(
@@ -129,7 +130,7 @@ class AssfixerConfirmDialog(QDialog):
         warn_lay.setContentsMargins(14, 12, 14, 12)
         warn_lay.setSpacing(6)
 
-        warn_heading = QLabel("Important: Config version compatibility")
+        warn_heading = QLabel(tr("Important: Config version compatibility"))
         warn_heading.setStyleSheet(
             "font-size: 9.5pt; font-weight: bold; color: #e0af68; "
             "border: none; background: transparent;"
@@ -137,11 +138,11 @@ class AssfixerConfirmDialog(QDialog):
         warn_lay.addWidget(warn_heading)
 
         warn_body = QLabel(
-            "The repaired config always targets the LATEST upstream SLSsteam template. "
+            tr("The repaired config always targets the LATEST upstream SLSsteam template. "
             "If your SLSsteam binary is outdated, new config keys may not be recognized "
             "and could cause unexpected behaviour until you update SLSsteam as well.\n\n"
             "Make sure your SLSsteam binary is up to date before proceeding. "
-            "You can update SLSsteam via Headcrab (Settings → SLS → Install/Rerun Headcrab)."
+            "You can update SLSsteam via Headcrab (Settings → SLS → Install/Rerun Headcrab).")
         )
         warn_body.setWordWrap(True)
         warn_body.setStyleSheet(
@@ -164,7 +165,7 @@ class AssfixerConfirmDialog(QDialog):
         bin_lay.setContentsMargins(14, 10, 14, 10)
         bin_lay.setSpacing(10)
 
-        bin_lbl = QLabel("SLSsteam binary status")
+        bin_lbl = QLabel(tr("SLSsteam binary status"))
         bin_lbl.setStyleSheet(
             "font-size: 9pt; color: rgba(255,255,255,0.85); font-weight: 500; "
             "border: none; background: transparent;"
@@ -172,7 +173,7 @@ class AssfixerConfirmDialog(QDialog):
         bin_lay.addWidget(bin_lbl)
         bin_lay.addStretch()
 
-        self.btn_binary_status = QPushButton("Checking...")
+        self.btn_binary_status = QPushButton(tr('Checking...'))
         self._style_pill(self.btn_binary_status, "neutral")
         self.btn_binary_status.setEnabled(False)
         bin_lay.addWidget(self.btn_binary_status)
@@ -180,7 +181,7 @@ class AssfixerConfirmDialog(QDialog):
         root.addWidget(bin_card)
 
         self.lbl_binary_hint = QLabel(
-            "Downloading ~5 MB from GitHub to verify your binary matches the latest release..."
+            tr("Downloading ~5 MB from GitHub to verify your binary matches the latest release...")
         )
         self.lbl_binary_hint.setStyleSheet(
             "color: rgba(255,255,255,0.45); font-size: 8pt;"
@@ -198,7 +199,7 @@ class AssfixerConfirmDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(12)
 
-        self.btn_cancel = QPushButton("Cancel")
+        self.btn_cancel = QPushButton(tr("Cancel"))
         self.btn_cancel.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.btn_cancel.setMinimumHeight(38)
         self.btn_cancel.setStyleSheet("""
@@ -219,7 +220,7 @@ class AssfixerConfirmDialog(QDialog):
         self.btn_cancel.clicked.connect(self.reject)
         btn_row.addWidget(self.btn_cancel, 1)
 
-        self.btn_confirm = QPushButton("Repair Config")
+        self.btn_confirm = QPushButton(tr("Repair Config"))
         self.btn_confirm.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.btn_confirm.setMinimumHeight(38)
         self._style_confirm_btn(ready=True)
@@ -253,26 +254,24 @@ class AssfixerConfirmDialog(QDialog):
         if status == "up_to_date":
             self._style_pill(self.btn_binary_status, "ok", "Up to Date")
             self.lbl_binary_hint.setText(
-                f"Your SLSsteam.so matches the latest release ({tag}). Safe to proceed."
+                tr('Your SLSsteam.so matches the latest release ({0}). Safe to proceed.').format(tag,)
             )
             self.lbl_binary_hint.setStyleSheet("color: #9ece6a; font-size: 8pt;")
 
         elif status == "outdated":
             self._style_pill(self.btn_binary_status, "error", "Outdated")
             self.lbl_binary_hint.setText(
-                f"Your SLSsteam binary is OUTDATED (latest: {tag}). "
-                "Repairing the config now may cause issues. "
-                "Update SLSsteam first via Headcrab (Settings → SLS)."
+                tr('Your SLSsteam binary is OUTDATED (latest: {0}). Repairing the config now may cause issues. Update SLSsteam first via Headcrab (Settings → SLS).').format(tag,)
             )
             self.lbl_binary_hint.setStyleSheet("color: #f7768e; font-size: 8pt;")
             # Change confirm button to a more prominent warning style
             self._style_confirm_btn(ready=True, warn=True)
-            self.btn_confirm.setText("Repair Anyway")
+            self.btn_confirm.setText(tr("Repair Anyway"))
 
         elif status == "no_local":
             self._style_pill(self.btn_binary_status, "neutral", "Not Installed")
             self.lbl_binary_hint.setText(
-                "SLSsteam is not installed locally. Config repair only affects your config.yaml."
+                tr("SLSsteam is not installed locally. Config repair only affects your config.yaml.")
             )
             self.lbl_binary_hint.setStyleSheet("color: rgba(255,255,255,0.5); font-size: 8pt;")
 
@@ -280,8 +279,7 @@ class AssfixerConfirmDialog(QDialog):
             self._style_pill(self.btn_binary_status, "warn", "Check Failed")
             err = result.get("error", "Unknown error")
             self.lbl_binary_hint.setText(
-                f"Could not verify binary version (network issue?): {err}. "
-                "Proceeding is safe if you are confident your SLSsteam is up to date."
+                tr('Could not verify binary version (network issue?): {0}. Proceeding is safe if you are confident your SLSsteam is up to date.').format(err,)
             )
             self.lbl_binary_hint.setStyleSheet("color: #e0af68; font-size: 8pt;")
 

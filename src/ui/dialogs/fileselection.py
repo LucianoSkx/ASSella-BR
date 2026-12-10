@@ -24,6 +24,7 @@ from ui.dialogs.themed_file_dialog import ThemedFileDialog
 from ui.dialogs.themed_message_box import ThemedMessageBox
 from ui.dialogs.themed_progress_dialog import ThemedProgressDialog
 from ui.dialogs.themed_dialog import install_themed_frame
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -74,11 +75,11 @@ class DirectDownloadThread(QThread):
             self.process.wait()
 
             if self._is_cancelled:
-                self.finished_signal.emit(False, "Download cancelled by user.")
+                self.finished_signal.emit(False, tr("Download cancelled by user."))
             elif self.process.returncode == 0:
                 self.finished_signal.emit(True, "")
             else:
-                self.finished_signal.emit(False, f"Download failed with exit code {self.process.returncode}")
+                self.finished_signal.emit(False, tr('Download failed with exit code {0}').format(self.process.returncode))
         except Exception as ex:
             self.finished_signal.emit(False, str(ex))
         finally:
@@ -87,7 +88,7 @@ class DirectDownloadThread(QThread):
                 try:
                     mgr.stop()
                 except Exception as e:
-                    logger.debug(f"[FileSelection] Error stopping stealth proxy manager: {e}")
+                    logger.debug(tr('[FileSelection] Error stopping stealth proxy manager: {0}').format(e))
 
     def cancel(self):
         self._is_cancelled = True
@@ -101,7 +102,7 @@ class DirectDownloadThread(QThread):
             try:
                 mgr.stop()
             except Exception as e:
-                logger.debug(f"[FileSelection] Error stopping stealth proxy manager on cancel: {e}")
+                logger.debug(tr('[FileSelection] Error stopping stealth proxy manager on cancel: {0}').format(e))
 
 
 _DIR_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -170,7 +171,7 @@ class FileSelectionDialog(QDialog):
         self.manifest_file = manifest_file
         self.keys_path = keys_path
         self.manifest_id = manifest_id
-        self.setWindowTitle(f"Browse Files - Depot {depot_id}")
+        self.setWindowTitle(tr('Browse Files - Depot {0}').format(depot_id,))
         self.resize(760, 580)
         self.setMinimumSize(560, 420)
         self.selected_files = []
@@ -231,15 +232,15 @@ class FileSelectionDialog(QDialog):
         head.setSpacing(10)
         title_col = QVBoxLayout()
         title_col.setSpacing(0)
-        title = QLabel(f"Depot {self.depot_id}")
+        title = QLabel(tr('Depot {0}').format(self.depot_id,))
         title.setObjectName("fsTitle")
         title_col.addWidget(title)
-        self.summary_label = QLabel(f"App {self.app_id}")
+        self.summary_label = QLabel(tr('App {0}').format(self.app_id,))
         self.summary_label.setObjectName("fsMuted")
         title_col.addWidget(self.summary_label)
         head.addLayout(title_col, 1)
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search files and folders")
+        self.search_input.setPlaceholderText(tr("Search files and folders"))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedWidth(260)
         self.search_input.setFixedHeight(30)
@@ -270,7 +271,7 @@ class FileSelectionDialog(QDialog):
         # Old attribute names, kept for anything that looks them up.
         self.select_all_btn, self.deselect_all_btn = tools.itemAt(0).widget(), tools.itemAt(1).widget()
         tools.addStretch(1)
-        self.stats_label = QLabel("Loading file structure...")
+        self.stats_label = QLabel(tr("Loading file structure..."))
         self.stats_label.setObjectName("fsMuted")
         tools.addWidget(self.stats_label)
         pl.addLayout(tools)
@@ -304,15 +305,15 @@ class FileSelectionDialog(QDialog):
         # ---- destination + actions
         dest_layout = QHBoxLayout()
         dest_layout.setSpacing(8)
-        dest_lbl = QLabel("Save to")
+        dest_lbl = QLabel(tr("Save to"))
         dest_lbl.setObjectName("fsMuted")
         dest_layout.addWidget(dest_lbl)
         self.dest_edit = QLineEdit()
         self.dest_edit.setText(os.path.expanduser("~/Downloads"))
-        self.dest_edit.setPlaceholderText("Folder for \"Download now\"")
+        self.dest_edit.setPlaceholderText(tr("Folder for \"Download now\""))
         self.dest_edit.setFixedHeight(30)
         dest_layout.addWidget(self.dest_edit, 1)
-        self.browse_btn = QPushButton("Change...")
+        self.browse_btn = QPushButton(tr('Change...'))
         self.browse_btn.setFixedHeight(30)
         self.browse_btn.clicked.connect(self._browse_destination)
         dest_layout.addWidget(self.browse_btn)
@@ -320,21 +321,21 @@ class FileSelectionDialog(QDialog):
 
         actions_layout = QHBoxLayout()
         actions_layout.setSpacing(8)
-        hint = QLabel("Unticked files and folders are skipped.")
+        hint = QLabel(tr("Unticked files and folders are skipped."))
         hint.setObjectName("fsMuted")
         actions_layout.addWidget(hint)
         actions_layout.addStretch(1)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.clicked.connect(self.reject)
-        self.direct_download_btn = QPushButton("Download now")
+        self.direct_download_btn = QPushButton(tr("Download now"))
         self.direct_download_btn.setToolTip(
-            "Download just the ticked files into the folder above, without installing the game."
+            tr("Download just the ticked files into the folder above, without installing the game.")
         )
         self.direct_download_btn.clicked.connect(self._on_direct_download_clicked)
-        self.ok_btn = QPushButton("Use selection")
+        self.ok_btn = QPushButton(tr("Use selection"))
         self.ok_btn.setObjectName("fsPrimary")
-        self.ok_btn.setToolTip("Install only the ticked files when the game is downloaded.")
+        self.ok_btn.setToolTip(tr("Install only the ticked files when the game is downloaded."))
         self.ok_btn.clicked.connect(self._on_confirm)
         for b in (self.cancel_btn, self.direct_download_btn, self.ok_btn):
             b.setFixedHeight(32)
@@ -347,7 +348,7 @@ class FileSelectionDialog(QDialog):
 
     def _parse_manifest_and_build_tree(self):
         if not os.path.exists(self.manifest_txt_path):
-            self.stats_label.setText("Error: Manifest dump file not found.")
+            self.stats_label.setText(tr("Error: Manifest dump file not found."))
             return
 
         # Parse text manifest
@@ -428,7 +429,7 @@ class FileSelectionDialog(QDialog):
             self.tree_view.expand(self.proxy.index(0, 0))
         files = [f for f in self.all_files if not f["is_dir"]]
         total = sum(f["size"] for f in files)
-        self.summary_label.setText(f"App {self.app_id} · {len(files):,} files · {self._format_size(total)}")
+        self.summary_label.setText(tr('App {0} · {1:,} files · {2}').format(self.app_id, len(files), self._format_size(total)))
         self._update_stats()
 
     def _fill_folder_sizes(self, item) -> int:
@@ -574,7 +575,7 @@ class FileSelectionDialog(QDialog):
         _traverse(root)
 
         self.stats_label.setText(
-            f"{sel:,} of {tot:,} files · {self._format_size(sel_sz)} of {self._format_size(tot_sz)}"
+            tr('{0:,} of {1:,} files · {2} of {3}').format(sel, tot, self._format_size(sel_sz), self._format_size(tot_sz))
         )
         if hasattr(self, "ok_btn"):
             self.ok_btn.setEnabled(sel > 0)
@@ -587,7 +588,7 @@ class FileSelectionDialog(QDialog):
 
     def _browse_destination(self):
         cur = self.dest_edit.text() or os.path.expanduser("~/Downloads")
-        chosen = ThemedFileDialog.getExistingDirectory(self, "Select Download Folder", cur)
+        chosen = ThemedFileDialog.getExistingDirectory(self, tr("Select Download Folder"), cur)
         if chosen:
             self.dest_edit.setText(chosen)
 
@@ -613,7 +614,7 @@ class FileSelectionDialog(QDialog):
         selected = self._collect_selected_files()
         if not selected:
             ThemedMessageBox.warning(
-                self, "Warning", "Please select at least one file to download."
+                self, tr("Warning"), tr("Please select at least one file to download.")
             )
             return
 
@@ -622,18 +623,18 @@ class FileSelectionDialog(QDialog):
     def _on_direct_download_clicked(self):
         selected = self._collect_selected_files()
         if not selected:
-            ThemedMessageBox.warning(self, "No Files Selected", "Please select at least one file to download.")
+            ThemedMessageBox.warning(self, tr("No Files Selected"), tr("Please select at least one file to download."))
             return
 
         dest_folder = self.dest_edit.text().strip()
         if not dest_folder:
-            ThemedMessageBox.warning(self, "No Destination", "Please choose a destination folder.")
+            ThemedMessageBox.warning(self, tr("No Destination"), tr("Please choose a destination folder."))
             return
 
         try:
             os.makedirs(dest_folder, exist_ok=True)
         except OSError as e:
-            ThemedMessageBox.critical(self, "Error", f"Failed to create destination folder:\n{e}")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Failed to create destination folder:\n{0}').format(e,))
             return
 
         # Resolve manifest and keys if not passed explicitly
@@ -657,10 +658,10 @@ class FileSelectionDialog(QDialog):
                 keys_path = cand_keys
 
         if not manifest_file or not os.path.exists(manifest_file):
-            ThemedMessageBox.critical(self, "Error", f"Could not find depot manifest file in {temp_dir}.")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Could not find depot manifest file in {0}.').format(temp_dir,))
             return
         if not keys_path or not os.path.exists(keys_path):
-            ThemedMessageBox.critical(self, "Error", f"Could not find depot decryption keys file in {temp_dir}.")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Could not find depot decryption keys file in {0}.').format(temp_dir,))
             return
 
         # Write selective filelist
@@ -670,7 +671,7 @@ class FileSelectionDialog(QDialog):
                 for fp in selected:
                     fl.write(fp.replace("\\", "/") + "\n")
         except OSError as e:
-            ThemedMessageBox.critical(self, "Error", f"Failed to write filelist: {e}")
+            ThemedMessageBox.critical(self, tr("Error"), tr('Failed to write filelist: {0}').format(e,))
             return
 
         from utils.helpers import get_dotnet_path, resource_path
@@ -691,8 +692,8 @@ class FileSelectionDialog(QDialog):
             "-max-downloads", "8"
         ]
 
-        progress_dialog = ThemedProgressDialog(f"Downloading {len(selected)} file(s)...", "Cancel", 0, 100, self)
-        progress_dialog.setWindowTitle("Downloading Selected Files")
+        progress_dialog = ThemedProgressDialog(tr('Downloading {0} file(s)...').format(len(selected),), tr("Cancel"), 0, 100, self)
+        progress_dialog.setWindowTitle(tr("Downloading Selected Files"))
         progress_dialog.setWindowModality(Qt.WindowModality.WindowModal)
         progress_dialog.setMinimumDuration(0)
         progress_dialog.setValue(0)
@@ -708,7 +709,7 @@ class FileSelectionDialog(QDialog):
             try:
                 t.deleteLater()
             except RuntimeError as rel_err:
-                logger.debug(f"DirectDownloadThread release skipped: {rel_err}")
+                logger.debug(tr('DirectDownloadThread release skipped: {0}').format(rel_err))
 
         thread.finished.connect(_dl_release)
         self.destroyed.connect(thread.cancel)
@@ -729,7 +730,7 @@ class FileSelectionDialog(QDialog):
             if success:
                 action = ThemedMessageBox.choices(
                     self,
-                    "Download Complete",
+                    tr("Download Complete"),
                     f"Successfully downloaded {len(selected)} file(s) to:\n{dest_folder}",
                     [("Open Folder", "open"), ("Close", "close")],
                     default="open",
@@ -738,9 +739,9 @@ class FileSelectionDialog(QDialog):
                     QDesktopServices.openUrl(QUrl.fromLocalFile(dest_folder))
             else:
                 if "cancelled" in err.lower():
-                    ThemedMessageBox.information(self, "Cancelled", "Direct download was cancelled.")
+                    ThemedMessageBox.information(self, tr("Cancelled"), tr("Direct download was cancelled."))
                 else:
-                    ThemedMessageBox.critical(self, "Download Error", f"Download failed:\n{err}")
+                    ThemedMessageBox.critical(self, tr("Download Error"), tr('Download failed:\n{0}').format(err,))
 
         from PyQt6 import sip as _dl_sip
         thread.progress_signal.connect(

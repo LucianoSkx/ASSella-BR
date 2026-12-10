@@ -9,6 +9,7 @@ Schema:
     app_tokens(appid TEXT, token TEXT, updated_at INTEGER)
 """
 
+from utils.i18n import tr
 import logging
 import sqlite3
 import threading
@@ -72,7 +73,7 @@ class DepotKeyManager:
                 _init_db(conn)
                 conn.close()
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to init DB at {self._db_path}: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to init DB at {0}: {1}').format(self._db_path, e))
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=10)
@@ -89,7 +90,7 @@ class DepotKeyManager:
         depot_keys: {depot_id: aes_key_hex_string}
         """
         if not depot_keys:
-            logger.debug(f"[DepotKeyManager] No depot keys to save for AppID {appid}")
+            logger.debug(tr('[DepotKeyManager] No depot keys to save for AppID {0}').format(appid))
             return False
         try:
             now = timestamp if timestamp is not None else int(time.time())
@@ -111,10 +112,10 @@ class DepotKeyManager:
                     saved_count += 1
                 conn.commit()
                 conn.close()
-            logger.info(f"[DepotKeyManager] Saved {saved_count}/{len(depot_keys)} depot keys for AppID {appid}")
+            logger.info(tr('[DepotKeyManager] Saved {0}/{1} depot keys for AppID {2}').format(saved_count, len(depot_keys), appid))
             return True
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to save depot keys for AppID {appid}: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to save depot keys for AppID {0}: {1}').format(appid, e))
             return False
 
     def get_all_stored_depot_ids(self) -> Set[str]:
@@ -132,7 +133,7 @@ class DepotKeyManager:
                 and not is_placeholder_key(str(row["aes_key"]).strip())
             }
         except Exception as e:
-            logger.debug(f"[DepotKeyManager] Failed to load all stored depot ids: {e}")
+            logger.debug(tr('[DepotKeyManager] Failed to load all stored depot ids: {0}').format(e))
             return set()
 
     def get_depot_keys(self, appid: str) -> Dict[str, str]:
@@ -154,10 +155,10 @@ class DepotKeyManager:
             if not result:
                 # Check for standalone LUA backup in cached_luas folder
                 result = self._recover_keys_from_lua_file(appid)
-            logger.debug(f"[DepotKeyManager] Loaded {len(result)} depot keys for AppID {appid}")
+            logger.debug(tr('[DepotKeyManager] Loaded {0} depot keys for AppID {1}').format(len(result), appid))
             return result
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to load depot keys for AppID {appid}: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to load depot keys for AppID {0}: {1}').format(appid, e))
             return {}
 
     def get_depot_key(self, depot_id: str) -> Optional[str]:
@@ -185,7 +186,7 @@ class DepotKeyManager:
                 return None
             return key
         except Exception as e:
-            logger.debug(f"[DepotKeyManager] Failed to load depot key for {depot_id_str}: {e}")
+            logger.debug(tr('[DepotKeyManager] Failed to load depot key for {0}: {1}').format(depot_id_str, e))
             return None
 
     def _recover_keys_from_lua_file(self, appid: str) -> Dict[str, str]:
@@ -218,19 +219,19 @@ class DepotKeyManager:
                 did, k = m.group(1), m.group(2)
                 # Never persist generator sentinels (e.g. "MISSING_KEY") as keys.
                 if is_placeholder_key(k):
-                    logger.debug(f"[DepotKeyManager] Skipping placeholder key for depot {did}")
+                    logger.debug(tr('[DepotKeyManager] Skipping placeholder key for depot {0}').format(did))
                     continue
                 keys[did] = k
             if keys:
                 mtime = int(target_file.stat().st_mtime)
                 self.save_depot_keys(appid, keys, timestamp=mtime)
-                logger.info(f"[DepotKeyManager] Successfully recovered {len(keys)} depot keys from cached LUA file {target_file.name}")
+                logger.info(tr('[DepotKeyManager] Successfully recovered {0} depot keys from cached LUA file {1}').format(len(keys), target_file.name))
             tok = extract_token(text, appid)
             if tok:
                 self.save_app_token(appid, tok, timestamp=int(target_file.stat().st_mtime))
             return keys
         except Exception as e:
-            logger.debug(f"Failed to recover keys from LUA file for AppID {appid}: {e}")
+            logger.debug(tr('Failed to recover keys from LUA file for AppID {0}: {1}').format(appid, e))
             return {}
 
     def get_key_updated_at(self, appid: str) -> Optional[int]:
@@ -246,7 +247,7 @@ class DepotKeyManager:
                 return int(row["max_ts"])
             return None
         except Exception as e:
-            logger.error(f"[DepotKeyManager] get_key_updated_at failed for AppID {appid}: {e}")
+            logger.error(tr('[DepotKeyManager] get_key_updated_at failed for AppID {0}: {1}').format(appid, e))
             return None
 
     def has_depot_keys(self, appid: str) -> bool:
@@ -263,8 +264,7 @@ class DepotKeyManager:
         new_depots = pics_depot_ids - cached_ids
         if new_depots:
             logger.warning(
-                f"[DepotKeyManager] AppID {appid} has {len(new_depots)} new depot(s) "
-                f"not in cache: {new_depots} — full zip fetch required"
+                tr('[DepotKeyManager] AppID {0} has {1} new depot(s) not in cache: {2} — full zip fetch required').format(appid, len(new_depots), new_depots)
             )
         return bool(new_depots)
 
@@ -277,7 +277,7 @@ class DepotKeyManager:
                 conn.close()
             return [row["appid"] for row in rows]
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to list cached appids: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to list cached appids: {0}').format(e))
             return []
 
     # ─────────────────────────────────────────────────────────────
@@ -303,10 +303,10 @@ class DepotKeyManager:
                 )
                 conn.commit()
                 conn.close()
-            logger.info(f"[DepotKeyManager] Saved AppToken for AppID {appid}")
+            logger.info(tr('[DepotKeyManager] Saved AppToken for AppID {0}').format(appid))
             return True
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to save AppToken for AppID {appid}: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to save AppToken for AppID {0}: {1}').format(appid, e))
             return False
 
     def get_app_token(self, appid: str) -> Optional[str]:
@@ -319,11 +319,11 @@ class DepotKeyManager:
                 ).fetchone()
                 conn.close()
             if row:
-                logger.debug(f"[DepotKeyManager] Loaded AppToken for AppID {appid}")
+                logger.debug(tr('[DepotKeyManager] Loaded AppToken for AppID {0}').format(appid))
                 return row["token"]
             return None
         except Exception as e:
-            logger.error(f"[DepotKeyManager] Failed to load AppToken for AppID {appid}: {e}")
+            logger.error(tr('[DepotKeyManager] Failed to load AppToken for AppID {0}: {1}').format(appid, e))
             return None
 
     # ─────────────────────────────────────────────────────────────
@@ -341,5 +341,5 @@ class DepotKeyManager:
                 conn.close()
             return {"apps": n_apps, "keys": n_keys, "tokens": n_tokens}
         except Exception as e:
-            logger.error(f"[DepotKeyManager] migration_status failed: {e}")
+            logger.error(tr('[DepotKeyManager] migration_status failed: {0}').format(e))
             return {"apps": 0, "keys": 0, "tokens": 0}

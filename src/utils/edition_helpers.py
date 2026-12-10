@@ -6,6 +6,7 @@ and Store Package tiers) across target platforms (Linux / Windows) and mapping
 them directly to their corresponding depot selections.
 """
 
+from utils.i18n import tr
 import logging
 import re
 import time
@@ -235,7 +236,7 @@ def fetch_package_contents_batch(package_ids: List[int], timeout: float = 6.0) -
                         "depotids": depotids_set,
                     }
         except Exception as e:
-            logger.debug(f"[EditionHelpers] Failed to query PICS for package contents {missing_pids}: {e}")
+            logger.debug(tr('[EditionHelpers] Failed to query PICS for package contents {0}: {1}').format(missing_pids, e))
 
     result = {}
     for p in package_ids:
@@ -413,7 +414,7 @@ def resolve_edition_depots(
             try:
                 pkg_contents = fetch_package_contents_batch(pids, timeout=4.0)
             except Exception as _e:
-                logger.debug(f"[EditionHelpers] Package contents batch query failed: {_e}")
+                logger.debug(tr('[EditionHelpers] Package contents batch query failed: {0}').format(_e))
 
     # Context for data-driven matching:
     #  - dlc_set: the game's own DLC apps (anything else in a package is an outsider)
@@ -425,12 +426,12 @@ def resolve_edition_depots(
         try:
             dlc_set = {str(d).strip() for d in (edition_catalog.get_dlc_appids(aid_str, allow_network=True) or []) if str(d).strip()}
         except Exception as _e:
-            logger.debug(f"[EditionHelpers] DLC list unavailable for {aid_str}: {_e}")
+            logger.debug(tr('[EditionHelpers] DLC list unavailable for {0}: {1}').format(aid_str, _e))
         try:
             from managers.db_manager import DatabaseManager
             pics_depots = (DatabaseManager().get_app_info(aid_str, bypass_expiration=True) or {}).get("depots") or {}
         except Exception as _e:
-            logger.debug(f"[EditionHelpers] Cached PICS depots unavailable for {aid_str}: {_e}")
+            logger.debug(tr('[EditionHelpers] Cached PICS depots unavailable for {0}: {1}').format(aid_str, _e))
     for _did, _d in depots.items():
         if isinstance(_d, dict):
             _cand = str(_d.get("dlcappid") or "").strip()
@@ -482,7 +483,7 @@ def resolve_edition_depots(
         try:
             store_apps = edition_catalog.fetch_package_apps_batch(unresolved)
         except Exception as _e:
-            logger.debug(f"[EditionHelpers] Store package contents unavailable: {_e}")
+            logger.debug(tr('[EditionHelpers] Store package contents unavailable: {0}').format(_e))
     any_data = bool(pkg_contents or store_apps)
 
     for pkg in store_pkgs:
@@ -501,7 +502,7 @@ def resolve_edition_depots(
             outsiders = pkg_apps - {aid_str} - dlc_set
             family = pkg_apps & dlc_set
             if outsiders and (aid_str not in pkg_apps or len(outsiders) > len(family)):
-                logger.debug(f"[EditionHelpers] Package {pkg_id} skipped: {len(outsiders)} outsider app(s)")
+                logger.debug(tr('[EditionHelpers] Package {0} skipped: {1} outsider app(s)').format(pkg_id, len(outsiders)))
                 continue
             pkg_depots = _map_apps_to_depots(pkg_apps, pkg_depots_direct)
             if not pkg_depots:
@@ -557,7 +558,7 @@ def resolve_edition_depots(
                     "is_highest": False,
                 })
         except Exception as exc:
-            logger.debug(f"[EditionHelpers] Bundle editions unavailable for {aid_str}: {exc}")
+            logger.debug(tr('[EditionHelpers] Bundle editions unavailable for {0}: {1}').format(aid_str, exc))
 
     editions = _merge_identical_editions(editions, game_name)
 
@@ -642,7 +643,7 @@ def resolve_multi_platform_editions(
             include_store=include_store,
         )
     logger.debug(
-        "[Editions] editions for %s: %.2f s, platforms=%s, store=%s",
+        tr("[Editions] editions for %s: %.2f s, platforms=%s, store=%s"),
         app_id,
         time.perf_counter() - started,
         ",".join(platforms) or "none",

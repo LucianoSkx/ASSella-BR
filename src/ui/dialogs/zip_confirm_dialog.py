@@ -48,6 +48,7 @@ from ui.widgets.modern_dropdown import ModernComboBox
 from utils.color_utils import get_best_foreground_color
 from utils.settings import get_settings
 from utils.lua_parsing import extract_token, iter_live_matches, is_placeholder_key
+from utils.i18n import tr
 
 logger = logging.getLogger("ACCELA.zip_confirm")
 
@@ -63,12 +64,12 @@ def format_dd_mm_yy(val: Any) -> str:
             ts = int(m_ts.group(1))
             return datetime.datetime.fromtimestamp(ts).strftime("%d/%m/%y")
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not parse the build timestamp: {e}")
+            logger.debug(tr('[ZipConfirm] Could not parse the build timestamp: {0}').format(e))
     if val_str.isdigit() and len(val_str) in (9, 10):
         try:
             return datetime.datetime.fromtimestamp(int(val_str)).strftime("%d/%m/%y")
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not parse the build timestamp: {e}")
+            logger.debug(tr('[ZipConfirm] Could not parse the build timestamp: {0}').format(e))
     for fmt in (
         "%Y-%m-%d",
         "%B %d, %Y",
@@ -84,9 +85,12 @@ def format_dd_mm_yy(val: Any) -> str:
             dt = datetime.datetime.strptime(clean_date, fmt)
             return dt.strftime("%d/%m/%y")
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not parse the patch date: {e}")
+            logger.debug(tr('[ZipConfirm] Could not parse the patch date: {0}').format(e))
             continue
     return val_str.split(" at ")[0].strip()
+
+
+_INTENT_LABELS = {"New": tr("New"), "Update": tr("Update"), "Cached": tr("Cached"), "Downgrade": tr("Downgrade")}
 
 
 class ZipImportConfirmationDialog(QDialog):
@@ -115,7 +119,7 @@ class ZipImportConfirmationDialog(QDialog):
         self.img_fetcher = None
         self._drag_pos = None
 
-        self.setWindowTitle("Import Package Inspection")
+        self.setWindowTitle(tr("Import Package Inspection"))
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setFixedSize(318, 318)
@@ -181,10 +185,10 @@ class ZipImportConfirmationDialog(QDialog):
             self.movie.start()
         else:
             self.movie = None
-            self.gif_label.setText("Loading...")
+            self.gif_label.setText(tr('Loading...'))
 
         # Processing text label positioned directly above the Cancel button
-        self.loading_text_lbl = QLabel("Processing...", self.gif_label)
+        self.loading_text_lbl = QLabel(tr('Processing...'), self.gif_label)
         self.loading_text_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.loading_text_lbl.setFixedSize(110, 20)
         self.loading_text_lbl.move((318 - 110) // 2, 318 - 60)
@@ -201,7 +205,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
 
         # Cancel button as floating overlay (no border, clean semi-transparent background)
-        self.loading_cancel_btn = QPushButton("Cancel", self.gif_label)
+        self.loading_cancel_btn = QPushButton(tr("Cancel"), self.gif_label)
         self.loading_cancel_btn.setFixedSize(80, 26)
         self.loading_cancel_btn.move((318 - 80) // 2, 318 - 36)
         self.loading_cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -254,7 +258,7 @@ class ZipImportConfirmationDialog(QDialog):
         tb_layout.setContentsMargins(0, 0, 0, 0)
         tb_layout.setSpacing(6)
 
-        tb_title = QLabel("Import Package Inspection")
+        tb_title = QLabel(tr("Import Package Inspection"))
         tb_title.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 8.8pt; font-weight: bold; border: none; background: transparent;")
         tb_layout.addWidget(tb_title)
         tb_layout.addStretch(1)
@@ -312,7 +316,7 @@ class ZipImportConfirmationDialog(QDialog):
         header_text_box.setContentsMargins(0, 0, 0, 0)
         header_text_box.setSpacing(4)
 
-        self.game_title_lbl = QLabel("Game Title")
+        self.game_title_lbl = QLabel(tr("Game Title"))
         self.game_title_lbl.setStyleSheet("color: #FFFFFF; font-size: 11.5pt; font-weight: bold; border: none; background: transparent;")
         self.game_title_lbl.setWordWrap(True)
         header_text_box.addWidget(self.game_title_lbl)
@@ -320,7 +324,7 @@ class ZipImportConfirmationDialog(QDialog):
         badges_row = QHBoxLayout()
         badges_row.setSpacing(5)
 
-        self.appid_badge = QLabel("AppID: 0")
+        self.appid_badge = QLabel(tr("AppID: 0"))
         self.appid_badge.setStyleSheet("""
             color: rgba(255, 255, 255, 0.85);
             background-color: rgba(255, 255, 255, 0.08);
@@ -332,7 +336,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         badges_row.addWidget(self.appid_badge)
 
-        self.branch_badge = QLabel("Branch: public")
+        self.branch_badge = QLabel(tr("Branch: public"))
         self.branch_badge.setStyleSheet("""
             color: rgba(255, 255, 255, 0.85);
             background-color: rgba(255, 255, 255, 0.08);
@@ -344,7 +348,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         badges_row.addWidget(self.branch_badge)
 
-        self.manifests_badge = QLabel("0 Depots")
+        self.manifests_badge = QLabel(tr("0 Depots"))
         self.manifests_badge.setStyleSheet("""
             color: rgba(255, 255, 255, 0.85);
             background-color: rgba(255, 255, 255, 0.08);
@@ -356,7 +360,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         badges_row.addWidget(self.manifests_badge)
 
-        self.intent_badge = QLabel("New")
+        self.intent_badge = QLabel(tr("New"))
         self.intent_badge.setStyleSheet("""
             color: #FFFFFF;
             background-color: rgba(76, 141, 245, 0.25);
@@ -368,7 +372,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         badges_row.addWidget(self.intent_badge)
 
-        self.atom_badge = QLabel("AT0-M")
+        self.atom_badge = QLabel(tr('AT0-M'))
         self.atom_badge.setStyleSheet("""
             color: #00D2FF;
             background-color: rgba(0, 210, 255, 0.15);
@@ -406,7 +410,7 @@ class ZipImportConfirmationDialog(QDialog):
         vcard_layout.setSpacing(4)
 
         # Line 1: Build: xxxx (dd/mm/yy) installed :yes/no
-        self.build_line1_lbl = QLabel("Build: - installed :no")
+        self.build_line1_lbl = QLabel(tr("Build: - installed :no"))
         self.build_line1_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.8pt; font-weight: 600;")
         self.build_line1_lbl.setWordWrap(True)
         vcard_layout.addWidget(self.build_line1_lbl)
@@ -433,7 +437,7 @@ class ZipImportConfirmationDialog(QDialog):
         banner_layout.setContentsMargins(10, 6, 10, 6)
         banner_layout.setSpacing(0)
 
-        self.notice_text_lbl = QLabel("Ready to install package.")
+        self.notice_text_lbl = QLabel(tr("Ready to install package."))
         self.notice_text_lbl.setStyleSheet("color: #FFFFFF; font-size: 8.4pt; border: none; background: transparent;")
         self.notice_text_lbl.setWordWrap(True)
         banner_layout.addWidget(self.notice_text_lbl)
@@ -454,14 +458,14 @@ class ZipImportConfirmationDialog(QDialog):
         bs_layout.setContentsMargins(12, 7, 12, 7)
         bs_layout.setSpacing(3)
 
-        self.bs_title = QLabel("Choose Build to Install:")
+        self.bs_title = QLabel(tr("Choose Build to Install:"))
         self.bs_title.setStyleSheet("color: #FFFFFF; font-size: 8.6pt; font-weight: bold; border: none; background: transparent;")
         bs_layout.addWidget(self.bs_title)
 
         self.build_group = QButtonGroup(self)
 
         # Radio 1: Imported Build
-        self.radio_manifest_build = QRadioButton("Use Imported Build")
+        self.radio_manifest_build = QRadioButton(tr("Use Imported Build"))
         self.radio_manifest_build.setChecked(True)
         self.radio_manifest_build.setCursor(Qt.CursorShape.PointingHandCursor)
         self.radio_manifest_build.setStyleSheet(f"""
@@ -488,12 +492,12 @@ class ZipImportConfirmationDialog(QDialog):
         self.build_group.addButton(self.radio_manifest_build)
         bs_layout.addWidget(self.radio_manifest_build)
 
-        self.manifest_build_sub = QLabel("Specific pinned build from imported files (recommended for mods/rollbacks)")
+        self.manifest_build_sub = QLabel(tr("Specific pinned build from imported files (recommended for mods/rollbacks)"))
         self.manifest_build_sub.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 7.8pt; border: none; background: transparent; margin-left: 23px;")
         bs_layout.addWidget(self.manifest_build_sub)
 
         # Radio 2: Latest Live Build
-        self.radio_latest_build = QRadioButton("Switch to Latest Live Build")
+        self.radio_latest_build = QRadioButton(tr("Switch to Latest Live Build"))
         self.radio_latest_build.setCursor(Qt.CursorShape.PointingHandCursor)
         self.radio_latest_build.setStyleSheet(f"""
             QRadioButton {{
@@ -519,7 +523,7 @@ class ZipImportConfirmationDialog(QDialog):
         self.build_group.addButton(self.radio_latest_build)
         bs_layout.addWidget(self.radio_latest_build)
 
-        self.latest_build_sub = QLabel("Fetch and install current public release on Steam")
+        self.latest_build_sub = QLabel(tr("Fetch and install current public release on Steam"))
         self.latest_build_sub.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 7.8pt; border: none; background: transparent; margin-left: 23px;")
         bs_layout.addWidget(self.latest_build_sub)
 
@@ -541,7 +545,7 @@ class ZipImportConfirmationDialog(QDialog):
         mode_layout.setSpacing(3)
 
         mode_header_layout = QHBoxLayout()
-        mode_title = QLabel("Installation Mode:")
+        mode_title = QLabel(tr("Installation Mode:"))
         mode_title.setStyleSheet("color: #FFFFFF; font-size: 8.6pt; font-weight: bold; border: none; background: transparent;")
         mode_header_layout.addWidget(mode_title)
 
@@ -562,7 +566,7 @@ class ZipImportConfirmationDialog(QDialog):
 
         self.mode_group = QButtonGroup(self)
 
-        self.radio_mode_assella = QRadioButton("ASSella Downloader")
+        self.radio_mode_assella = QRadioButton(tr("ASSella Downloader"))
         self.radio_mode_assella.setChecked(True)
         self.radio_mode_assella.setCursor(Qt.CursorShape.PointingHandCursor)
         self.radio_mode_assella.setStyleSheet(f"""
@@ -589,11 +593,11 @@ class ZipImportConfirmationDialog(QDialog):
         self.mode_group.addButton(self.radio_mode_assella)
         mode_layout.addWidget(self.radio_mode_assella)
 
-        self.mode_assella_sub = QLabel("Direct isolated download via DepotDownloader")
+        self.mode_assella_sub = QLabel(tr("Direct isolated download via DepotDownloader"))
         self.mode_assella_sub.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 7.8pt; border: none; background: transparent; margin-left: 23px;")
         mode_layout.addWidget(self.mode_assella_sub)
 
-        self.radio_mode_atom = QRadioButton("AT0-M (Native Steam)")
+        self.radio_mode_atom = QRadioButton(tr("AT0-M (Native Steam)"))
         self.radio_mode_atom.setCursor(Qt.CursorShape.PointingHandCursor)
         self.radio_mode_atom.setStyleSheet(f"""
             QRadioButton {{
@@ -619,7 +623,7 @@ class ZipImportConfirmationDialog(QDialog):
         self.mode_group.addButton(self.radio_mode_atom)
         mode_layout.addWidget(self.radio_mode_atom)
 
-        self.mode_atom_sub = QLabel("SLSsteam plugin integration & native Steam library")
+        self.mode_atom_sub = QLabel(tr("SLSsteam plugin integration & native Steam library"))
         self.mode_atom_sub.setStyleSheet("color: rgba(255, 255, 255, 0.55); font-size: 7.8pt; border: none; background: transparent; margin-left: 23px;")
         self.mode_atom_sub.setWordWrap(True)
         mode_layout.addWidget(self.mode_atom_sub)
@@ -641,7 +645,7 @@ class ZipImportConfirmationDialog(QDialog):
         pin_layout.setContentsMargins(12, 7, 12, 7)
         pin_layout.setSpacing(2)
 
-        self.pin_checkbox = QCheckBox("Pin this build in Steam")
+        self.pin_checkbox = QCheckBox(tr("Pin this build in Steam"))
         self.pin_checkbox.setStyleSheet("""
             QCheckBox {
                 color: #FFFFFF;
@@ -654,7 +658,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         pin_layout.addWidget(self.pin_checkbox)
 
-        self.pin_desc_lbl = QLabel("Locks this installed version in Steam to prevent automatic updates from overwriting it.")
+        self.pin_desc_lbl = QLabel(tr("Locks this installed version in Steam to prevent automatic updates from overwriting it."))
         self.pin_desc_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 7.8pt; border: none; background: transparent; margin-left: 25px;")
         self.pin_desc_lbl.setWordWrap(True)
         pin_layout.addWidget(self.pin_desc_lbl)
@@ -674,7 +678,7 @@ class ZipImportConfirmationDialog(QDialog):
         dest_layout.setContentsMargins(10, 6, 10, 6)
         dest_layout.setSpacing(10)
 
-        dest_lbl = QLabel("Install Location:")
+        dest_lbl = QLabel(tr("Install Location:"))
         dest_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.85); font-size: 8.6pt; font-weight: 600; border: none; background: transparent;")
         dest_layout.addWidget(dest_lbl)
 
@@ -696,7 +700,7 @@ class ZipImportConfirmationDialog(QDialog):
         installed_info_layout.setContentsMargins(0, 0, 0, 0)
         installed_info_layout.setSpacing(8)
 
-        self.installed_method_pill = QLabel("Method: ASSella Downloader")
+        self.installed_method_pill = QLabel(tr("Method: ASSella Downloader"))
         self.installed_method_pill.setStyleSheet("""
             QLabel {
                 background-color: rgba(255, 255, 255, 0.04);
@@ -710,7 +714,7 @@ class ZipImportConfirmationDialog(QDialog):
         """)
         installed_info_layout.addWidget(self.installed_method_pill)
 
-        self.installed_storage_pill = QLabel("Storage: Primary Drive")
+        self.installed_storage_pill = QLabel(tr("Storage: Primary Drive"))
         self.installed_storage_pill.setStyleSheet("""
             QLabel {
                 background-color: rgba(255, 255, 255, 0.04);
@@ -731,7 +735,7 @@ class ZipImportConfirmationDialog(QDialog):
         bottom_row = QHBoxLayout()
         bottom_row.setSpacing(8)
 
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("Cancel"))
         self.cancel_btn.setFixedHeight(34)
         self.cancel_btn.setStyleSheet("""
             QPushButton {
@@ -750,7 +754,7 @@ class ZipImportConfirmationDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         bottom_row.addWidget(self.cancel_btn, 1)
 
-        self.proceed_btn = QPushButton("Proceed")
+        self.proceed_btn = QPushButton(tr("Proceed"))
         self.proceed_btn.setFixedHeight(34)
         dl_fg = get_best_foreground_color(self.accent_color)
         self.proceed_btn.setStyleSheet(f"""
@@ -783,7 +787,7 @@ class ZipImportConfirmationDialog(QDialog):
     def _run_inspection_sync(self, zip_path: str) -> Dict[str, Any]:
         info: Dict[str, Any] = {
             "appid": "0",
-            "game_name": "Unknown Game",
+            "game_name": tr("Unknown Game"),
             "imported_buildid": "",
             "patch_title": "Standard Release",
             "patch_date": "",
@@ -839,14 +843,14 @@ class ZipImportConfirmationDialog(QDialog):
                                             manifest_creation_times.append(dm.creation_time)
                                         continue
                                 except Exception as e:
-                                    logger.debug(f"[ZipConfirm] Could not read a manifest from the bundle: {e}")
+                                    logger.debug(tr('[ZipConfirm] Could not read a manifest from the bundle: {0}').format(e))
                             # Fallback if protobuf parse failed
                             base = os.path.basename(name).replace(".manifest", "")
                             parts = base.split("_")
                             if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
                                 extracted_manifests[parts[0]] = parts[1]
                         except Exception as _mf_err:
-                            logger.debug(f"[ZipConfirmDialog] Error inspecting manifest {name}: {_mf_err}")
+                            logger.debug(tr('[ZipConfirmDialog] Error inspecting manifest {0}: {1}').format(name, _mf_err))
 
                     elif name.endswith(".lua"):
                         try:
@@ -899,10 +903,10 @@ class ZipImportConfirmationDialog(QDialog):
                                 app_token = tok_value
 
                         except Exception as _lua_err:
-                            logger.debug(f"[ZipConfirmDialog] Error inspecting lua {name}: {_lua_err}")
+                            logger.debug(tr('[ZipConfirmDialog] Error inspecting lua {0}: {1}').format(name, _lua_err))
 
         except Exception as e:
-            logger.error(f"[ZipConfirmDialog] Error opening zip: {e}")
+            logger.error(tr('[ZipConfirmDialog] Error opening zip: {0}').format(e))
 
         # ── Step 2: Parent AppID Resolution (Ground Truth) ──
         if not appid or appid in ("0", "unknown"):
@@ -921,7 +925,7 @@ class ZipImportConfirmationDialog(QDialog):
                         if resolved_name and not game_name:
                             game_name = resolved_name
                 except Exception as _res_err:
-                    logger.debug(f"[ZipConfirmDialog] Depot-to-AppID resolution failed: {_res_err}")
+                    logger.debug(tr('[ZipConfirmDialog] Depot-to-AppID resolution failed: {0}').format(_res_err))
 
         # Fallback to zip filename only as absolute last resort
         if not appid:
@@ -979,9 +983,9 @@ class ZipImportConfirmationDialog(QDialog):
                             if installed_bid:
                                 break
                         except Exception as e:
-                            logger.debug(f"[ZipConfirm] Could not read the installed app manifest: {e}")
+                            logger.debug(tr('[ZipConfirm] Could not read the installed app manifest: {0}').format(e))
             except Exception as _acf_err:
-                logger.debug(f"[ZipConfirmDialog] ACF scan error: {_acf_err}")
+                logger.debug(tr('[ZipConfirmDialog] ACF scan error: {0}').format(_acf_err))
 
         # C. Check settings fallback
         settings = get_settings()
@@ -996,7 +1000,7 @@ class ZipImportConfirmationDialog(QDialog):
             if app_meta and not game_name and app_meta.get("name"):
                 game_name = app_meta.get("name")
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not look up the app name: {e}")
+            logger.debug(tr('[ZipConfirm] Could not look up the app name: {0}').format(e))
 
         info["game_name"] = game_name or f"App {info['appid']}"
         info["installed_buildid"] = installed_bid
@@ -1010,7 +1014,7 @@ class ZipImportConfirmationDialog(QDialog):
             if is_plugin_game(info["appid"]):
                 is_atom_installed = True
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not check AT0-M availability: {e}")
+            logger.debug(tr('[ZipConfirm] Could not check AT0-M availability: {0}').format(e))
         if not is_atom_installed and hasattr(self, "parent") and self.parent():
             gm = getattr(self.parent(), "game_manager", None)
             if gm and hasattr(gm, "get_game"):
@@ -1044,7 +1048,7 @@ class ZipImportConfirmationDialog(QDialog):
                 if latest_mfs:
                     info["latest_bundle_manifests"] = latest_mfs
             except Exception as _k_err:
-                logger.debug(f"[ZipConfirmDialog] Keys resolution error: {_k_err}")
+                logger.debug(tr('[ZipConfirmDialog] Keys resolution error: {0}').format(_k_err))
 
         # Parallel Race across Steam PICS, SteamCMD REST API, Hubcap, and SteamDB Cache (<1.0s)
         hubcap_live_map = dict(info.get("latest_bundle_manifests") or {})
@@ -1067,7 +1071,7 @@ class ZipImportConfirmationDialog(QDialog):
                     if not info["latest_bundle_manifests"]:
                         info["latest_bundle_manifests"] = hubcap_live_map
             except Exception as _race_err:
-                logger.debug(f"[ZipConfirmDialog] Live metadata race error: {_race_err}")
+                logger.debug(tr('[ZipConfirmDialog] Live metadata race error: {0}').format(_race_err))
 
         # Determine if package matches current Live Steam Release:
         is_live_package = False
@@ -1137,7 +1141,7 @@ class ZipImportConfirmationDialog(QDialog):
                                     info["versions_behind"] = patches.index(p)
                                     break
             except Exception as _sdb_err:
-                logger.debug(f"[ZipConfirmDialog] SteamDB cache check error: {_sdb_err}")
+                logger.debug(tr('[ZipConfirmDialog] SteamDB cache check error: {0}').format(_sdb_err))
                 info["steamdb_available"] = False
 
             if not patch_date and manifest_creation_times:
@@ -1146,7 +1150,7 @@ class ZipImportConfirmationDialog(QDialog):
                     dt = datetime.datetime.fromtimestamp(earliest_ts)
                     patch_date = dt.strftime("%B %d, %Y")
                 except Exception as e:
-                    logger.debug(f"[ZipConfirm] Could not format the earliest patch date: {e}")
+                    logger.debug(tr('[ZipConfirm] Could not format the earliest patch date: {0}').format(e))
 
             info["imported_buildid"] = matched_hist_bid or lua_buildid or ""
             info["patch_title"] = patch_title
@@ -1192,7 +1196,7 @@ class ZipImportConfirmationDialog(QDialog):
                 ):
                     all_cached = True
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not check the manifest cache: {e}")
+                logger.debug(tr('[ZipConfirm] Could not check the manifest cache: {0}').format(e))
 
             if all_cached:
                 info["intent"] = "Cached"
@@ -1215,18 +1219,18 @@ class ZipImportConfirmationDialog(QDialog):
         appid = data.get("appid", "0")
 
         # 1. Header Information & Capsule Image
-        self.game_title_lbl.setText(data.get("game_name", "Unknown Game"))
-        self.appid_badge.setText(f"AppID: {appid}")
+        self.game_title_lbl.setText(data.get("game_name", tr("Unknown Game")))
+        self.appid_badge.setText(tr('AppID: {0}').format(appid,))
         branch = data.get("branch", "public")
-        self.branch_badge.setText(f"Branch: {branch}")
+        self.branch_badge.setText(tr('Branch: {0}').format(branch,))
         m_count = data.get("manifest_count", 0)
-        self.manifests_badge.setText(f"{m_count} Depots")
+        self.manifests_badge.setText(tr('{0} Depots').format(m_count,))
 
         # Load game capsule banner asynchronously
         self._load_capsule_image(appid)
 
         # 2. Intent Badge & Pin Recommendations (Strictly: New, Cached, Update, Downgrade)
-        intent = data.get("intent", "New")
+        intent = _INTENT_LABELS.get(data.get("intent", "New"), data.get("intent", "New"))
         self.intent_badge.setText(intent)
 
         if intent == "Downgrade":
@@ -1238,9 +1242,7 @@ class ZipImportConfirmationDialog(QDialog):
             inst_b = data.get("installed_buildid") or "current"
             imp_b = data.get("imported_buildid") or "historical"
             self.notice_text_lbl.setText(
-                f"<b>Downgrade Detected:</b> Target version (Build <b>{imp_b}</b>) is older than "
-                f"{'installed' if data.get('is_installed') else 'live'} Build <b>{inst_b}</b>. "
-                "Pinning this build is recommended so Steam will not overwrite it."
+                tr('<b>Downgrade Detected:</b> Target version (Build <b>{0}</b>) is older than {1} Build <b>{2}</b>. Pinning this build is recommended so Steam will not overwrite it.').format(imp_b, 'installed' if data.get('is_installed') else 'live', inst_b)
             )
             self.action_notice_banner.setStyleSheet("""
                 QFrame#action_notice_banner {
@@ -1259,7 +1261,7 @@ class ZipImportConfirmationDialog(QDialog):
             inst_b = data.get("installed_buildid", "old")
             imp_b = data.get("imported_buildid", "new")
             self.notice_text_lbl.setText(
-                f"<b>Update Available:</b> Upgrading installed game from Build <b>{inst_b}</b> to Build <b>{imp_b}</b>."
+                tr('<b>Update Available:</b> Upgrading installed game from Build <b>{0}</b> to Build <b>{1}</b>.').format(inst_b, imp_b)
             )
             self.action_notice_banner.setStyleSheet("""
                 QFrame#action_notice_banner {
@@ -1277,7 +1279,7 @@ class ZipImportConfirmationDialog(QDialog):
             self.pin_checkbox.setChecked(bool(data.get("recommend_pin", False)))
             inst_b = data.get("installed_buildid") or data.get("imported_buildid", "")
             self.notice_text_lbl.setText(
-                f"<b>Cached Build:</b> Package matches existing cached or installed files (Build <b>{inst_b}</b>)."
+                tr('<b>Cached Build:</b> Package matches existing cached or installed files (Build <b>{0}</b>).').format(inst_b,)
             )
             self.action_notice_banner.setStyleSheet("""
                 QFrame#action_notice_banner {
@@ -1291,12 +1293,12 @@ class ZipImportConfirmationDialog(QDialog):
             badge_bg = "rgba(76, 141, 245, 0.20)"
             badge_border = "rgba(76, 141, 245, 0.60)"
             badge_fg = "#4C8DF5"
-            proceed_text = "Proceed with Install"
+            proceed_text = tr("Proceed with Install")
             self.pin_checkbox.setChecked(False)
             live_b = data.get("live_buildid", "")
             b_str = f" (Build <b>{live_b}</b>)" if live_b else ""
             self.notice_text_lbl.setText(
-                f"<b>Ready to Install:</b> Package matches the current live Steam release{b_str}."
+                tr('<b>Ready to Install:</b> Package matches the current live Steam release{0}.').format(b_str,)
             )
             self.action_notice_banner.setStyleSheet("""
                 QFrame#action_notice_banner {
@@ -1327,14 +1329,14 @@ class ZipImportConfirmationDialog(QDialog):
         else:
             is_inst_str = "no"
 
-        self.build_line1_lbl.setText(f"Build: {imported_bid}{date_str} installed :{is_inst_str}")
+        self.build_line1_lbl.setText(tr('Build: {0}{1} installed :{2}').format(imported_bid, date_str, is_inst_str))
 
         live_bid = data.get("live_buildid", "")
         # Only show Line 2 if imported build is not latest!
         if live_bid and str(live_bid) != str(imported_bid):
             live_date = format_dd_mm_yy(data.get("live_date"))
             live_date_str = f" ({live_date})" if live_date else ""
-            self.build_line2_lbl.setText(f"latest buildid : {live_bid}{live_date_str}")
+            self.build_line2_lbl.setText(tr('latest buildid : {0}{1}').format(live_bid, live_date_str))
             self.build_line2_lbl.setVisible(True)
         else:
             self.build_line2_lbl.setVisible(False)
@@ -1345,17 +1347,17 @@ class ZipImportConfirmationDialog(QDialog):
 
         if has_different_builds:
             self.build_selection_frame.setVisible(True)
-            self.radio_manifest_build.setText(f"Use Imported Build (Build {imported_bid})")
-            m_sub = "Historical version from package"
+            self.radio_manifest_build.setText(tr('Use Imported Build (Build {0})').format(imported_bid,))
+            m_sub = tr("Historical version from package")
             if imported_date:
                 m_sub += f" • Released: {imported_date}"
             if versions_behind > 0:
-                m_sub += f" • {versions_behind} patch(es) behind current release"
+                m_sub += tr(' • {0} patch(es) behind current release').format(versions_behind)
             self.manifest_build_sub.setText(m_sub)
 
-            self.radio_latest_build.setText(f"Switch to Latest Live Build (Build {live_bid})")
+            self.radio_latest_build.setText(tr('Switch to Latest Live Build (Build {0})').format(live_bid,))
             live_d_sub = format_dd_mm_yy(data.get("live_date")) or "Latest"
-            self.latest_build_sub.setText(f"Current live release on Steam • {live_d_sub}")
+            self.latest_build_sub.setText(tr('Current live release on Steam • {0}').format(live_d_sub,))
 
             # Pre-select based on intent: for rollbacks/downgrades and historical packages, default to the imported build!
             if intent in ("Downgrade", "Rollback", "Historical Build") or versions_behind > 0:
@@ -1412,7 +1414,7 @@ class ZipImportConfirmationDialog(QDialog):
                     if real_p not in detected_libs:
                         detected_libs.append(real_p)
         except Exception as e:
-            logger.debug(f"[ZipConfirm] Could not enumerate the Steam libraries: {e}")
+            logger.debug(tr('[ZipConfirm] Could not enumerate the Steam libraries: {0}').format(e))
 
         settings = get_settings()
         def_dir = settings.value("default_download_directory", "", type=str)
@@ -1462,7 +1464,7 @@ class ZipImportConfirmationDialog(QDialog):
             elif not real_installed and def_dir and os.path.realpath(lib_path) == os.path.realpath(def_dir):
                 preselect_idx = idx
 
-        self.dest_combo.addItem("Custom Folder...", "custom")
+        self.dest_combo.addItem(tr("Custom Folder..."), 'custom')
         self._prev_dest_idx = preselect_idx
 
         def _on_dest_combo_changed(index):
@@ -1471,7 +1473,7 @@ class ZipImportConfirmationDialog(QDialog):
                 from ui.dialogs.themed_file_dialog import ThemedFileDialog
                 from utils.paths import is_valid_download_directory, normalize_to_library_root
 
-                path = ThemedFileDialog.getExistingDirectory(self, "Select Custom Download Location")
+                path = ThemedFileDialog.getExistingDirectory(self, tr("Select Custom Download Location"))
                 if path:
                     norm = normalize_to_library_root(path)
                     if is_valid_download_directory(norm):
@@ -1481,15 +1483,15 @@ class ZipImportConfirmationDialog(QDialog):
                             self._prev_dest_idx = existing_idx
                         else:
                             insert_pos = self.dest_combo.count() - 1
-                            self.dest_combo.insertItem(insert_pos, f"Custom ({norm})", norm)
+                            self.dest_combo.insertItem(insert_pos, tr('Custom ({0})').format(norm,), norm)
                             self.dest_combo.setCurrentIndex(insert_pos)
                             self._prev_dest_idx = insert_pos
                     else:
                         from ui.dialogs.themed_message_box import ThemedMessageBox
                         ThemedMessageBox.warning(
                             self,
-                            "Invalid Location",
-                            "System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location.",
+                            tr("Invalid Location"),
+                            tr("System temporary directories (/tmp, AppImage mounts, etc.) cannot be used as a download location."),
                         )
                         fallback_idx = self._prev_dest_idx if (self._prev_dest_idx >= 0 and self.dest_combo.itemData(self._prev_dest_idx) != "custom") else -1
                         self.dest_combo.blockSignals(True)
@@ -1514,11 +1516,11 @@ class ZipImportConfirmationDialog(QDialog):
             self.installed_info_frame.setVisible(True)
 
             if is_atom_inst:
-                self.installed_method_pill.setText("Method: AT0-M (Native Steam)")
-                self.installed_method_pill.setToolTip("Installed and managed via AT0-M / SLSsteam")
+                self.installed_method_pill.setText(tr("Method: AT0-M (Native Steam)"))
+                self.installed_method_pill.setToolTip(tr("Installed and managed via AT0-M / SLSsteam"))
             else:
-                self.installed_method_pill.setText("Method: ASSella Downloader")
-                self.installed_method_pill.setToolTip("Installed and managed via ASSella Downloader")
+                self.installed_method_pill.setText(tr("Method: ASSella Downloader"))
+                self.installed_method_pill.setToolTip(tr("Installed and managed via ASSella Downloader"))
 
             # Determine human-friendly storage label
             storage_label = "Primary Drive"
@@ -1540,7 +1542,7 @@ class ZipImportConfirmationDialog(QDialog):
             elif self.dest_combo.count() > 0:
                 storage_label = self.dest_combo.currentText().split(" — ")[0]
 
-            self.installed_storage_pill.setText(f"Storage: {storage_label}")
+            self.installed_storage_pill.setText(tr('Storage: {0}').format(storage_label,))
             self.installed_storage_pill.setToolTip(str(target_lib or storage_label))
         else:
             self.installed_info_frame.setVisible(False)
@@ -1554,7 +1556,7 @@ class ZipImportConfirmationDialog(QDialog):
             try:
                 self.movie.stop()
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not stop the loading movie: {e}")
+                logger.debug(tr('[ZipConfirm] Could not stop the loading movie: {0}').format(e))
 
         target_h = 420
         if has_different_builds:
@@ -1592,7 +1594,7 @@ class ZipImportConfirmationDialog(QDialog):
                     self.capsule_img_lbl.setPixmap(scaled)
                     return
             # Fallback text
-            self.capsule_img_lbl.setText(f"App {appid}")
+            self.capsule_img_lbl.setText(tr('App {0}').format(appid,))
 
         self.img_fetcher = ImageFetcher(target_url)
         self.img_fetcher.finished.connect(_on_fetched)
@@ -1623,10 +1625,10 @@ class ZipImportConfirmationDialog(QDialog):
         if pics_bid != imported_bid:
             live_date = format_dd_mm_yy(self.result_data.get("live_date"))
             live_date_str = f" ({live_date})" if live_date else ""
-            self.build_line2_lbl.setText(f"latest buildid : {pics_bid}{live_date_str}")
+            self.build_line2_lbl.setText(tr('latest buildid : {0}{1}').format(pics_bid, live_date_str))
             self.build_line2_lbl.setVisible(True)
             if hasattr(self, "radio_latest_build"):
-                self.radio_latest_build.setText(f"Switch to Latest Live Build (Build {pics_bid})")
+                self.radio_latest_build.setText(tr('Switch to Latest Live Build (Build {0})').format(pics_bid,))
         else:
             self.build_line2_lbl.setVisible(False)
 
@@ -1639,9 +1641,9 @@ class ZipImportConfirmationDialog(QDialog):
 
         is_downgrade = (not use_latest) and (self.result_data.get("intent") in ("Rollback", "Downgrade"))
         if is_downgrade:
-            self.mode_atom_sub.setText("Native Steam cannot fetch historical manifests. ASSella Downloader will install pinned files and link with SLSsteam.")
+            self.mode_atom_sub.setText(tr("Native Steam cannot fetch historical manifests. ASSella Downloader will install pinned files and link with SLSsteam."))
         else:
-            self.mode_atom_sub.setText("Direct download through Steam client with SLSsteam plugin integration.")
+            self.mode_atom_sub.setText(tr("Direct download through Steam client with SLSsteam plugin integration."))
 
     def _on_mode_changed(self):
         self._update_mode_subtitles()
@@ -1654,16 +1656,16 @@ class ZipImportConfirmationDialog(QDialog):
         if manifest_checked:
             if intent == "Downgrade":
                 self.pin_checkbox.setChecked(True)
-                self.proceed_btn.setText("Proceed with Downgrade")
+                self.proceed_btn.setText(tr("Proceed with Downgrade"))
             elif intent == "Update":
-                self.proceed_btn.setText("Proceed with Update")
+                self.proceed_btn.setText(tr("Proceed with Update"))
             elif intent == "Cached":
-                self.proceed_btn.setText("Proceed with Reinstall")
+                self.proceed_btn.setText(tr("Proceed with Reinstall"))
             else:
-                self.proceed_btn.setText("Proceed with Install")
+                self.proceed_btn.setText(tr("Proceed with Install"))
         else:
             self.pin_checkbox.setChecked(False)
-            self.proceed_btn.setText("Proceed with Latest Build")
+            self.proceed_btn.setText(tr("Proceed with Latest Build"))
 
         self._update_mode_subtitles()
 
@@ -1676,12 +1678,12 @@ class ZipImportConfirmationDialog(QDialog):
             chosen_lib = self.dest_combo.currentData()
             if chosen_lib and chosen_lib != "custom":
                 self.result_data["library_path"] = chosen_lib
-                logger.info(f"[ZipConfirmDialog] User selected destination library: {chosen_lib}")
+                logger.info(tr('[ZipConfirmDialog] User selected destination library: {0}').format(chosen_lib))
 
         missing_mfs = self.result_data.get("missing_manifests", {})
         self.loading_cancel_btn.setVisible(False)
         if hasattr(self, "loading_text_lbl"):
-            self.loading_text_lbl.setText("Preparing...")
+            self.loading_text_lbl.setText(tr('Preparing...'))
         self.setFixedSize(318, 318)
         if self.parent():
             pgeo = self.parent().geometry()
@@ -1693,7 +1695,7 @@ class ZipImportConfirmationDialog(QDialog):
             try:
                 self.movie.start()
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not start the loading movie: {e}")
+                logger.debug(tr('[ZipConfirm] Could not start the loading movie: {0}').format(e))
         self.stack.setCurrentIndex(0)
 
         def _prepare_worker():
@@ -1705,7 +1707,7 @@ class ZipImportConfirmationDialog(QDialog):
                     fetched_manifests = {}
                     for d_id, m_id in missing_mfs.items():
                         d_key = depot_keys.get(str(d_id))
-                        logger.info(f"[ZipConfirmDialog] Auto-fetching missing manifest {d_id}_{m_id} via MRC/Steam CDN...")
+                        logger.info(tr('[ZipConfirmDialog] Auto-fetching missing manifest {0}_{1} via MRC/Steam CDN...').format(d_id, m_id))
                         raw_bytes, g_err = morrenus_api.generate_single_manifest(d_id, m_id, depot_key=d_key)
                         if raw_bytes and not g_err:
                             fetched_manifests[f"{d_id}_{m_id}.manifest"] = raw_bytes
@@ -1719,7 +1721,7 @@ class ZipImportConfirmationDialog(QDialog):
                                     s_dir.mkdir(parents=True, exist_ok=True)
                                     (s_dir / f"{d_id}_{m_id}.manifest").write_bytes(raw_bytes)
                                 except Exception as e:
-                                    logger.debug(f"[ZipConfirm] Could not write {d_id}_{m_id}.manifest: {e}")
+                                    logger.debug(tr('[ZipConfirm] Could not write {0}_{1}.manifest: {2}').format(d_id, m_id, e))
 
                     # Inject fetched manifests into zip file so ProcessZipTask reads them directly
                     if fetched_manifests and os.path.exists(self.zip_path):
@@ -1728,9 +1730,9 @@ class ZipImportConfirmationDialog(QDialog):
                                 for mf_name, mf_data in fetched_manifests.items():
                                     if mf_name not in zf_append.namelist():
                                         zf_append.writestr(mf_name, mf_data)
-                            logger.info(f"[ZipConfirmDialog] Appended {len(fetched_manifests)} missing manifest(s) into {self.zip_path}")
+                            logger.info(tr('[ZipConfirmDialog] Appended {0} missing manifest(s) into {1}').format(len(fetched_manifests), self.zip_path))
                         except Exception as _app_err:
-                            logger.warning(f"[ZipConfirmDialog] Could not append manifests to zip: {_app_err}")
+                            logger.warning(tr('[ZipConfirmDialog] Could not append manifests to zip: {0}').format(_app_err))
 
                 from core.tasks.process_zip_task import ProcessZipTask
                 task = ProcessZipTask()
@@ -1745,7 +1747,7 @@ class ZipImportConfirmationDialog(QDialog):
                     self._smart_inject_atom_missing_info(game_data)
 
             except Exception as e:
-                logger.error(f"[ZipConfirmDialog] Error preparing package in confirmation dialog: {e}", exc_info=True)
+                logger.error(tr('[ZipConfirmDialog] Error preparing package in confirmation dialog: {0}').format(e), exc_info=True)
                 self.processed_game_data = {}
 
             QMetaObject.invokeMethod(self, "accept", Qt.ConnectionType.QueuedConnection)
@@ -1848,8 +1850,7 @@ class ZipImportConfirmationDialog(QDialog):
             # 4. Inject missing items cleanly in-place via BatchConfigEditor
             if missing_keys or missing_depots:
                 logger.info(
-                    f"[ZipConfirmDialog] Injecting missing AT0-M info for {game_name} ({appid_str}): "
-                    f"{len(missing_keys)} key(s), {len(missing_depots)} depot(s)"
+                    tr('[ZipConfirmDialog] Injecting missing AT0-M info for {0} ({1}): {2} key(s), {3} depot(s)').format(game_name, appid_str, len(missing_keys), len(missing_depots))
                 )
                 with batch_config_edit(cfg_path) as editor:
                     # Invariant: AppID in AdditionalApps
@@ -1884,7 +1885,7 @@ class ZipImportConfirmationDialog(QDialog):
                         rec["updated_at"] = int(time.time())
                         save_plugin_library(plib)
                 except Exception as _pl_err:
-                    logger.debug(f"[ZipConfirmDialog] Failed to update plugin_library.json: {_pl_err}")
+                    logger.debug(tr('[ZipConfirmDialog] Failed to update plugin_library.json: {0}').format(_pl_err))
 
             # 5. Apply pinned manifests before the reload notification so Steam/SLSsteam
             # never observe a reload with stale or missing ManifestIds.
@@ -1899,7 +1900,7 @@ class ZipImportConfirmationDialog(QDialog):
                 SLSBridge.notify_reload()
 
         except Exception as e:
-            logger.error(f"[ZipConfirmDialog] Error performing smart AT0-M injection: {e}", exc_info=True)
+            logger.error(tr('[ZipConfirmDialog] Error performing smart AT0-M injection: {0}').format(e), exc_info=True)
 
     def get_metadata(self) -> Dict[str, Any]:
         """
@@ -1979,12 +1980,12 @@ class ZipImportConfirmationDialog(QDialog):
                 from core.steam_helpers import ensure_steam_library
                 ensure_steam_library(target_lib)
             except Exception as e:
-                logger.warning(f"[ZipConfirmDialog] Failed to register library in Steam config: {e}")
+                logger.warning(tr('[ZipConfirmDialog] Failed to register library in Steam config: {0}').format(e))
         if getattr(self, "movie", None):
             try:
                 self.movie.stop()
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not stop the loading movie: {e}")
+                logger.debug(tr('[ZipConfirm] Could not stop the loading movie: {0}').format(e))
         super().accept()
 
     def closeEvent(self, event):
@@ -1992,7 +1993,7 @@ class ZipImportConfirmationDialog(QDialog):
             try:
                 self.movie.stop()
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not stop the loading movie: {e}")
+                logger.debug(tr('[ZipConfirm] Could not stop the loading movie: {0}').format(e))
         super().closeEvent(event)
 
     def reject(self):
@@ -2000,5 +2001,5 @@ class ZipImportConfirmationDialog(QDialog):
             try:
                 self.movie.stop()
             except Exception as e:
-                logger.debug(f"[ZipConfirm] Could not stop the loading movie: {e}")
+                logger.debug(tr('[ZipConfirm] Could not stop the loading movie: {0}').format(e))
         super().reject()

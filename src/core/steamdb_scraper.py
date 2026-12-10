@@ -9,6 +9,7 @@ Features:
     * Patch detail pages (/patchnotes/<buildid>/) -> Depot IDs, Manifest IDs
 """
 
+from utils.i18n import tr
 import atexit
 import json
 import os
@@ -294,22 +295,22 @@ class ByparrManager:
                 trimmed_content = "\n".join(s.strip() for s in sessions[-keep_count:]) + "\n"
                 with open(log_path, "w", encoding="utf-8") as f:
                     f.write(trimmed_content)
-                logger.debug(f"[SteamDB] Pruned byparr.log from {len(sessions)} to {keep_count} sessions.")
+                logger.debug(tr('[SteamDB] Pruned byparr.log from {0} to {1} sessions.').format(len(sessions), keep_count))
         except Exception as e:
-            logger.debug(f"[SteamDB] Error rotating byparr.log: {e}")
+            logger.debug(tr('[SteamDB] Error rotating byparr.log: {0}').format(e))
 
     @classmethod
     def ensure_running(cls) -> bool:
         """Ensures Byparr is listening; launches background process if local repo exists."""
         if get_settings().value("disable_steamdb_scraping", False, type=bool):
-            logger.info("[SteamDB] Scraping disabled in Testing settings; will not start Byparr.")
+            logger.info(tr("[SteamDB] Scraping disabled in Testing settings; will not start Byparr."))
             return False
 
         if cls.is_custom_service():
             return cls.is_running()
 
         if not cls.is_local_enabled():
-            logger.info("[SteamDB] Local Byparr is disabled by user.")
+            logger.info(tr("[SteamDB] Local Byparr is disabled by user."))
             return False
 
         if cls.is_running():
@@ -321,7 +322,7 @@ class ByparrManager:
 
             byparr_dir = cls.find_byparr_dir()
             if not byparr_dir:
-                logger.warning("[SteamDB] Byparr service not running and local repository not found.")
+                logger.warning(tr('[SteamDB] Byparr service not running and local repository not found.'))
                 return False
 
             try:
@@ -362,13 +363,13 @@ class ByparrManager:
                         libc = ctypes.CDLL("libc.so.6")
                         libc.prctl(1, signal.SIGTERM)  # 1 = PR_SET_PDEATHSIG
                     except Exception as _silent_err:
-                        logger.debug("[steamdb_scraper] ensure_running: ignored %s", _silent_err, exc_info=False)
+                        logger.debug(tr("[steamdb_scraper] ensure_running: ignored %s"), _silent_err, exc_info=False)
                     try:
                         os.setpriority(os.PRIO_PROCESS, 0, 10)
                     except OSError as e:
-                        logger.debug(f"[SteamDB] Could not lower the helper priority: {e}")
+                        logger.debug(tr('[SteamDB] Could not lower the helper priority: {0}').format(e))
 
-                logger.info(f"[SteamDB] Starting background Byparr process in {byparr_dir} (ASSELLA PID={os.getpid()})...")
+                logger.info(tr('[SteamDB] Starting background Byparr process in {0} (ASSELLA PID={1})...').format(byparr_dir, os.getpid()))
                 log_dir = get_base_path() / "logs"
                 log_dir.mkdir(parents=True, exist_ok=True)
                 byparr_log_path = log_dir / "byparr.log"
@@ -391,20 +392,20 @@ class ByparrManager:
                 try:
                     byparr_logfile.close()
                 except Exception as e:
-                    logger.debug(f"[SteamDB] Could not close byparr logfile handle in parent: {e}")
+                    logger.debug(tr('[SteamDB] Could not close byparr logfile handle in parent: {0}').format(e))
                 cls._managed = True
 
                 # Wait up to 10 seconds for service readiness
                 for _ in range(20):
                     time.sleep(0.5)
                     if cls.is_running():
-                        logger.info("[SteamDB] Byparr helper process is now running and responsive.")
+                        logger.info(tr("[SteamDB] Byparr helper process is now running and responsive."))
                         return True
 
-                logger.warning("[SteamDB] Byparr process launched but socket connect timed out.")
+                logger.warning(tr('[SteamDB] Byparr process launched but socket connect timed out.'))
                 return False
             except Exception as e:
-                logger.error(f"[SteamDB] Failed to launch Byparr process: {e}")
+                logger.error(tr('[SteamDB] Failed to launch Byparr process: {0}').format(e))
                 return False
 
     @classmethod
@@ -414,7 +415,7 @@ class ByparrManager:
             proc = cls._process
             cls._process = None
             cls._managed = False
-            logger.info("[SteamDB] Terminating Byparr helper process tree...")
+            logger.info(tr("[SteamDB] Terminating Byparr helper process tree..."))
             try:
                 if sys.platform != "win32":
                     pgid = os.getpgid(proc.pid)
@@ -429,9 +430,9 @@ class ByparrManager:
                         proc.wait(timeout=2)
                     except subprocess.TimeoutExpired:
                         proc.kill()
-                logger.info("[SteamDB] Byparr helper process successfully stopped.")
+                logger.info(tr("[SteamDB] Byparr helper process successfully stopped."))
             except Exception as e:
-                logger.debug(f"[SteamDB] Error stopping Byparr process: {e}")
+                logger.debug(tr('[SteamDB] Error stopping Byparr process: {0}').format(e))
 
         # Ensure any lingering Byparr process from the ACCELA directory is cleaned up
         byparr_dir = cls.find_byparr_dir()
@@ -439,7 +440,7 @@ class ByparrManager:
             try:
                 subprocess.run(["pkill", "-f", str(byparr_dir)], capture_output=True, timeout=2)
             except Exception as _silent_err:
-                logger.debug("[steamdb_scraper] stop: ignored %s", _silent_err, exc_info=False)
+                logger.debug(tr("[steamdb_scraper] stop: ignored %s"), _silent_err, exc_info=False)
 
     @classmethod
     def build_headers(cls, auth_header: Optional[str] = None) -> Dict[str, str]:
@@ -535,11 +536,11 @@ class ByparrManager:
                             s.setValue("steamdb/user_agent", ua)
                             s.setValue("steamdb/cf_clearance", cf_val)
                             s.setValue("steamdb/clearance_timestamp", int(time.time()))
-                        logger.info("[SteamDB] Cloudflare Turnstile bypass confirmed working via Byparr.")
+                        logger.info(tr("[SteamDB] Cloudflare Turnstile bypass confirmed working via Byparr."))
                         return True
-            logger.warning(f"[SteamDB] SteamDB verification failed (status {r.status_code}): {r.text[:150]}")
+            logger.warning(tr('[SteamDB] SteamDB verification failed (status {0}): {1}').format(r.status_code, r.text[:150]))
         except Exception as e:
-            logger.debug(f"[SteamDB] Failed to verify SteamDB bypass via Byparr: {e}")
+            logger.debug(tr('[SteamDB] Failed to verify SteamDB bypass via Byparr: {0}').format(e))
         return False
 
 
@@ -572,7 +573,7 @@ class _SteamDBGovernor:
         try:
             return get_settings()
         except Exception as _silent_err:
-            logger.debug("[steamdb_scraper] _settings: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[steamdb_scraper] _settings: ignored %s"), _silent_err, exc_info=False)
             return None
 
     @classmethod
@@ -594,7 +595,7 @@ class _SteamDBGovernor:
             s.setValue("steamdb/cooldown_until", now + delay)
             s.setValue("steamdb/strikes", strikes + 1)
             s.setValue("steamdb/last_hit", now)
-        logger.warning(f"[SteamDB] Rate limited ({reason or 'HTTP 429'}); pausing SteamDB requests for {int(delay // 60)} min.")
+        logger.warning(tr('[SteamDB] Rate limited ({0}); pausing SteamDB requests for {1} min.').format(reason or 'HTTP 429', int(delay // 60)))
         return delay
 
     @classmethod
@@ -656,10 +657,10 @@ def verify_steamdb_status(timeout_seconds: int = 5) -> Tuple[bool, str]:
             scraper = SteamDBScraper()
             html = scraper.fetch_via_fast_race(f"{STEAMDB_BASE_URL}/", timeout_seconds=min(3.5, float(timeout_seconds)))
             if html and len(html) > 500:
-                logger.info("[SteamDB] SteamDB status verified active via Fast-Path.")
+                logger.info(tr("[SteamDB] SteamDB status verified active via Fast-Path."))
                 return True, "Fast-Path (Direct TLS)"
         except Exception as e:
-            logger.debug(f"[SteamDB] Fast-path status check error: {e}")
+            logger.debug(tr('[SteamDB] Fast-path status check error: {0}').format(e))
 
     if ByparrManager.is_available():
         ok = ByparrManager.verify_steamdb_bypass(timeout_seconds=timeout_seconds)
@@ -705,7 +706,7 @@ class SteamDBScraper:
                 try:
                     _SteamDBGovernor.acquire(url)
                 except SteamDBRateLimited as e:
-                    logger.info(f"[SteamDB] {e}; skipping {url}")
+                    logger.info(tr('[SteamDB] {0}; skipping {1}').format(e, url))
                     self.last_failure_reason = "rate_limited"
                     return ""
                 try:
@@ -730,20 +731,20 @@ class SteamDBScraper:
                     cf_mitigated = r.headers.get("Cf-Mitigated", "").lower()
                     is_challenge = cf_mitigated == "challenge" or "challenges.cloudflare.com" in r.text
                     if r.status_code == 200 and not is_challenge and len(r.text) > 500:
-                        logger.info(f"[SteamDB] Fast path via cached cf_clearance for {url}")
+                        logger.info(tr('[SteamDB] Fast path via cached cf_clearance for {0}').format(url))
                         return r.text
                     if is_challenge:
                         challenge_seen = True
-                        logger.debug(f"[SteamDB] Cached cf_clearance challenged for {url}; falling back to TLS profiles.")
+                        logger.debug(tr('[SteamDB] Cached cf_clearance challenged for {0}; falling back to TLS profiles.').format(url))
                 except Exception as e:
-                    logger.debug(f"[SteamDB] Cached cf_clearance attempt failed for {url}: {e}")
+                    logger.debug(tr('[SteamDB] Cached cf_clearance attempt failed for {0}: {1}').format(url, e))
 
         # 2. Try clean direct TLS impersonation profiles without mismatched cookies
         for profile in profiles:
             try:
                 _SteamDBGovernor.acquire(url)
             except SteamDBRateLimited as e:
-                logger.info(f"[SteamDB] {e}; skipping {url}")
+                logger.info(tr('[SteamDB] {0}; skipping {1}').format(e, url))
                 self.last_failure_reason = "rate_limited"
                 return ""
             try:
@@ -757,7 +758,7 @@ class SteamDBScraper:
                     timeout=timeout_seconds,
                 )
             except Exception as e:
-                logger.debug(f"[SteamDB] Fast path via '{profile['name']}' failed for {url}: {e}")
+                logger.debug(tr("[SteamDB] Fast path via '{0}' failed for {1}: {2}").format(profile['name'], url, e))
                 continue
             if _looks_rate_limited(r.status_code, r.text):
                 _SteamDBGovernor.note_rate_limited(f"HTTP {r.status_code}")
@@ -768,11 +769,11 @@ class SteamDBScraper:
             if r.status_code == 200 and not is_challenge and len(r.text) > 500:
                 if s and profile["name"] != sticky:
                     s.setValue("steamdb/fast_profile", profile["name"])
-                logger.info(f"[SteamDB] Fast path via '{profile['name']}' for {url}")
+                logger.info(tr("[SteamDB] Fast path via '{0}' for {1}").format(profile['name'], url))
                 return r.text
             if is_challenge:
                 challenge_seen = True
-                logger.info(f"[SteamDB] Cloudflare challenge on fast path via '{profile['name']}' for {url}")
+                logger.info(tr("[SteamDB] Cloudflare challenge on fast path via '{0}' for {1}").format(profile['name'], url))
                 # Do not immediately abort; different TLS fingerprints / UAs may pass cleanly
                 continue
 
@@ -787,7 +788,7 @@ class SteamDBScraper:
         try:
             _SteamDBGovernor.acquire(url)
         except SteamDBRateLimited as e:
-            logger.info(f"[SteamDB] {e}; skipping Byparr fetch of {url}")
+            logger.info(tr('[SteamDB] {0}; skipping Byparr fetch of {1}').format(e, url))
             self.last_failure_reason = "rate_limited"
             return ""
 
@@ -825,9 +826,9 @@ class SteamDBScraper:
 
                 return html
             else:
-                logger.error(f"[SteamDB] Byparr returned status {r.status_code}: {r.text[:200]}")
+                logger.error(tr('[SteamDB] Byparr returned status {0}: {1}').format(r.status_code, r.text[:200]))
         except Exception as e:
-            logger.error(f"[SteamDB] Failed to fetch {url} via Byparr: {e}")
+            logger.error(tr('[SteamDB] Failed to fetch {0} via Byparr: {1}').format(url, e))
 
         return ""
 
@@ -837,7 +838,7 @@ class SteamDBScraper:
         If fast-path is challenged or unavailable and Byparr is configured, falls back to Byparr.
         """
         if get_settings().value("disable_steamdb_scraping", False, type=bool):
-            logger.info("[SteamDB] Scraping disabled in Testing settings; skipping fetch.")
+            logger.info(tr("[SteamDB] Scraping disabled in Testing settings; skipping fetch."))
             return ""
 
         cache_key = f"{url}|{sorted((extra_headers or {}).items())}"
@@ -867,7 +868,7 @@ class SteamDBScraper:
             if self.last_failure_reason == "rate_limited":
                 return ""
             elapsed = time.time() - t0
-            logger.info(f"[SteamDB] Fast-path did not resolve cleanly ({elapsed:.2f}s). Byparr available: {has_byparr}")
+            logger.info(tr('[SteamDB] Fast-path did not resolve cleanly ({0:.2f}s). Byparr available: {1}').format(elapsed, has_byparr))
 
         # 2. Byparr fallback (if available)
         if ByparrManager.is_available():
@@ -989,7 +990,7 @@ class SteamDBScraper:
         try:
             root = ET.fromstring(xml_text)
         except Exception as e:
-            logger.debug(f"[SteamDB] Failed to parse RSS XML: {e}")
+            logger.debug(tr('[SteamDB] Failed to parse RSS XML: {0}').format(e))
             return []
 
         results = []
@@ -1016,8 +1017,10 @@ class SteamDBScraper:
             if pub_date:
                 try:
                     dt = email.utils.parsedate_to_datetime(pub_date)
-                    date_str = dt.strftime("%d %B %Y")
-                    day_str = dt.strftime("%a")
+                    _months = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+                    _weekdays = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                    date_str = f"{dt.day:02d} {_months[dt.month - 1]} {dt.year}"
+                    day_str = _weekdays[dt.weekday()]
                     time_str = dt.strftime("%H:%M")
                 except Exception:
                     date_str = pub_date
@@ -1060,7 +1063,7 @@ class SteamDBScraper:
             if results:
                 for r in results:
                     r["_source"] = "render_section"
-                logger.info(f"[SteamDB] Parsed {len(results)} patchnotes entries from RenderAppSection for App {appid}")
+                logger.info(tr('[SteamDB] Parsed {0} patchnotes entries from RenderAppSection for App {1}').format(len(results), appid))
                 return results
 
         if _SteamDBGovernor.cooldown_remaining() > 0:
@@ -1073,7 +1076,7 @@ class SteamDBScraper:
         if results:
             for r in results:
                 r["_source"] = "rss"
-            logger.info(f"[SteamDB] Parsed {len(results)} patchnotes entries from RSS for App {appid}")
+            logger.info(tr('[SteamDB] Parsed {0} patchnotes entries from RSS for App {1}').format(len(results), appid))
             return results
 
         # 3. Fall back to static HTML page (branches table)
@@ -1089,14 +1092,14 @@ class SteamDBScraper:
 
         # 4. Fall back to Byparr (if fast-path yielded no builds and Byparr is available)
         if not results and ByparrManager.is_available():
-            logger.info(f"[SteamDB] Fast-path did not yield patchnotes for App {appid}. Falling back to Byparr...")
+            logger.info(tr('[SteamDB] Fast-path did not yield patchnotes for App {0}. Falling back to Byparr...').format(appid))
             byparr_html = self.fetch_via_byparr(url, timeout_seconds=60)
             if byparr_html:
                 results = self._parse_patchnotes_html(byparr_html, limit=limit)
                 for r in results:
                     r["_source"] = "byparr"
 
-        logger.info(f"[SteamDB] Parsed {len(results)} patchnotes entries for App {appid}")
+        logger.info(tr('[SteamDB] Parsed {0} patchnotes entries for App {1}').format(len(results), appid))
         return results
 
     def get_patch_depots(self, buildid_or_url: str, appid: Optional[Union[int, str]] = None) -> Dict[str, Dict[str, str]]:
@@ -1112,10 +1115,10 @@ class SteamDBScraper:
                 aid_int = int(appid) if appid is not None and str(appid).isdigit() else None
                 cached = SteamDBBuildsCache().get_build_depots(bid_str, appid=aid_int)
                 if cached:
-                    logger.info(f"[SteamDB] Retrieved {len(cached)} depots for build {bid_str} from cache.")
+                    logger.info(tr('[SteamDB] Retrieved {0} depots for build {1} from cache.').format(len(cached), bid_str))
                     return cached
             except Exception as e:
-                logger.debug(f"[SteamDB] Cache check for build {bid_str} skipped: {e}")
+                logger.debug(tr('[SteamDB] Cache check for build {0} skipped: {1}').format(bid_str, e))
             url = f"{STEAMDB_BASE_URL}/patchnotes/{bid_str.strip('/')}/"
         else:
             url = bid_str
@@ -1159,12 +1162,12 @@ class SteamDBScraper:
                         "old_manifest_id": old_manifest_id,
                     }
 
-        logger.info(f"[SteamDB] Extracted {len(depots)} depots for {url}")
+        logger.info(tr('[SteamDB] Extracted {0} depots for {1}').format(len(depots), url))
         if depots and not is_url and appid is not None and str(appid).isdigit():
             try:
                 SteamDBBuildsCache().update_build_depots(int(appid), bid_str, depots)
             except Exception as e:
-                logger.debug(f"[SteamDB] Could not update cache with depots for build {bid_str}: {e}")
+                logger.debug(tr('[SteamDB] Could not update cache with depots for build {0}: {1}').format(bid_str, e))
         return depots
 
     def get_app_depots(self, appid: str | int) -> Dict[str, Dict[str, Any]]:
@@ -1256,7 +1259,7 @@ class SteamDBScraper:
                         "is_dlc": is_dlc,
                     }
 
-        logger.info(f"[SteamDB] Parsed {len(depots)} depots for App {appid_str}")
+        logger.info(tr('[SteamDB] Parsed {0} depots for App {1}').format(len(depots), appid_str))
         return depots
 
     def _fetch_depots_fallback_steam_store(self, appid: str) -> Dict[str, Dict[str, Any]]:
@@ -1308,11 +1311,11 @@ class SteamDBScraper:
                                                 "is_dlc": True,
                                             }
                                 except Exception as _silent_err:
-                                    logger.debug("[steamdb_scraper] _fetch_depots_fallback_steam_store: ignored %s", _silent_err, exc_info=False)
+                                    logger.debug(tr("[steamdb_scraper] _fetch_depots_fallback_steam_store: ignored %s"), _silent_err, exc_info=False)
                     except Exception as _silent_err:
-                        logger.debug("[steamdb_scraper] _fetch_depots_fallback_steam_store: ignored %s", _silent_err, exc_info=False)
+                        logger.debug(tr("[steamdb_scraper] _fetch_depots_fallback_steam_store: ignored %s"), _silent_err, exc_info=False)
         except Exception as e:
-            logger.debug(f"[SteamDB Fallback] Store API fetch failed for {appid}: {e}")
+            logger.debug(tr('[SteamDB Fallback] Store API fetch failed for {0}: {1}').format(appid, e))
         return results
 
 
@@ -1338,7 +1341,7 @@ def parse_size_to_bytes(size_str: str) -> int:
             unit = m.group(2).lower()
             return int(val * units.get(unit, 1))
         except Exception as _silent_err:
-            logger.debug("[steamdb_scraper] parse_size_to_bytes: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[steamdb_scraper] parse_size_to_bytes: ignored %s"), _silent_err, exc_info=False)
     return 0
 
 
@@ -1368,9 +1371,9 @@ class SteamDBBuildsCache:
                 try:
                     target_path.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(legacy_path), str(target_path))
-                    logger.info(f"[SteamDB Cache] Migrated legacy steamdb_builds.db from root to {target_path}")
+                    logger.info(tr('[SteamDB Cache] Migrated legacy steamdb_builds.db from root to {0}').format(target_path))
                 except Exception as e:
-                    logger.warning(f"[SteamDB Cache] Failed to migrate legacy steamdb_builds.db: {e}")
+                    logger.warning(tr('[SteamDB Cache] Failed to migrate legacy steamdb_builds.db: {0}').format(e))
 
             self.db_path = get_data_file_path("steamdb_builds.db")
             self._conn_lock = threading.RLock()
@@ -1393,7 +1396,7 @@ class SteamDBBuildsCache:
                 """)
                 conn.commit()
         except Exception as e:
-            logger.error(f"[SteamDB Cache] Failed to init database at {self.db_path}: {e}")
+            logger.error(tr('[SteamDB Cache] Failed to init database at {0}: {1}').format(self.db_path, e))
 
     def get_builds(self, appid: int) -> List[Dict[str, Any]]:
         """Retrieves cached builds (up to 50) for appid, decompressed from zstd."""
@@ -1420,7 +1423,7 @@ class SteamDBBuildsCache:
                     age = time.time() - last_updated
                     return builds, age
         except Exception as e:
-            logger.debug(f"[SteamDB Cache] Failed to read cached builds for {appid}: {e}")
+            logger.debug(tr('[SteamDB Cache] Failed to read cached builds for {0}: {1}').format(appid, e))
         return [], -1
 
     def save_builds(self, appid: int, builds: List[Dict[str, Any]]):
@@ -1457,9 +1460,9 @@ class SteamDBBuildsCache:
                             last_updated = excluded.last_updated
                     """, (int(appid), compressed_blob, int(time.time())))
                     conn.commit()
-                    logger.info(f"[SteamDB Cache] Successfully cached {len(top_builds)} builds for App {appid} in {self.db_path.name}")
+                    logger.info(tr('[SteamDB Cache] Successfully cached {0} builds for App {1} in {2}').format(len(top_builds), appid, self.db_path.name))
         except Exception as e:
-            logger.error(f"[SteamDB Cache] Failed to save builds for {appid}: {e}")
+            logger.error(tr('[SteamDB Cache] Failed to save builds for {0}: {1}').format(appid, e))
 
     def get_build_depots(
         self,
@@ -1487,7 +1490,7 @@ class SteamDBBuildsCache:
                         if depots:
                             return depots
             except Exception as e:
-                logger.debug(f"[SteamDB Cache] Failed to lookup build {target_bid} for app {appid}: {e}")
+                logger.debug(tr('[SteamDB Cache] Failed to lookup build {0} for app {1}: {2}').format(target_bid, appid, e))
             if scan_all is not True:
                 return None
 
@@ -1517,7 +1520,7 @@ class SteamDBBuildsCache:
                             if depots:
                                 return depots
         except Exception as e:
-            logger.debug(f"[SteamDB Cache] Failed to lookup build {target_bid}: {e}")
+            logger.debug(tr('[SteamDB Cache] Failed to lookup build {0}: {1}').format(target_bid, e))
         return None
 
     def update_build_depots(self, appid: int, buildid: str, depots: Dict[str, Any]):

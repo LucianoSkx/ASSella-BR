@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import os
 import sys
 import json
@@ -90,7 +91,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
         if self._is_authorized():
             return True
         logger.warning(
-            "Web UI: rejected unauthorized request from %s for %s",
+            tr('Web UI: rejected unauthorized request from %s for %s'),
             self.client_address[0], self.path.split("?")[0],
         )
         self.send_response(401)
@@ -106,16 +107,16 @@ class WebRequestHandler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             content_length = 0
         if content_length > MAX_BODY_BYTES:
-            logger.warning("Web UI: rejected oversized body (%s bytes)", content_length)
+            logger.warning(tr('Web UI: rejected oversized body (%s bytes)'), content_length)
             return None
         return self.rfile.read(content_length) if content_length > 0 else b""
 
     def _send_error_safe(self, status: int, message: str, exc: Exception | None = None):
         """Log the real cause but never echo internals back to the client."""
         if exc is not None:
-            logger.error("Web UI: %s (%s: %s)", message, type(exc).__name__, exc, exc_info=True)
+            logger.error(tr("Web UI: %s (%s: %s)"), message, type(exc).__name__, exc, exc_info=True)
         else:
-            logger.error("Web UI: %s", message)
+            logger.error(tr("Web UI: %s"), message)
         self._set_headers(status=status)
         self.wfile.write(json.dumps({"error": message}).encode("utf-8"))
 
@@ -178,7 +179,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             declared = 0
         if declared > MAX_BODY_BYTES:
-            logger.warning("Web UI: rejected oversized body (%s bytes)", declared)
+            logger.warning(tr('Web UI: rejected oversized body (%s bytes)'), declared)
             self._set_headers(status=413)
             self.wfile.write(json.dumps({"error": "Request body too large"}).encode("utf-8"))
             self.close_connection = True
@@ -209,6 +210,13 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 html_content = html_content.replace(
                     "__ASSELLA_TOKEN__", token
                 )
+                try:
+                    from utils.i18n import current_language
+
+                    lang = current_language()
+                except Exception:
+                    lang = ""
+                html_content = html_content.replace("__ASSELLA_LANG__", lang)
                 self._set_headers("text/html", 200)
                 self.wfile.write(html_content.encode("utf-8"))
             else:
@@ -333,7 +341,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
         except Exception as e:
-            logger.error(f"Web UI: failed to retrieve status: {e}", exc_info=True)
+            logger.error(tr('Web UI: failed to retrieve status: {0}').format(e), exc_info=True)
             self.send_error(500, str(e))
 
     def _handle_get_search(self, query):
@@ -461,10 +469,10 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             save_path = _api.get_manifest_zip_path(appid, branch)
 
             if save_path.exists():
-                logger.info(f"Web UI: Using cached manifest ZIP for AppID {appid} at {save_path}")
+                logger.info(tr('Web UI: Using cached manifest ZIP for AppID {0} at {1}').format(appid, save_path))
                 local_path = str(save_path)
             else:
-                logger.info(f"Web UI: Preparing download (downloading manifest) for AppID {appid} (branch={branch})...")
+                logger.info(tr('Web UI: Preparing download (downloading manifest) for AppID {0} (branch={1})...').format(appid, branch))
                 fpath, error = _api.download_manifest(appid, branch=branch)
                 if error or not fpath:
                     self._set_headers(status=500)
@@ -560,7 +568,7 @@ class WebServerManager:
 
     def start(self, host=DEFAULT_HOST, port=8765):
         if self.server:
-            logger.warning("Web server is already running.")
+            logger.warning(tr('Web server is already running.'))
             return False
 
         try:
@@ -572,19 +580,19 @@ class WebServerManager:
             self.server_thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.server_thread.start()
             lan_url = f"http://{get_local_ip()}:{port}/?token={self.auth_token}"
-            logger.info(f"Web server started on http://{host}:{port} (LAN: {lan_url})")
-            logger.info("Web UI requires a per-session token; API calls without it are rejected.")
+            logger.info(tr('Web server started on http://{0}:{1} (LAN: {2})').format(host, port, lan_url))
+            logger.info(tr("Web UI requires a per-session token; API calls without it are rejected."))
             return True
         except OSError as e:
             import errno
             if e.errno == errno.EADDRINUSE:
-                logger.info(f"Web server port {port} already in use (possibly another instance or background service is running).")
+                logger.info(tr('Web server port {0} already in use (possibly another instance or background service is running).').format(port))
             else:
-                logger.error(f"Failed to start web server: {e}", exc_info=True)
+                logger.error(tr('Failed to start web server: {0}').format(e), exc_info=True)
             self.server = None
             return False
         except Exception as e:
-            logger.error(f"Failed to start web server: {e}", exc_info=True)
+            logger.error(tr('Failed to start web server: {0}').format(e), exc_info=True)
             self.server = None
             return False
 
@@ -593,14 +601,14 @@ class WebServerManager:
             return False
 
         try:
-            logger.info("Stopping web server...")
+            logger.info(tr("Stopping web server..."))
             self.server.shutdown()
             self.server.server_close()
             if self.server_thread:
                 self.server_thread.join(timeout=2.0)
-            logger.info("Web server stopped successfully.")
+            logger.info(tr("Web server stopped successfully."))
         except Exception as e:
-            logger.error(f"Error stopping web server: {e}")
+            logger.error(tr('Error stopping web server: {0}').format(e))
         finally:
             self.server = None
             self.server_thread = None
@@ -619,23 +627,23 @@ class WebServerManager:
             if not local_path:
                 save_path = _api.get_manifest_zip_path(appid, branch)
                 if save_path.exists():
-                    logger.info(f"Web UI: Using cached manifest ZIP for AppID {appid} at {save_path}")
+                    logger.info(tr('Web UI: Using cached manifest ZIP for AppID {0} at {1}').format(appid, save_path))
                     local_path = str(save_path)
                 else:
-                    logger.info(f"Web UI: Starting manifest download for AppID {appid} (branch={branch})...")
+                    logger.info(tr('Web UI: Starting manifest download for AppID {0} (branch={1})...').format(appid, branch))
                     fpath, error = _api.download_manifest(appid, branch=branch)
                     if error or not fpath:
-                        logger.warning(f"Web UI: manifest download failed for {appid}: {error}")
+                        logger.warning(tr('Web UI: manifest download failed for {0}: {1}').format(appid, error))
                         return
                     local_path = str(fpath)
             else:
-                logger.info(f"Web UI: Using pre-downloaded manifest at {local_path} for AppID {appid}")
+                logger.info(tr('Web UI: Using pre-downloaded manifest at {0} for AppID {1}').format(local_path, appid))
 
             # Parse for depots
             zip_task = ProcessZipTask()
             parsed_data = zip_task.run(local_path)
             if not parsed_data:
-                logger.warning(f"Web UI: failed to parse manifest ZIP for {appid}")
+                logger.warning(tr('Web UI: failed to parse manifest ZIP for {0}').format(appid))
                 return
 
             depots = parsed_data.get("depots") or {}
@@ -675,10 +683,10 @@ class WebServerManager:
                 "path": local_path,
                 "metadata": metadata,
             })
-            logger.info(f"Web UI: queued update for {metadata['game_name']} (appid={appid})")
+            logger.info(tr('Web UI: queued update for {0} (appid={1})').format(metadata['game_name'], appid))
 
         except Exception as e:
-            logger.error(f"Web UI: failed to download/queue update for {appid}: {e}", exc_info=True)
+            logger.error(tr('Web UI: failed to download/queue update for {0}: {1}').format(appid, e), exc_info=True)
 
     def update_all_flow_sync(self):
         try:
@@ -698,20 +706,19 @@ class WebServerManager:
                     # syncs their decryption keys, which the web UI does not do.
                     if is_atom_managed(g):
                         logger.info(
-                            f"Web UI: Skipping {appid} - Steam-managed game, "
-                            f"its keys have to be synced from the desktop UI."
+                            tr('Web UI: Skipping {0} - Steam-managed game, its keys have to be synced from the desktop UI.').format(appid)
                         )
                         continue
                     updateable.append(g)
 
             if not updateable:
-                logger.info("Web UI: Update All triggered, but no games need updates.")
+                logger.info(tr("Web UI: Update All triggered, but no games need updates."))
                 return
 
-            logger.info(f"Web UI: Starting sequential updates for {len(updateable)} games...")
+            logger.info(tr('Web UI: Starting sequential updates for {0} games...').format(len(updateable)))
             for g in updateable:
                 appid = str(g.get("appid", "0"))
                 if appid not in ("0", "N/A", "unknown"):
                     self.download_and_queue_update_sync(appid)
         except Exception as e:
-            logger.error(f"Web UI: failed in update-all flow: {e}")
+            logger.error(tr('Web UI: failed in update-all flow: {0}').format(e))

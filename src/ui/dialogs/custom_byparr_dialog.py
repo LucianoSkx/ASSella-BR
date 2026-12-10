@@ -27,6 +27,7 @@ from core.steamdb_scraper import (
     ByparrManager,
     test_byparr_connection,
 )
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ class CustomByparrDialog(QDialog):
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
 
-        titlebar = DialogTitleBar(self, "Cloudflare Solver Configuration", can_minimize=False, can_maximize=False)
+        titlebar = DialogTitleBar(self, tr("Cloudflare Solver Configuration"), can_minimize=False, can_maximize=False)
         card_layout.addWidget(titlebar)
 
         content = QWidget()
@@ -90,22 +91,22 @@ class CustomByparrDialog(QDialog):
         lay.setSpacing(12)
 
         desc = QLabel(
-            "Connect an existing Byparr or FlareSolverr instance to automate SteamDB "
-            "Turnstile clearance for build manifests and patch history."
+            tr("Connect an existing Byparr or FlareSolverr instance to automate SteamDB "
+            "Turnstile clearance for build manifests and patch history.")
         )
         desc.setWordWrap(True)
         desc.setStyleSheet("color: rgba(255, 255, 255, 0.75); font-size: 8.5pt; line-height: 1.4;")
         lay.addWidget(desc)
 
         # Field 1: Service URL
-        lbl_url = QLabel("Solver Service URL:")
+        lbl_url = QLabel(tr("Solver Service URL:"))
         lbl_url.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 600;")
         lay.addWidget(lbl_url)
 
         self.url_input = QLineEdit()
         current_url = self.settings.value("byparr_url", BYPARR_DEFAULT_URL, type=str).strip()
         self.url_input.setText(current_url)
-        self.url_input.setPlaceholderText("http://127.0.0.1:8191 or http://host:port")
+        self.url_input.setPlaceholderText(tr('http://127.0.0.1:8191 or http://host:port'))
         self.url_input.setStyleSheet("""
             QLineEdit {
                 background-color: rgba(255, 255, 255, 0.06);
@@ -123,14 +124,14 @@ class CustomByparrDialog(QDialog):
         lay.addWidget(self.url_input)
 
         # Field 2: Auth Header
-        lbl_auth = QLabel("Authorization / API Key (Optional):")
+        lbl_auth = QLabel(tr("Authorization / API Key (Optional):"))
         lbl_auth.setStyleSheet("color: #FFFFFF; font-size: 8.5pt; font-weight: 600; margin-top: 4px;")
         lay.addWidget(lbl_auth)
 
         self.auth_input = QLineEdit()
         current_auth = self.settings.value("byparr_auth_header", "", type=str).strip()
         self.auth_input.setText(current_auth)
-        self.auth_input.setPlaceholderText("e.g. Bearer my-secret-token or X-API-Key: secret")
+        self.auth_input.setPlaceholderText(tr("e.g. Bearer my-secret-token or X-API-Key: secret"))
         self.auth_input.setStyleSheet("""
             QLineEdit {
                 background-color: rgba(255, 255, 255, 0.06);
@@ -150,7 +151,7 @@ class CustomByparrDialog(QDialog):
         # Test button & result label
         test_row = QHBoxLayout()
         test_row.setSpacing(10)
-        self.test_btn = QPushButton("Test & Verify Connection")
+        self.test_btn = QPushButton(tr("Test & Verify Connection"))
         self.test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.test_btn.setFixedHeight(28)
         self.test_btn.setStyleSheet("""
@@ -188,7 +189,7 @@ class CustomByparrDialog(QDialog):
         btn_bar.setSpacing(8)
         btn_bar.setContentsMargins(0, 10, 0, 0)
 
-        btn_reset = QPushButton("Reset to Default")
+        btn_reset = QPushButton(tr("Reset to Default"))
         btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_reset.setStyleSheet("""
             QPushButton {
@@ -207,7 +208,7 @@ class CustomByparrDialog(QDialog):
         btn_bar.addWidget(btn_reset)
         btn_bar.addStretch()
 
-        btn_cancel = QPushButton("Cancel")
+        btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setFixedSize(76, 30)
         btn_cancel.setStyleSheet("""
@@ -226,7 +227,7 @@ class CustomByparrDialog(QDialog):
         btn_cancel.clicked.connect(self.reject)
         btn_bar.addWidget(btn_cancel)
 
-        btn_save = QPushButton("Save & Apply")
+        btn_save = QPushButton(tr("Save & Apply"))
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.setFixedSize(100, 30)
         btn_save.setStyleSheet(f"""
@@ -255,14 +256,14 @@ class CustomByparrDialog(QDialog):
         url = self.url_input.text().strip()
         auth = self.auth_input.text().strip()
         if not url:
-            self.result_lbl.setText("Please enter a service URL.")
+            self.result_lbl.setText(tr("Please enter a service URL."))
             self.result_lbl.setStyleSheet("color: #FFB74D; font-size: 8pt;")
             self.result_lbl.setVisible(True)
             return
 
         self.test_btn.setEnabled(False)
-        self.test_btn.setText("Testing SteamDB Bypass...")
-        self.result_lbl.setText("Sending test Turnstile bypass request to SteamDB...")
+        self.test_btn.setText(tr("Testing SteamDB Bypass..."))
+        self.result_lbl.setText(tr("Sending test Turnstile bypass request to SteamDB..."))
         self.result_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.6); font-size: 8pt;")
         self.result_lbl.setVisible(True)
 
@@ -271,12 +272,12 @@ class CustomByparrDialog(QDialog):
 
         def _on_done(ok: bool, msg: str, elapsed: float):
             self.test_btn.setEnabled(True)
-            self.test_btn.setText("Test & Verify Connection")
+            self.test_btn.setText(tr("Test & Verify Connection"))
             if ok:
-                self.result_lbl.setText(f"Success: {msg}")
+                self.result_lbl.setText(tr('Success: {0}').format(msg,))
                 self.result_lbl.setStyleSheet("color: #81C784; font-size: 8pt; font-weight: 600;")
             else:
-                self.result_lbl.setText(f"Verification failed: {msg}")
+                self.result_lbl.setText(tr('Verification failed: {0}').format(msg,))
                 self.result_lbl.setStyleSheet("color: #E57373; font-size: 8pt;")
             self._active_worker = None
 
@@ -303,7 +304,7 @@ class CustomByparrDialog(QDialog):
         if is_custom:
             self.settings.setValue("byparr_enabled", False)
             ByparrManager.stop()
-            logger.info("[ByparrConfig] Custom service active - local ASSella Byparr disabled.")
+            logger.info(tr("[ByparrConfig] Custom service active - local ASSella Byparr disabled."))
 
-        logger.info(f"[ByparrConfig] Saved byparr_url={url}, auth_set={bool(auth)}")
+        logger.info(tr('[ByparrConfig] Saved byparr_url={0}, auth_set={1}').format(url, bool(auth)))
         self.accept()

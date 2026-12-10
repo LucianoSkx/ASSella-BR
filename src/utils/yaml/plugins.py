@@ -9,6 +9,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -34,11 +35,11 @@ def ensure_plugins_enabled(config_path: Optional[Path] = None) -> bool:
         config_path = get_user_config_path()
 
     if not config_path.exists():
-        logger.debug(f"ensure_plugins_enabled: Config not found at {config_path}")
+        logger.debug(tr('ensure_plugins_enabled: Config not found at {0}').format(config_path))
         return False
 
     if not is_slssteam_config_management_enabled():
-        logger.debug("ensure_plugins_enabled: SLS config management disabled in settings")
+        logger.debug(tr("ensure_plugins_enabled: SLS config management disabled in settings"))
         return False
 
     return update_yaml_boolean_value(config_path, "Plugins", True)
@@ -53,7 +54,7 @@ def ensure_sls_plugin_config_sections(config_path: Optional[Path] = None) -> boo
         config_path = get_user_config_path()
 
     if not config_path.exists():
-        logger.debug(f"ensure_sls_plugin_config_sections: Config not found at {config_path}")
+        logger.debug(tr('ensure_sls_plugin_config_sections: Config not found at {0}').format(config_path))
         return False
 
     # 1. Ensure Plugins: yes and the plugin sections in one write.
@@ -75,10 +76,10 @@ def ensure_sls_plugin_config_sections(config_path: Optional[Path] = None) -> boo
                 editor.content = content
                 editor.has_changes = True
         if not editor.committed_successfully:
-            logger.error(f"ensure_sls_plugin_config_sections: Could not write {config_path}")
+            logger.error(tr('ensure_sls_plugin_config_sections: Could not write {0}').format(config_path))
             return False
         if editor.has_changes:
-            logger.info(f"ensure_sls_plugin_config_sections: Added/updated sections in {config_path}")
+            logger.info(tr('ensure_sls_plugin_config_sections: Added/updated sections in {0}').format(config_path))
 
         # The plugins' shared config (katamari.conf.lua) lives next to
         # config.yaml; ASSella writes it so every plugin finds the same
@@ -88,10 +89,10 @@ def ensure_sls_plugin_config_sections(config_path: Optional[Path] = None) -> boo
 
             KatamariConfigManager.ensure_config(config_path.parent / "katamari.conf.lua")
         except Exception as e:
-            logger.debug(f"ensure_sls_plugin_config_sections: katamari.conf.lua not ensured: {e}")
+            logger.debug(tr('ensure_sls_plugin_config_sections: katamari.conf.lua not ensured: {0}').format(e))
         return True
     except Exception as e:
-        logger.error(f"Failed to ensure SLS plugin config sections in {config_path}: {e}")
+        logger.error(tr('Failed to ensure SLS plugin config sections in {0}: {1}').format(config_path, e))
         return False
 
 
@@ -115,7 +116,7 @@ def get_sls_plugins_dirs() -> List[Path]:
             if alt_dir not in dirs:
                 dirs.append(alt_dir)
     except Exception as e:
-        logger.warning(f"Error resolving SteamEnv for plugins: {e}")
+        logger.warning(tr('Error resolving SteamEnv for plugins: {0}').format(e))
         dirs.append(Path.home() / ".config" / "SLSsteam" / "plugins")
 
     return dirs

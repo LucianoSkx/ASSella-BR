@@ -38,6 +38,7 @@ from utils.yaml_config_manager import (
     deploy_sls_plugin,
 )
 from utils.paths import Paths
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +126,7 @@ def get_active_download_plugin() -> Optional[str]:
         from utils.plugin_manager import get_active_interceptor_filename
         return get_active_interceptor_filename()
     except Exception as e:
-        logger.debug(f"[at0mTab] Check active download plugin error: {e}")
+        logger.debug(tr('[at0mTab] Check active download plugin error: {0}').format(e))
     return None
 
 
@@ -159,7 +160,7 @@ def get_available_download_plugins() -> list[tuple[str, str]]:
         if get_manifest_plugin_info("download.lua"):
             options.append((std_label, "download.lua"))
     except Exception as _silent_err:
-        logger.debug("[at0m_tab] get_available_download_plugins: ignored %s", _silent_err, exc_info=False)
+        logger.debug(tr("[at0m_tab] get_available_download_plugins: ignored %s"), _silent_err, exc_info=False)
     try:
         from utils.helpers import get_base_path
         from utils.yaml_config_manager import get_sls_plugins_dirs
@@ -184,7 +185,7 @@ def get_available_download_plugins() -> list[tuple[str, str]]:
                         options.append((f"{f.name}", f.name))
                         known_filenames.add(f.name)
     except Exception as e:
-        logger.debug(f"[at0mTab] Discover plugins error: {e}")
+        logger.debug(tr('[at0mTab] Discover plugins error: {0}').format(e))
     return options
 
 
@@ -194,7 +195,7 @@ def get_plugin_state(filename: str) -> str:
         from utils.plugin_manager import get_plugin_status
         return get_plugin_status(filename)
     except Exception as e:
-        logger.debug(f"[at0mTab] Check plugin status error: {e}")
+        logger.debug(tr('[at0mTab] Check plugin status error: {0}').format(e))
         return "missing"
 
 
@@ -257,7 +258,7 @@ def create_at0m_tab(dialog) -> QWidget:
     cfg_path = get_user_config_path()
 
     # -- 1. General Configuration Card --
-    cfg_card, cfg_layout = dialog._create_card_frame("General Configuration")
+    cfg_card, cfg_layout = dialog._create_card_frame(tr('General Configuration'))
 
     # Master Option: Enable plugins (SLSsteam)
     sls_plugins_val = get_yaml_boolean_value(cfg_path, "Plugins", default=True)
@@ -268,11 +269,11 @@ def create_at0m_tab(dialog) -> QWidget:
     )
 
     dialog.enable_at0m_checkbox = create_checkbox_setting(
-        "Enable plugins",
+        tr('Enable plugins'),
         "enable_at0m",
         saved_enable_at0m,
         dialog,
-        tooltip="Master switch for SLSsteam plugins. Automatically deploys bundled plugins and enables Plugins in SLSsteam config.yaml.",
+        tooltip=tr('Master switch for SLSsteam plugins. Automatically deploys bundled plugins and enables Plugins in SLSsteam config.yaml.'),
         show_description=False,
     )
     dialog.enable_vapor_checkbox = dialog.enable_at0m_checkbox
@@ -297,16 +298,16 @@ def create_at0m_tab(dialog) -> QWidget:
     start_row.setContentsMargins(2, 2, 2, 2)
     start_row.setSpacing(10)
 
-    start_title = QLabel("Start download with Steam")
+    start_title = QLabel(tr("Start download with Steam"))
     start_title.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 9pt;")
     start_row.addWidget(start_title, stretch=1)
 
     dialog.at0m_start_mode_combo = ModernComboBox()
     dialog.at0m_start_mode_combo.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.at0m_start_mode_combo.setFixedWidth(155)
-    dialog.at0m_start_mode_combo.addItem("Start auto", "immediate")
-    dialog.at0m_start_mode_combo.addItem("Add only", "add_only")
-    dialog.at0m_start_mode_combo.addItem("Always ask", "ask")
+    dialog.at0m_start_mode_combo.addItem(tr("Start auto"), 'immediate')
+    dialog.at0m_start_mode_combo.addItem(tr("Add only"), 'add_only')
+    dialog.at0m_start_mode_combo.addItem(tr("Always ask"), 'ask')
     dialog.vapor_start_mode_combo = dialog.at0m_start_mode_combo
 
     saved_start_action = dialog.settings.value(
@@ -361,16 +362,16 @@ def create_at0m_tab(dialog) -> QWidget:
     dlc_act_row.setContentsMargins(2, 2, 2, 2)
     dlc_act_row.setSpacing(10)
 
-    dlc_act_title = QLabel("DLC-Only Download behaviour")
+    dlc_act_title = QLabel(tr("DLC-Only Download behaviour"))
     dlc_act_title.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 9pt;")
     dlc_act_row.addWidget(dlc_act_title, stretch=1)
 
     dialog.at0m_dlc_action_combo = ModernComboBox()
     dialog.at0m_dlc_action_combo.setCursor(Qt.CursorShape.PointingHandCursor)
     dialog.at0m_dlc_action_combo.setFixedWidth(155)
-    dialog.at0m_dlc_action_combo.addItem("Always ask", "ask")
-    dialog.at0m_dlc_action_combo.addItem("Start Native (at0-m)", "native")
-    dialog.at0m_dlc_action_combo.addItem("Start ASSella", "assella")
+    dialog.at0m_dlc_action_combo.addItem(tr("Always ask"), 'ask')
+    dialog.at0m_dlc_action_combo.addItem(tr("Start Native (at0-m)"), 'native')
+    dialog.at0m_dlc_action_combo.addItem(tr("Start ASSella"), 'assella')
 
     saved_dlc_behavior = dialog.settings.value(
         "at0m_default_dlc_action",
@@ -396,10 +397,10 @@ def create_at0m_tab(dialog) -> QWidget:
     layout.addWidget(cfg_card)
 
     # -- 2. Katamari Plugins Status & Updaters Card --
-    deploy_card, deploy_layout = dialog._create_card_frame("Manage plugins")
+    deploy_card, deploy_layout = dialog._create_card_frame(tr('Manage plugins'))
     deploy_layout.setSpacing(8)
 
-    deploy_desc = QLabel("Click to deploy and update")
+    deploy_desc = QLabel(tr("Click to deploy and update"))
     deploy_desc.setStyleSheet("color: rgba(255, 255, 255, 0.65); font-size: 8.5pt;")
     deploy_desc.setWordWrap(True)
     deploy_layout.addWidget(deploy_desc)
@@ -582,7 +583,7 @@ def create_at0m_tab(dialog) -> QWidget:
 
         buttons_container_layout.addLayout(core_grid)
         if counts[1]:
-            extras_lbl = QLabel("Extras")
+            extras_lbl = QLabel(tr("Extras"))
             extras_lbl.setStyleSheet("color: rgba(255, 255, 255, 0.9); font-size: 9pt; font-weight: 700; margin-top: 6px;")
             buttons_container_layout.addWidget(extras_lbl)
             buttons_container_layout.addLayout(extras_grid)
@@ -593,7 +594,7 @@ def create_at0m_tab(dialog) -> QWidget:
     dialog.unlisted_plugins_lbl = QLabel()
     dialog.unlisted_plugins_lbl.setWordWrap(True)
     dialog.unlisted_plugins_lbl.setStyleSheet("color: #FFB74D; font-size: 8.5pt;")
-    unlisted_btn = QPushButton("Review")
+    unlisted_btn = QPushButton(tr("Review"))
     unlisted_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     unlisted_btn.setFixedHeight(26)
     unlisted_row.addWidget(dialog.unlisted_plugins_lbl, 1)
@@ -612,8 +613,8 @@ def create_at0m_tab(dialog) -> QWidget:
             names = []
         if names:
             shown = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
-            dialog.unlisted_plugins_lbl.setText(f"Other plugins in your SLSsteam folder: {shown}")
-            dialog.unlisted_plugins_lbl.setToolTip("Plugins ASSella does not publish can clash with SpaceBunny and Styx.")
+            dialog.unlisted_plugins_lbl.setText(tr('Other plugins in your SLSsteam folder: {0}').format(shown,))
+            dialog.unlisted_plugins_lbl.setToolTip(tr("Plugins ASSella does not publish can clash with SpaceBunny and Styx."))
         unlisted_box.setVisible(bool(names))
 
     def _review_unlisted():
@@ -636,11 +637,11 @@ def create_at0m_tab(dialog) -> QWidget:
 
     # Advanced custom plugins toggle
     dialog.custom_plugins_checkbox = create_checkbox_setting(
-        "I'm using custom plugins (Advanced)",
+        tr("I'm using custom plugins (Advanced)"),
         "custom_plugins_advanced",
         False,
         dialog,
-        "Bypasses plugin missing checks for game transfers and native downloads. Disables non-family archiving.",
+        tr('Bypasses plugin missing checks for game transfers and native downloads. Disables non-family archiving.'),
         show_description=False,
     )
     deploy_layout.addWidget(dialog.custom_plugins_checkbox)
@@ -660,7 +661,7 @@ def create_at0m_tab(dialog) -> QWidget:
         if is_plugin_check_bypassed():
             btn.setEnabled(False)
             btn.setText(display_name)
-            btn.setToolTip("Custom plugins option is enabled. Plugins are managed by you.")
+            btn.setToolTip(tr("Custom plugins option is enabled. Plugins are managed by you."))
             btn.setStyleSheet(STYLE_DISABLED)
             return
 
@@ -672,7 +673,7 @@ def create_at0m_tab(dialog) -> QWidget:
         deployable, why = is_plugin_deployable(filename)
         if not deployable:
             btn.setEnabled(False)
-            btn.setText(f"{display_name} · unavailable")
+            btn.setText(tr('{0} · unavailable').format(display_name,))
             btn.setToolTip(why)
             btn.setStyleSheet(STYLE_DISABLED)
             return
@@ -686,29 +687,29 @@ def create_at0m_tab(dialog) -> QWidget:
         btn.setProperty("plugin_installed", status != "missing")
         if status == "missing" and policy != POLICY_REQUIRED:
             # Optional and off: nothing is wrong, so no orange.
-            btn.setText(f"{display_name} · off")
-            btn.setToolTip((desc + "\n\n" if desc else "") + "Optional. Click to install and turn it on.")
+            btn.setText(tr('{0} · off').format(display_name,))
+            btn.setToolTip((desc + "\n\n" if desc else "") + tr("Optional. Click to install and turn it on."))
             btn.setStyleSheet(STYLE_OPTIONAL_OFF)
             btn.setEnabled(True)
             return
         if status == "up_to_date":
             ver = get_plugin_version(filename) or meta.get("version", "")
-            btn.setText(f"{display_name} v{ver}" if ver else display_name)
+            btn.setText(tr('{0} v{1}').format(display_name, ver) if ver else display_name)
             btn.setToolTip((desc + "\n\n" if desc else "") + (
-                "Installed and up to date. Click to check for updates or turn it off."
-                if policy != POLICY_REQUIRED else "Installed and up to date. Click to check for updates."
+                tr("Installed and up to date. Click to check for updates or turn it off.")
+                if policy != POLICY_REQUIRED else tr("Installed and up to date. Click to check for updates.")
             ))
             btn.setStyleSheet(STYLE_ACTIVE_GREEN)
         elif status == "missing":
-            btn.setText(f"{display_name} · install")
-            btn.setToolTip((desc + "\n\n" if desc else "") + "Not installed. Click to install.")
+            btn.setText(tr('{0} · install').format(display_name,))
+            btn.setToolTip((desc + "\n\n" if desc else "") + tr("Not installed. Click to install."))
             btn.setStyleSheet(STYLE_ATTENTION_ORANGE)
         else:
-            btn.setText(f"{display_name} · update")
+            btn.setText(tr('{0} · update').format(display_name,))
             btn.setToolTip(
                 (desc + "\n\n" if desc else "")
-                + "A different version is installed. Click to install the published one "
-                "(the current file is kept as .bak)."
+                + tr("A different version is installed. Click to install the published one "
+                "(the current file is kept as .bak).")
             )
             btn.setStyleSheet(STYLE_ATTENTION_ORANGE)
         btn.setEnabled(True)
@@ -744,9 +745,7 @@ def create_at0m_tab(dialog) -> QWidget:
         if btn.property("plugin_optional") and btn.property("plugin_installed"):
             choice = ThemedMessageBox.choices(
                 dialog, display_name,
-                f"{display_name} is optional and turned on.\n\n"
-                "Turning it off removes it from the SLSsteam plugins folder; ASSella will not "
-                "reinstall it until you turn it on again here.",
+                tr('{0} is optional and turned on.\n\nTurning it off removes it from the SLSsteam plugins folder; ASSella will not reinstall it until you turn it on again here.').format(display_name),
                 [("Cancel", "cancel"), ("Turn off", "off"), ("Check for update", "update")],
                 default="update",
             )
@@ -756,7 +755,7 @@ def create_at0m_tab(dialog) -> QWidget:
                 return
         btn.setProperty("plugin_busy", True)
         btn.setEnabled(False)
-        btn.setText(f"Turning off {display_name}..." if remove else f"Updating {display_name}...")
+        btn.setText(tr('Turning off {0}...').format(display_name) if remove else tr('Updating {0}...').format(display_name))
         btn.setStyleSheet(STYLE_DISABLED)
 
         # Detach parent so closing Settings cannot destroy a running QThread (SIGABRT)
@@ -768,14 +767,14 @@ def create_at0m_tab(dialog) -> QWidget:
             try:
                 t.deleteLater()
             except RuntimeError as rel_err:
-                logger.debug(f"_PluginJob release skipped: {rel_err}")
+                logger.debug(tr('_PluginJob release skipped: {0}').format(rel_err))
 
         job.finished.connect(_dl_release)
 
         def _finished(ok: bool, msg: str):
             _refresh_all_buttons()
             if not ok:
-                logger.warning(f"[at0mTab] {display_name}: {msg}")
+                logger.warning(tr('[at0mTab] {0}: {1}').format(display_name, msg))
                 btn.setToolTip(msg)
 
         from PyQt6 import sip as _dl_sip
@@ -794,9 +793,9 @@ def create_at0m_tab(dialog) -> QWidget:
         if checked:
             ThemedMessageBox.warning(
                 dialog,
-                "Custom Plugins (Advanced)",
-                "Bypassing plugin presence verification enables native downloads and game transfers with custom or third-party Lua plugins.\n\n"
-                "Please note: ASSella cannot guarantee compatibility, functionality, or stability with third-party plugins!"
+                tr("Custom Plugins (Advanced)"),
+                tr("Bypassing plugin presence verification enables native downloads and game transfers with custom or third-party Lua plugins.\n\n"
+                "Please note: ASSella cannot guarantee compatibility, functionality, or stability with third-party plugins!")
             )
         _refresh_all_buttons()
         _refresh_unlisted()
@@ -820,7 +819,7 @@ def create_at0m_tab(dialog) -> QWidget:
 
                 fetch_plugins_manifest()
             except Exception as e:
-                logger.debug(f"[at0mTab] Background manifest refresh failed: {e}")
+                logger.debug(tr('[at0mTab] Background manifest refresh failed: {0}').format(e))
 
     def _after_refresh():
         try:
@@ -831,7 +830,7 @@ def create_at0m_tab(dialog) -> QWidget:
                 _render_plugin_buttons()
             _refresh_all_buttons()
         except RuntimeError as _silent_err:
-            logger.debug("[at0m_tab] create_at0m_tab: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[at0m_tab] create_at0m_tab: ignored %s"), _silent_err, exc_info=False)
 
     refresh = _ManifestRefresh(dialog)
     refresh.finished.connect(_after_refresh)
@@ -855,7 +854,7 @@ def create_at0m_tab(dialog) -> QWidget:
         try:
             update_yaml_boolean_value(cfg_path, "Plugins", checked)
         except Exception as e:
-            logger.debug(f"[at0mTab] Could not update Plugins in SLS config: {e}")
+            logger.debug(tr('[at0mTab] Could not update Plugins in SLS config: {0}').format(e))
         if checked:
             from utils.yaml_config_manager import ensure_sls_plugin_config_sections
             ensure_sls_plugin_config_sections(cfg_path)
@@ -879,11 +878,11 @@ def create_at0m_tab(dialog) -> QWidget:
     from ui.dialogs.settings_tabs.plugins_tab import create_plugins_tab
     advanced_tab = create_plugins_tab(dialog, add_to_dialog=False)
 
-    atom_subtabs.addTab(general_tab, "General")
-    atom_subtabs.addTab(advanced_tab, "Advanced")
+    atom_subtabs.addTab(general_tab, tr("General"))
+    atom_subtabs.addTab(advanced_tab, tr("Advanced"))
     main_layout.addWidget(atom_subtabs)
 
-    dialog.tab_widget.addTab(tab, "at0-m")
+    dialog.tab_widget.addTab(tab, tr('at0-m'))
     return tab
 
 

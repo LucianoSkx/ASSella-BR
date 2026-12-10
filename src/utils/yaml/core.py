@@ -15,6 +15,7 @@ dependencies must point in one direction (leaf -> core) to keep the package
 import-cycle free.
 """
 
+from utils.i18n import tr
 import logging
 
 # --- imports ---------------------------------------------------------
@@ -230,7 +231,7 @@ def _normalize_flow_sections(content: str) -> str:
 def _read_config_content(config_path: Path, log_missing: bool = False) -> Optional[str]:
     if not config_path.exists():
         if log_missing:
-            logger.warning(f"Config file not found at {config_path}")
+            logger.warning(tr('Config file not found at {0}').format(config_path))
         return None
 
     with open(config_path, "r", encoding="utf-8", errors="replace") as f:
@@ -257,7 +258,7 @@ def _create_backup(config_path: Path) -> bool:
 
         new_size = config_path.stat().st_size
         if new_size == 0:
-            logger.warning(f"Skipping backup: config file {config_path} is empty (0 bytes)")
+            logger.warning(tr('Skipping backup: config file {0} is empty (0 bytes)').format(config_path))
             return False
 
         try:
@@ -265,16 +266,16 @@ def _create_backup(config_path: Path) -> bool:
         except OSError:
             session_key = str(config_path)
         if session_key in _BACKED_UP_THIS_SESSION:
-            logger.debug(f"Backup already created this session: {config_path}")
+            logger.debug(tr('Backup already created this session: {0}').format(config_path))
             return False
 
         backup_path = config_path.with_name(config_path.name + BACKUP_SUFFIX)
         shutil.copy2(config_path, backup_path)
         _BACKED_UP_THIS_SESSION.add(session_key)
-        logger.info(f"Created backup: {backup_path}")
+        logger.info(tr('Created backup: {0}').format(backup_path))
         return True
     except OSError as e:
-        logger.error(f"Failed to create backup for {config_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to create backup for {0}: {1}').format(config_path, e), exc_info=True)
         return False
 
 def _restrict_config_permissions(config_path: Path) -> bool:
@@ -283,11 +284,11 @@ def _restrict_config_permissions(config_path: Path) -> bool:
         mode = config_path.stat().st_mode
         if mode & 0o077:
             os.chmod(config_path, 0o600)
-            logger.info(f"Restricted {config_path} permissions to 0600 (contains decryption keys)")
+            logger.info(tr('Restricted {0} permissions to 0600 (contains decryption keys)').format(config_path))
         return True
     except (OSError, AttributeError) as e:
         # Non-POSIX filesystem, or permission denied on a shared config.
-        logger.debug(f"Could not restrict permissions on {config_path}: {e}")
+        logger.debug(tr('Could not restrict permissions on {0}: {1}').format(config_path, e))
         return False
 
 def _atomic_write(config_path: Path, content: str) -> bool:
@@ -299,7 +300,7 @@ def _atomic_write(config_path: Path, content: str) -> bool:
     POSIX modes are left alone rather than failing the write.
     """
     if not _validate_yaml_content(content):
-        logger.error(f"Refusing to write invalid YAML content to {config_path}")
+        logger.error(tr('Refusing to write invalid YAML content to {0}').format(config_path))
         return False
 
     try:
@@ -318,7 +319,7 @@ def _atomic_write(config_path: Path, content: str) -> bool:
         _restrict_config_permissions(config_path)
         return True
     except OSError as e:
-        logger.error(f"Failed to write {config_path}: {e}", exc_info=True)
+        logger.error(tr('Failed to write {0}: {1}').format(config_path, e), exc_info=True)
         return False
 
 _write_in_place = _atomic_write
@@ -335,7 +336,7 @@ def calculate_file_sha256(file_path: Path) -> Optional[str]:
                 h.update(chunk)
         return h.hexdigest()
     except Exception as e:
-        logger.error(f"Failed to calculate SHA256 for {file_path}: {e}")
+        logger.error(tr('Failed to calculate SHA256 for {0}: {1}').format(file_path, e))
         return None
 
 def get_user_config_path() -> Path:
@@ -353,14 +354,12 @@ def get_user_config_path() -> Path:
         config_path = env.sls_config_path
         if not config_path.exists():
             logger.warning(
-                f"SLSsteam config.yaml not found at expected location: {config_path}. "
-                f"(Steam type: {'Flatpak' if env.is_flatpak else 'Native'}) "
-                "SLSsteam may not be installed or configured yet."
+                tr('SLSsteam config.yaml not found at expected location: {0}. (Steam type: {1}) SLSsteam may not be installed or configured yet.').format(config_path, 'Flatpak' if env.is_flatpak else 'Native')
             )
         return config_path
     except Exception as e:
         # Graceful fallback: if SteamEnv fails for any reason, use the original native path
-        logger.warning(f"get_user_config_path: SteamEnv unavailable ({e}), falling back to native path")
+        logger.warning(tr('get_user_config_path: SteamEnv unavailable ({0}), falling back to native path').format(e))
         xdg_config_home_str = os.environ.get("XDG_CONFIG_HOME", "")
         xdg_config_home = (
             Path(xdg_config_home_str).expanduser() if xdg_config_home_str else Path()
@@ -708,7 +707,7 @@ def _fix_additional_apps_indentation(content: str) -> Tuple[str, bool]:
 
     if fixed_section != section_content:
         fixed_content = content[:content_start] + fixed_section + content[section_end:]
-        logger.debug("Fixed indentation of AdditionalApps list items")
+        logger.debug(tr("Fixed indentation of AdditionalApps list items"))
         return fixed_content, True
 
     return content, False
@@ -736,7 +735,7 @@ def is_depot_shared_with_other_games(
         shared_known = SHARED_REDISTS
 
     if depot_id_str in shared_known:
-        logger.debug(f"[SharedDepotCheck] Depot {depot_id_str} is a known common redistributable.")
+        logger.debug(tr('[SharedDepotCheck] Depot {0} is a known common redistributable.').format(depot_id_str))
         return True
 
     ex_aid_str = str(excluding_appid).strip() if excluding_appid is not None else None
@@ -751,19 +750,17 @@ def is_depot_shared_with_other_games(
             for did in g.get("depots", []):
                 if str(did) == depot_id_str:
                     logger.debug(
-                        f"[SharedDepotCheck] Depot {depot_id_str} is used by registered game "
-                        f"'{g.get('name')}' ({aid})"
+                        tr("[SharedDepotCheck] Depot {0} is used by registered game '{1}' ({2})").format(depot_id_str, g.get('name'), aid)
                     )
                     return True
             for kid in g.get("keys", {}).keys():
                 if str(kid) == depot_id_str:
                     logger.debug(
-                        f"[SharedDepotCheck] Depot {depot_id_str} key is used by registered game "
-                        f"'{g.get('name')}' ({aid})"
+                        tr("[SharedDepotCheck] Depot {0} key is used by registered game '{1}' ({2})").format(depot_id_str, g.get('name'), aid)
                     )
                     return True
     except Exception as e:
-        logger.debug(f"[SharedDepotCheck] Error checking plugin library: {e}")
+        logger.debug(tr('[SharedDepotCheck] Error checking plugin library: {0}').format(e))
 
     # 3. Check Steam library ACF manifests
     try:
@@ -782,13 +779,13 @@ def is_depot_shared_with_other_games(
                     m = re.search(r'"InstalledDepots"\s*\{([^}]*)\}', txt, re.DOTALL)
                     if m and f'"{depot_id_str}"' in m.group(1):
                         logger.debug(
-                            f"[SharedDepotCheck] Depot {depot_id_str} found in InstalledDepots of {acf.name}"
+                            tr('[SharedDepotCheck] Depot {0} found in InstalledDepots of {1}').format(depot_id_str, acf.name)
                         )
                         return True
                 except Exception:
                     pass
     except Exception as e:
-        logger.debug(f"[SharedDepotCheck] Error checking Steam ACF manifests: {e}")
+        logger.debug(tr('[SharedDepotCheck] Error checking Steam ACF manifests: {0}').format(e))
 
     # 4. Check SLSsteam config.yaml comments strictly for explicit Steamworks Shared marker
     try:
@@ -823,7 +820,7 @@ def is_depot_shared_with_other_games(
                     if "steamworks shared" in comment.lower():
                         return True
     except Exception as e:
-        logger.debug(f"[SharedDepotCheck] Error checking config.yaml comments: {e}")
+        logger.debug(tr('[SharedDepotCheck] Error checking config.yaml comments: {0}').format(e))
 
     return False
 
@@ -857,22 +854,22 @@ class BatchConfigEditor:
         try:
             if exc_type is not None:
                 self.committed_successfully = False
-                logger.warning(f"Batch config edit on {self.config_path} aborted due to: {exc_val}")
+                logger.warning(tr('Batch config edit on {0} aborted due to: {1}').format(self.config_path, exc_val))
                 return False
 
             if self.has_changes and self.content is not None:
                 try:
                     self.config_path.parent.mkdir(parents=True, exist_ok=True)
                 except OSError as e:
-                    logger.error(f"Could not create config directory for {self.config_path}: {e}")
+                    logger.error(tr('Could not create config directory for {0}: {1}').format(self.config_path, e))
                     self.committed_successfully = False
                     return False
                 if not _atomic_write(self.config_path, self.content):
-                    logger.error(f"Failed to commit batch config changes to {self.config_path}")
+                    logger.error(tr('Failed to commit batch config changes to {0}').format(self.config_path))
                     self.committed_successfully = False
                     return False
                 self.committed_successfully = True
-                logger.info(f"Committed batch config changes to {self.config_path}")
+                logger.info(tr('Committed batch config changes to {0}').format(self.config_path))
             return True
         finally:
             self._lock_cm.__exit__(exc_type, exc_val, exc_tb)
@@ -898,7 +895,7 @@ class BatchConfigEditor:
     def add_app(self, app_id: Union[str, int], comment: str = "") -> WriteOutcome:
         app_id_str = _sanitize_id(app_id)
         if not app_id_str:
-            logger.warning(f"Invalid AppID provided: {app_id}")
+            logger.warning(tr('Invalid AppID provided: {0}').format(app_id))
             return WriteOutcome.REFUSED
         comment_clean = _sanitize_comment(comment)
         self.content, _ = _fix_additional_apps_indentation(self.content)
@@ -938,12 +935,12 @@ class BatchConfigEditor:
     ) -> WriteOutcome:
         depot_id_str = _sanitize_id(depot_id)
         if not depot_id_str:
-            logger.warning(f"Invalid DepotID provided: {depot_id}")
+            logger.warning(tr('Invalid DepotID provided: {0}').format(depot_id))
             return WriteOutcome.REFUSED
 
         # Guard: never add a base game AppID into AdditionalDepots
         if app_id and depot_id_str == str(app_id).strip():
-            logger.warning(f"Refusing to add base AppID '{depot_id_str}' to AdditionalDepots")
+            logger.warning(tr("Refusing to add base AppID '{0}' to AdditionalDepots").format(depot_id_str))
             return WriteOutcome.REFUSED
 
         # Guard: never add any registered base game AppID from plugin_library
@@ -951,7 +948,7 @@ class BatchConfigEditor:
             from utils.plugin_games import load_plugin_library
             plib = load_plugin_library()
             if depot_id_str in plib and not plib[depot_id_str].get("dlc_only"):
-                logger.warning(f"Refusing to add registered base AppID '{depot_id_str}' to AdditionalDepots")
+                logger.warning(tr("Refusing to add registered base AppID '{0}' to AdditionalDepots").format(depot_id_str))
                 return WriteOutcome.REFUSED
         except Exception:
             pass
@@ -994,7 +991,7 @@ class BatchConfigEditor:
 
                 if not is_known_dlc:
                     logger.warning(
-                        f"Refusing to add base AppID '{depot_id_str}' from AdditionalApps to AdditionalDepots"
+                        tr("Refusing to add base AppID '{0}' from AdditionalApps to AdditionalDepots").format(depot_id_str)
                     )
                     return WriteOutcome.REFUSED
 
@@ -1007,7 +1004,7 @@ class BatchConfigEditor:
                 re.MULTILINE,
             ):
                 logger.warning(
-                    f"Refusing to add AppID '{depot_id_str}' from AppIds to AdditionalDepots"
+                    tr("Refusing to add AppID '{0}' from AppIds to AdditionalDepots").format(depot_id_str)
                 )
                 return WriteOutcome.REFUSED
 
@@ -1040,7 +1037,7 @@ class BatchConfigEditor:
             depot_id_str, excluding_appid=excluding_appid
         ):
             logger.info(
-                f"Preserving shared depot '{depot_id_str}' in AdditionalDepots (used by other games or redistributable)"
+                tr("Preserving shared depot '{0}' in AdditionalDepots (used by other games or redistributable)").format(depot_id_str)
             )
             return WriteOutcome.REFUSED
         pattern = re.compile(
@@ -1156,11 +1153,11 @@ class BatchConfigEditor:
     ) -> WriteOutcome:
         depot_id_str = _sanitize_id(depot_id)
         if not depot_id_str:
-            logger.warning(f"Invalid DepotID for key: {depot_id}")
+            logger.warning(tr('Invalid DepotID for key: {0}').format(depot_id))
             return WriteOutcome.REFUSED
         key_str = str(key).strip().lower()
         if not _is_valid_hex64(key_str):
-            logger.warning(f"Invalid AES decryption key (not 64 hex chars) for depot {depot_id_str}")
+            logger.warning(tr('Invalid AES decryption key (not 64 hex chars) for depot {0}').format(depot_id_str))
             return WriteOutcome.REFUSED
 
         if depot_id_str in SHARED_REDISTS:
@@ -1192,7 +1189,7 @@ class BatchConfigEditor:
             depot_id_str, excluding_appid=excluding_appid
         ):
             logger.info(
-                f"Preserving decryption key for shared depot '{depot_id_str}' (used by other games or redistributable)"
+                tr("Preserving decryption key for shared depot '{0}' (used by other games or redistributable)").format(depot_id_str)
             )
             return WriteOutcome.REFUSED
         pattern = re.compile(

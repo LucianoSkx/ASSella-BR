@@ -1,3 +1,4 @@
+from utils.i18n import tr
 import copy
 import json
 import logging
@@ -98,7 +99,7 @@ def _create_empty_db(path: Path) -> None:
         conn.commit()
         conn.close()
     except Exception as e:
-        logger.error(f"Schema creation failed: {e}")
+        logger.error(tr('Schema creation failed: {0}').format(e))
 
 
 def _setup_database_path() -> Path:
@@ -112,10 +113,10 @@ def _setup_database_path() -> Path:
         try:
             db_target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(legacy_path), str(db_target))
-            logger.info(f"Moved legacy steam_headers.db to {db_target}")
+            logger.info(tr('Moved legacy steam_headers.db to {0}').format(db_target))
             return db_target
         except Exception as e:
-            logger.warning(f"Failed to migrate legacy steam_headers.db: {e}")
+            logger.warning(tr('Failed to migrate legacy steam_headers.db: {0}').format(e))
 
     writable_path = get_data_file_path("steam_headers.db")
     if writable_path.exists():
@@ -125,15 +126,15 @@ def _setup_database_path() -> Path:
     seed_path = Paths.base("data/steam_headers.db")
 
     if not seed_path.exists():
-        logger.warning(f"Seed database not found at {seed_path}. Creating empty DB.")
+        logger.warning(tr('Seed database not found at {0}. Creating empty DB.').format(seed_path))
         _create_empty_db(writable_path)
         return writable_path
 
-    logger.info(f"Seeding database from {seed_path}")
+    logger.info(tr('Seeding database from {0}').format(seed_path))
     try:
         shutil.copy2(seed_path, writable_path)
     except Exception as e:
-        logger.error(f"Failed to copy seed database: {e}")
+        logger.error(tr('Failed to copy seed database: {0}').format(e))
         _create_empty_db(writable_path)
 
     return writable_path
@@ -180,8 +181,7 @@ class DatabaseManager:
     def _initialize(self):
         if zstd is None:
             logger.critical(
-                "Module 'zstandard' is missing! Database functionality will be limited. "
-                "Please 'pip install zstandard'"
+                tr("Module 'zstandard' is missing! Database functionality will be limited. Please 'pip install zstandard'")
             )
 
         self.db_path = _setup_database_path()
@@ -209,10 +209,10 @@ class DatabaseManager:
                     cur.execute("CREATE INDEX IF NOT EXISTS idx_depot_enrichments_appid ON depot_enrichments(appid);")
                     self.conn.commit()
             except Exception as e:
-                logger.debug(f"[DatabaseManager] Startup index migration notice: {e}")
+                logger.debug(tr('[DatabaseManager] Startup index migration notice: {0}').format(e))
 
         self.is_initialized = True
-        logger.info(f"DatabaseManager initialized at: {self.db_path}")
+        logger.info(tr('DatabaseManager initialized at: {0}').format(self.db_path))
 
     def _ensure_depot_enrichments_ready(self, cur) -> None:
         """Cheap no-op after a successful startup migration; retries otherwise.
@@ -276,7 +276,7 @@ class DatabaseManager:
                     """
                 )
             except sqlite3.Error as e:
-                logger.warning(f"[DatabaseManager] Legacy depot_enrichments migration skipped: {e}")
+                logger.warning(tr('[DatabaseManager] Legacy depot_enrichments migration skipped: {0}').format(e))
             cur.execute("DROP TABLE depot_enrichments_legacy")
 
         cur.execute("PRAGMA table_info(depot_enrichments)")
@@ -291,7 +291,7 @@ class DatabaseManager:
             conn.row_factory = sqlite3.Row
             return conn
         except sqlite3.Error as e:
-            logger.error(f"DB Connection failed: {e}")
+            logger.error(tr('DB Connection failed: {0}').format(e))
             return None
 
     def get_header_url(self, appid: Union[str, int]) -> Optional[str]:
@@ -337,7 +337,7 @@ class DatabaseManager:
                 return _construct_full_url(row["header_path"])
 
         except Exception as e:
-            logger.error(f"DB Read Error for header_url {appid}: {e}")
+            logger.error(tr('DB Read Error for header_url {0}: {1}').format(appid, e))
             return None
 
     def get_app_info(self, appid: str, bypass_expiration: bool = False) -> Optional[Dict[str, Any]]:
@@ -412,7 +412,7 @@ class DatabaseManager:
                 return copy.deepcopy(result)
 
         except Exception as e:
-            logger.error(f"DB Read Error {appid}: {e}")
+            logger.error(tr('DB Read Error {0}: {1}').format(appid, e))
             return None
 
     def _decompress_depots(self, blob: bytes, appid: str) -> dict:
@@ -424,7 +424,7 @@ class DatabaseManager:
                 decompressed = self.dctx.decompress(blob)
                 return json.loads(decompressed)
         except Exception as e:
-            logger.error(f"Decompression error for {appid}: {e}")
+            logger.error(tr('Decompression error for {0}: {1}').format(appid, e))
             return {}
 
     def upsert_app_info(self, appid: str, data: Dict[str, Any]) -> None:
@@ -449,7 +449,7 @@ class DatabaseManager:
                 self._perform_full_upsert(cur, appid, data, header_path, now)
 
         except Exception as e:
-            logger.error(f"DB Write Error {appid}: {e}")
+            logger.error(tr('DB Write Error {0}: {1}').format(appid, e))
 
     def _try_partial_update(self, cur, appid, header_path, now) -> bool:
         cur.execute("SELECT appid FROM apps WHERE appid = ?", (appid,))
@@ -557,17 +557,13 @@ class DatabaseManager:
 
             if moved_forward:
                 logger.info(
-                    f"[db_manager] BuildID advanced for AppID {appid}: "
-                    f"{old_buildid} -> {incoming_buildid}. "
-                    f"Clearing dlcs_expanded to trigger fresh DLC expansion."
+                    tr('[db_manager] BuildID advanced for AppID {0}: {1} -> {2}. Clearing dlcs_expanded to trigger fresh DLC expansion.').format(appid, old_buildid, incoming_buildid)
                 )
                 if "dlcs_expanded" not in data:
                     depots_to_save["dlcs_expanded"] = False
             else:
                 logger.debug(
-                    f"[db_manager] BuildID for AppID {appid} moved backwards or "
-                    f"differed by transport ({old_buildid} vs {incoming_buildid}); "
-                    f"keeping existing DLC expansion."
+                    tr('[db_manager] BuildID for AppID {0} moved backwards or differed by transport ({1} vs {2}); keeping existing DLC expansion.').format(appid, old_buildid, incoming_buildid)
                 )
 
         # Merge branches
@@ -617,7 +613,7 @@ class DatabaseManager:
                 cur.execute("DELETE FROM apps WHERE appid = ?", (str(appid),))
                 self.conn.commit()
         except Exception as e:
-            logger.error(f"DB Delete Error {appid}: {e}")
+            logger.error(tr('DB Delete Error {0}: {1}').format(appid, e))
 
     def clear_all_branches(self):
         """Clear cached branch and depot info across all apps."""
@@ -631,7 +627,7 @@ class DatabaseManager:
                 cur.execute("UPDATE apps SET depots_json = NULL")
                 self.conn.commit()
         except Exception as e:
-            logger.error(f"DB Clear All Branches Error: {e}")
+            logger.error(tr('DB Clear All Branches Error: {0}').format(e))
 
     def get_cache_time(self, appid: str) -> Optional[int]:
         """Get the last_updated timestamp for a given appid (ignoring expiration)."""
@@ -645,7 +641,7 @@ class DatabaseManager:
                 if row:
                     return row[0]
         except Exception as e:
-            logger.error(f"DB Read Error for cache time {appid}: {e}")
+            logger.error(tr('DB Read Error for cache time {0}: {1}').format(appid, e))
         return None
 
     def save_depot_enrichments(self, appid: str, enrichments: Dict[str, dict]):
@@ -689,9 +685,9 @@ class DatabaseManager:
                         now
                     ))
                 self.conn.commit()
-                logger.info(f"[DBManager] Saved {len(enrichments)} depot enrichments for App {appid}")
+                logger.info(tr('[DBManager] Saved {0} depot enrichments for App {1}').format(len(enrichments), appid))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to save depot enrichments for {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to save depot enrichments for {0}: {1}').format(appid, e))
 
     def update_release_states(self, appid: str, states: Dict[str, Tuple[str, str]], names: Optional[Dict[str, str]] = None) -> None:
         """Set verified release states ``{dlc_or_depot_id: (state, source)}`` for one base app.
@@ -723,7 +719,7 @@ class DatabaseManager:
                         )
                 self.conn.commit()
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to update release states for {appid}: {e}")
+            logger.debug(tr('[DBManager] Failed to update release states for {0}: {1}').format(appid, e))
 
     def get_depot_enrichments(self, appid: str) -> Dict[str, dict]:
         """Returns cached depot enrichments for an appid, or empty dict if none."""
@@ -762,7 +758,7 @@ class DatabaseManager:
                 self._depot_enrichments_cache[aid] = results
                 return copy.deepcopy(results)
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to read depot enrichments for {appid}: {e}")
+            logger.debug(tr('[DBManager] Failed to read depot enrichments for {0}: {1}').format(appid, e))
             return {}
 
     # ── Missing Hubcap Depot Tracking ────────────────────────────────────────
@@ -810,9 +806,9 @@ class DatabaseManager:
                         VALUES (?, ?, ?, ?, ?)
                     """, (str(appid), depot_id, manifest_id, entry.get("depot_name"), now))
                 self.conn.commit()
-                logger.info(f"[DBManager] Tracked {len(depots)} missing Hubcap depot(s) for App {appid}")
+                logger.info(tr('[DBManager] Tracked {0} missing Hubcap depot(s) for App {1}').format(len(depots), appid))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to persist missing depots for {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to persist missing depots for {0}: {1}').format(appid, e))
 
     def get_missing_hubcap_depots(self, appid: str) -> List[Dict[str, str]]:
         """
@@ -847,7 +843,7 @@ class DatabaseManager:
                     for r in cur.fetchall()
                 ]
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to read missing depots for {appid}: {e}")
+            logger.debug(tr('[DBManager] Failed to read missing depots for {0}: {1}').format(appid, e))
             return []
 
     def clear_missing_hubcap_depot(self, appid: str, depot_id: str) -> None:
@@ -863,9 +859,9 @@ class DatabaseManager:
                     (str(appid), str(depot_id)),
                 )
                 self.conn.commit()
-                logger.info(f"[DBManager] Cleared recovered depot {depot_id} from missing-depot list for App {appid}")
+                logger.info(tr('[DBManager] Cleared recovered depot {0} from missing-depot list for App {1}').format(depot_id, appid))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to clear missing depot {depot_id} for {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to clear missing depot {0} for {1}: {2}').format(depot_id, appid, e))
 
     def clear_all_missing_hubcap_depots(self, appid: str) -> None:
         """Removes all missing-depot records for an appid (e.g. after a full re-download succeeds)."""
@@ -877,9 +873,9 @@ class DatabaseManager:
                 self._ensure_missing_depots_table(cur)
                 cur.execute("DELETE FROM missing_hubcap_depots WHERE appid = ?", (str(appid),))
                 self.conn.commit()
-                logger.info(f"[DBManager] Cleared all missing-depot records for App {appid}")
+                logger.info(tr('[DBManager] Cleared all missing-depot records for App {0}').format(appid))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to clear all missing depots for {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to clear all missing depots for {0}: {1}').format(appid, e))
 
     # ── AT0-M / Depot Update Status Tracking ────────────────────────────────
     def _ensure_at0m_update_table(self, cur):
@@ -935,9 +931,9 @@ class DatabaseManager:
                     int(cooldown_until or 0),
                 ))
                 self.conn.commit()
-                logger.debug(f"[DBManager] Saved AT0-M update status for {appid}: {status}")
+                logger.debug(tr('[DBManager] Saved AT0-M update status for {0}: {1}').format(appid, status))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to save AT0-M update status for {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to save AT0-M update status for {0}: {1}').format(appid, e))
 
     def get_at0m_update_status(self, appid: str) -> Optional[Dict[str, Any]]:
         """Returns the AT0-M update status record for an appid, or None if not found."""
@@ -969,7 +965,7 @@ class DatabaseManager:
                     "cooldown_until": int(row[6] or 0),
                 }
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to get AT0-M update status for {appid}: {e}")
+            logger.debug(tr('[DBManager] Failed to get AT0-M update status for {0}: {1}').format(appid, e))
             return None
 
     def get_all_at0m_update_statuses(self) -> Dict[str, Dict[str, Any]]:
@@ -1002,7 +998,7 @@ class DatabaseManager:
                     }
                 return result
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to get all AT0-M update statuses: {e}")
+            logger.debug(tr('[DBManager] Failed to get all AT0-M update statuses: {0}').format(e))
             return {}
 
     # ── Standalone Custom Folder Games ──────────────────────────────────────
@@ -1053,9 +1049,9 @@ class DatabaseManager:
                     (str(appid), str(game_name), str(install_path), str(buildid or ""), int(size or 0), now),
                 )
                 self.conn.commit()
-                logger.info(f"[DBManager] Saved standalone game '{game_name}' ({appid}) at {install_path}")
+                logger.info(tr("[DBManager] Saved standalone game '{0}' ({1}) at {2}").format(game_name, appid, install_path))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to save standalone game {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to save standalone game {0}: {1}').format(appid, e))
 
     def get_standalone_games(self) -> Dict[str, dict]:
         """Return all registered standalone games keyed by str(appid)."""
@@ -1084,7 +1080,7 @@ class DatabaseManager:
                     }
                 return result
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to get standalone games: {e}")
+            logger.debug(tr('[DBManager] Failed to get standalone games: {0}').format(e))
             return {}
 
     def get_standalone_game(self, appid: str) -> Optional[dict]:
@@ -1114,7 +1110,7 @@ class DatabaseManager:
                     "created_at": int(row[5] or 0),
                 }
         except Exception as e:
-            logger.debug(f"[DBManager] Failed to get standalone game {appid}: {e}")
+            logger.debug(tr('[DBManager] Failed to get standalone game {0}: {1}').format(appid, e))
             return None
 
     def remove_standalone_game(self, appid: str) -> None:
@@ -1127,6 +1123,6 @@ class DatabaseManager:
                 self._ensure_standalone_games_table(cur)
                 cur.execute("DELETE FROM standalone_games WHERE appid = ?", (str(appid),))
                 self.conn.commit()
-                logger.info(f"[DBManager] Removed standalone game record for AppID {appid}")
+                logger.info(tr('[DBManager] Removed standalone game record for AppID {0}').format(appid))
         except Exception as e:
-            logger.error(f"[DBManager] Failed to remove standalone game {appid}: {e}")
+            logger.error(tr('[DBManager] Failed to remove standalone game {0}: {1}').format(appid, e))

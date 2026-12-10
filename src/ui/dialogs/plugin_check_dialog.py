@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton
 from ui.dialogs.themed_dialog import install_themed_frame
 
 import logging as _logging
+from utils.i18n import tr
 
 logger = _logging.getLogger(__name__)
 
@@ -20,14 +21,14 @@ logger = _logging.getLogger(__name__)
 class PluginCheckDialog(QDialog):
     def __init__(self, actions: List[Dict[str, Any]], parent=None, accent_color: str = "#a1c9fd"):
         super().__init__(parent)
-        self.setWindowTitle("Plugin check")
+        self.setWindowTitle(tr("Plugin check"))
         self.setMinimumWidth(480)
         self.actions = actions
         self.choice = "later"  # "apply" | "later" | "never"
         self._boxes: List[QCheckBox] = []
 
         body = install_themed_frame(self, margins=(16, 10, 16, 14), spacing=10)
-        intro = QLabel("Some SLSsteam plugins need attention. Tick what you want ASSella to do.")
+        intro = QLabel(tr("Some SLSsteam plugins need attention. Tick what you want ASSella to do."))
         intro.setWordWrap(True)
         intro.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 9pt;")
         body.addWidget(intro)
@@ -50,10 +51,10 @@ class PluginCheckDialog(QDialog):
             self._boxes.append(cb)
 
         btns = QHBoxLayout()
-        never = QPushButton("Don't ask again")
-        never.setToolTip("Stay quiet about these until the plugin manifest changes.")
-        later = QPushButton("Not now")
-        apply = QPushButton("Apply")
+        never = QPushButton(tr("Don't ask again"))
+        never.setToolTip(tr("Stay quiet about these until the plugin manifest changes."))
+        later = QPushButton(tr("Not now"))
+        apply = QPushButton(tr("Apply"))
         apply.setDefault(True)
         apply.setStyleSheet(f"background: {accent_color}; color: #000; font-weight: 600; border: none;"
                             " border-radius: 6px; padding: 5px 16px;")
@@ -89,15 +90,15 @@ class UnlistedPluginsDialog(QDialog):
 
     def __init__(self, paths, parent=None, accent_color: str = "#a1c9fd"):
         super().__init__(parent)
-        self.setWindowTitle("Other SLSsteam plugins found")
+        self.setWindowTitle(tr("Other SLSsteam plugins found"))
         self.setMinimumWidth(500)
         self.choice = "later"  # "disable" | "custom" | "later"
 
         body = install_themed_frame(self, margins=(16, 10, 16, 14), spacing=10)
 
         intro = QLabel(
-            "These plugins are in your SLSsteam plugins folder but are not part of the set "
-            "ASSella installs and tests together:"
+            tr("These plugins are in your SLSsteam plugins folder but are not part of the set "
+            "ASSella installs and tests together:")
         )
         intro.setWordWrap(True)
         intro.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 9pt;")
@@ -116,33 +117,33 @@ class UnlistedPluginsDialog(QDialog):
             folders = sorted({str(p.parent) for p in paths})
             listing.setToolTip("\n".join(folders))
         except Exception as _silent_err:
-            logger.debug("[plugin_check_dialog] __init__: ignored %s", _silent_err, exc_info=False)
+            logger.debug(tr("[plugin_check_dialog] __init__: ignored %s"), _silent_err, exc_info=False)
         body.addWidget(listing)
 
         why = QLabel(
-            "Other plugins can hook the same Steam functions as SpaceBunny and Styx. Two plugins "
+            tr("Other plugins can hook the same Steam functions as SpaceBunny and Styx. Two plugins "
             "doing that at once is a common cause of downloads that stall, fail with missing keys, "
-            "or games that will not launch."
+            "or games that will not launch.")
         )
         why.setWordWrap(True)
         why.setStyleSheet("color: rgba(255,255,255,0.6); font-size: 8.5pt;")
         body.addWidget(why)
 
         disable_hint = QLabel(
-            "<b>Turn them off</b>: moved to <i>.bak</i> in the same folder, nothing is deleted. "
+            tr("<b>Turn them off</b>: moved to <i>.bak</i> in the same folder, nothing is deleted. "
             "Rename a file back to turn it on again.<br>"
             "<b>Keep them</b>: switches on “I'm using custom plugins”. ASSella then stops managing "
-            "and checking plugins; change it any time in Settings → AT0-M."
+            "and checking plugins; change it any time in Settings → AT0-M.")
         )
         disable_hint.setWordWrap(True)
         disable_hint.setStyleSheet("color: rgba(255,255,255,0.75); font-size: 8.5pt;")
         body.addWidget(disable_hint)
 
         btns = QHBoxLayout()
-        later = QPushButton("Not now")
-        later.setToolTip("Ask again next time ASSella starts.")
-        keep = QPushButton("Keep them (custom plugins)")
-        off = QPushButton("Turn them off")
+        later = QPushButton(tr("Not now"))
+        later.setToolTip(tr("Ask again next time ASSella starts."))
+        keep = QPushButton(tr("Keep them (custom plugins)"))
+        off = QPushButton(tr("Turn them off"))
         off.setDefault(True)
         off.setStyleSheet(f"background: {accent_color}; color: #000; font-weight: 600; border: none;"
                           " border-radius: 6px; padding: 5px 16px;")

@@ -9,6 +9,7 @@ from PyQt6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QTimer, pyqtSlot
 from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from core import steam_helpers
+from utils.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -53,13 +54,13 @@ class JobQueueManager(QObject):
         }
         self.job_queue.append(job)
         logger.info(
-            f"Added new Workshop job '{display_name}' to queue with {len(wids)} items."
+            tr("Added new Workshop job '{0}' to queue with {1} items.").format(display_name, len(wids))
         )
 
         self._update_ui_state()
 
         if not self.main_window.task_manager.is_processing:
-            logger.info("Not processing, starting new Workshop job from queue.")
+            logger.info(tr("Not processing, starting new Workshop job from queue."))
             if (
                 hasattr(self.main_window, "log_output")
                 and self.main_window.log_output
@@ -67,7 +68,7 @@ class JobQueueManager(QObject):
                 self.main_window.log_output.clear()
             self._start_next_job()
         else:
-            logger.info("App is busy, Workshop job added to queue.")
+            logger.info(tr("App is busy, Workshop job added to queue."))
 
         if wids:
             threading.Thread(
@@ -110,7 +111,7 @@ class JobQueueManager(QObject):
                     )
         except Exception as e:
             logger.debug(
-                f"Could not resolve workshop title for queue display: {e}"
+                tr('Could not resolve workshop title for queue display: {0}').format(e)
             )
 
     @pyqtSlot(str, str, str, int)
@@ -158,7 +159,7 @@ class JobQueueManager(QObject):
                 st = getattr(self.main_window, "simplified_terminal", None)
                 if st:
                     if hasattr(st, "dl_text_2_0") and st.dl_text_2_0:
-                        st.dl_text_2_0.setText(f"Downloading {display_name}")
+                        st.dl_text_2_0.setText(tr('Downloading {0}').format(display_name,))
                     if hasattr(st, "active_game_card") and st.active_game_card:
                         if hasattr(st.active_game_card, "title_label"):
                             st.active_game_card.title_label.setText(display_name)
@@ -198,23 +199,23 @@ class JobQueueManager(QObject):
         """Internal: actually add the job on the main thread."""
         if not os.path.exists(file_path):
             logger.error(
-                f"Failed to add job: file {file_path} does not exist."
+                tr('Failed to add job: file {0} does not exist.').format(file_path)
             )
             ThemedMessageBox.critical(
                 self.main_window,
-                "Error",
-                f"Could not add job: File not found at {file_path}",
+                tr("Error"),
+                tr('Could not add job: File not found at {0}').format(file_path,),
             )
             return
 
         job = {"path": file_path, "metadata": metadata or {}}
         self.job_queue.append(job)
-        logger.info(f"Added new job to queue: {os.path.basename(file_path)}")
+        logger.info(tr('Added new job to queue: {0}').format(os.path.basename(file_path)))
 
         self._update_ui_state()
 
         if not self.main_window.task_manager.is_processing:
-            logger.info("Not processing, starting new job from queue.")
+            logger.info(tr("Not processing, starting new job from queue."))
             if (
                 hasattr(self.main_window, "log_output")
                 and self.main_window.log_output
@@ -222,7 +223,7 @@ class JobQueueManager(QObject):
                 self.main_window.log_output.clear()
             self._start_next_job()
         else:
-            logger.info("App is busy, job added to queue.")
+            logger.info(tr("App is busy, job added to queue."))
 
     def move_item_up(self):
         """Move selected queue item up"""
@@ -250,7 +251,7 @@ class JobQueueManager(QObject):
         """Remove selected queue item"""
         current_row = self.main_window.ui_state.queue_list_widget.currentRow()
         if current_row == -1:
-            logger.debug("Remove item clicked, but no item is selected.")
+            logger.debug(tr("Remove item clicked, but no item is selected."))
             return
 
         try:
@@ -259,7 +260,7 @@ class JobQueueManager(QObject):
                 "workshop_data", {}
             ).get("display_name", "Workshop Job")
             logger.info(
-                f"Removed job from queue: {os.path.basename(str(job_label))}"
+                tr('Removed job from queue: {0}').format(os.path.basename(str(job_label)))
             )
             self._update_queue_display()
 
@@ -276,7 +277,7 @@ class JobQueueManager(QObject):
                 )
 
         except Exception as e:
-            logger.error(f"Error removing queue item: {e}", exc_info=True)
+            logger.error(tr('Error removing queue item: {0}').format(e), exc_info=True)
 
     def _start_next_job(self):
         """Start the next job in queue"""
@@ -328,11 +329,11 @@ class JobQueueManager(QObject):
                     )
                 else:
                     logger.info(
-                        "Steam restart prompt disabled by settings. Skipping prompt."
+                        tr("Steam restart prompt disabled by settings. Skipping prompt.")
                     )
             elif self.jobs_completed_count > 0:
                 logger.info(
-                    f"Queue Finished: All {self.jobs_completed_count} job(s) have finished successfully!"
+                    tr('Queue Finished: All {0} job(s) have finished successfully!').format(self.jobs_completed_count)
                 )
 
             from utils.settings import get_settings
@@ -344,12 +345,12 @@ class JobQueueManager(QObject):
                 and self.main_window.game_manager
             ):
                 logger.info(
-                    "[JobQueue] Queue completed: Triggering consolidated library scan."
+                    tr("[JobQueue] Queue completed: Triggering consolidated library scan.")
                 )
                 self.main_window.game_manager.scan_steam_libraries_async()
             else:
                 logger.info(
-                    f"[JobQueue] Queue completed: Skipping library scan (rescan_enabled={should_rescan})."
+                    tr('[JobQueue] Queue completed: Skipping library scan (rescan_enabled={0}).').format(should_rescan)
                 )
 
             self.jobs_completed_count = 0
@@ -413,17 +414,12 @@ class JobQueueManager(QObject):
             and not self.main_window.task_manager.achievement_task_runner
         ):
             logger.debug(
-                "All thread cleanup flags are clear. Safe to start next job."
+                tr("All thread cleanup flags are clear. Safe to start next job.")
             )
             self._start_next_job()
         else:
             logger.debug(
-                f"Not starting next job yet. State: "
-                f"is_processing={self.main_window.task_manager.is_processing}, "
-                f"awaiting_zip={self.main_window.task_manager.is_awaiting_zip_task_stop}, "
-                f"awaiting_speed={self.main_window.task_manager.is_awaiting_speed_monitor_stop}, "
-                f"awaiting_download={self.main_window.task_manager.is_awaiting_download_stop}, "
-                f"achievement_runner={self.main_window.task_manager.achievement_task_runner is not None}"
+                tr('Not starting next job yet. State: is_processing={0}, awaiting_zip={1}, awaiting_speed={2}, awaiting_download={3}, achievement_runner={4}').format(self.main_window.task_manager.is_processing, self.main_window.task_manager.is_awaiting_zip_task_stop, self.main_window.task_manager.is_awaiting_speed_monitor_stop, self.main_window.task_manager.is_awaiting_download_stop, self.main_window.task_manager.achievement_task_runner is not None)
             )
 
     def check_if_safe_to_start_next_job(self):
@@ -432,8 +428,7 @@ class JobQueueManager(QObject):
     def _prompt_for_steam_restart(self, completed_count=0):
         """Informative log on queue completion. Steam restart is no longer used."""
         logger.info(
-            f"All {completed_count} job(s) finished successfully. "
-            "SLSsteam and Steam discover games dynamically without restarting."
+            tr('All {0} job(s) finished successfully. SLSsteam and Steam discover games dynamically without restarting.').format(completed_count)
         )
 
     def clear(self):

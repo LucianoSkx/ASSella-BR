@@ -12,6 +12,8 @@ which is why the messages read like user-facing text.
 
 from __future__ import annotations
 
+from utils.i18n import tr
+
 import logging
 import os
 import re
@@ -75,7 +77,7 @@ def find_manifest_bundle(app_id: AppId, manifests_dir: Optional[Path] = None) ->
     )
     if not zips:
         raise ManifestDumpError(
-            f"No manifest zip file found for AppID {app_id} in {manifests_dir}."
+            tr('No manifest zip file found for AppID {0} in {1}.').format(app_id, manifests_dir)
         )
     zips.sort(key=lambda x: x.stat().st_mtime, reverse=True)
     return zips[0]
@@ -88,7 +90,7 @@ def extract_bundle(zip_path: str, temp_dir: str) -> None:
 
         safe_extract_zip(zip_path, temp_dir)
     except Exception as e:
-        raise ManifestDumpError(f"Failed to extract manifest zip: {e}") from e
+        raise ManifestDumpError(tr('Failed to extract manifest zip: {0}').format(e)) from e
 
 
 def read_depot_key(
@@ -123,7 +125,7 @@ def read_depot_key(
             if match:
                 return match.group(1).strip()
     except Exception as e:
-        logger.warning(f"Failed to parse LUA for depot keys: {e}")
+        logger.warning(tr('Failed to parse LUA for depot keys: {0}').format(e))
 
     try:
         if key_lookup is not None:
@@ -136,7 +138,7 @@ def read_depot_key(
             return cached
     except Exception as dkm_e:
         logger.warning(
-            f"Failed to load key from depot_keys.db for depot {depot_id}: {dkm_e}"
+            tr('Failed to load key from depot_keys.db for depot {0}: {1}').format(depot_id, dkm_e)
         )
 
     return None
@@ -151,12 +153,11 @@ def find_manifest_file(temp_dir: str, depot_id: str) -> Path:
             manifest_files = all_manifests
         elif len(all_manifests) > 1:
             raise ManifestDumpError(
-                f"Multiple manifest files found in bundle, but none matched requested depot {depot_id}: "
-                f"{[m.name for m in all_manifests]}"
+                tr('Multiple manifest files found in bundle, but none matched requested depot {0}: {1}').format(depot_id, [m.name for m in all_manifests])
             )
     if not manifest_files:
         raise ManifestDumpError(
-            f"No manifest file (*.manifest) found for depot {depot_id} in the extracted manifest bundle."
+            tr('No manifest file (*.manifest) found for depot {0} in the extracted manifest bundle.').format(depot_id)
         )
     return manifest_files[0]
 
@@ -173,7 +174,7 @@ def write_keys_file(keys_path: str, depot_id: str, depot_key: str) -> None:
         with open(keys_path, "w") as kf:
             kf.write(f"{depot_id};{depot_key}\n")
     except OSError as e:
-        raise ManifestDumpError(f"Failed to write keys file: {e}") from e
+        raise ManifestDumpError(tr('Failed to write keys file: {0}').format(e)) from e
 
 
 def discard_keys_file(keys_path: str) -> None:
@@ -210,7 +211,7 @@ def prepare_manifest_dump(
     depot_key = read_depot_key(temp_dir, depot_id, app_id, key_lookup)
     if not depot_key:
         raise ManifestDumpError(
-            f"Could not find depot key for depot {depot_id} in LUA config or local key database."
+            tr('Could not find depot key for depot {0} in LUA config or local key database.').format(depot_id)
         )
 
     keys_path = os.path.join(temp_dir, "depot.keys")
@@ -234,13 +235,13 @@ def prepare_manifest_dump(
                     shutil.copy(base_manifest, target_file)
                     manifest_path = target_file
             except Exception as _base_err:
-                logger.debug(f"[ManifestDump] Error checking base manifests: {_base_err}")
+                logger.debug(tr('[ManifestDump] Error checking base manifests: {0}').format(_base_err))
 
         # If not found locally, fetch on-demand from Steam CDN via at0-m / morrenus_api
         if manifest_path is None:
             try:
                 from core import morrenus_api
-                logger.info(f"[ManifestDump] Fetching manifest {mid_str} on-demand for depot {depot_id}...")
+                logger.info(tr('[ManifestDump] Fetching manifest {0} on-demand for depot {1}...').format(mid_str, depot_id))
                 raw_bytes, gen_err = morrenus_api.generate_single_manifest(
                     depot_id, mid_str, depot_key=depot_key
                 )
@@ -254,16 +255,16 @@ def prepare_manifest_dump(
                         base_dir.mkdir(parents=True, exist_ok=True)
                         (base_dir / f"{depot_id}_{mid_str}.manifest").write_bytes(raw_bytes)
                     except Exception as _p_err:
-                        logger.debug(f"[ManifestDump] Failed to persist manifest copy: {_p_err}")
+                        logger.debug(tr('[ManifestDump] Failed to persist manifest copy: {0}').format(_p_err))
                 else:
-                    logger.warning(f"[ManifestDump] On-demand manifest fetch failed for {depot_id}_{mid_str}: {gen_err}")
+                    logger.warning(tr('[ManifestDump] On-demand manifest fetch failed for {0}_{1}: {2}').format(depot_id, mid_str, gen_err))
             except Exception as _fetch_err:
-                logger.warning(f"[ManifestDump] Error during on-demand manifest fetch: {_fetch_err}")
+                logger.warning(tr('[ManifestDump] Error during on-demand manifest fetch: {0}').format(_fetch_err))
 
         if manifest_path is None:
             discard_keys_file(keys_path)
             raise ManifestDumpError(
-                f"Could not load or download manifest {mid_str} for depot {depot_id}."
+                tr('Could not load or download manifest {0} for depot {1}.').format(mid_str, depot_id)
             )
         resolved_manifest_id = mid_str
     else:
