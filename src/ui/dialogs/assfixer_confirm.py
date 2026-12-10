@@ -57,6 +57,7 @@ class AssfixerConfirmDialog(QDialog):
         self.setWindowTitle(tr("Confirm Config Repair"))
         self.setMinimumWidth(480)
         self.setMaximumWidth(560)
+        self.setFixedWidth(560)  # wordwrap labels measure height at this width from the first pass
         self.setSizeGripEnabled(False)
 
         self.accent_color = accent_color
@@ -66,6 +67,16 @@ class AssfixerConfirmDialog(QDialog):
 
         self._build_ui()
         self._start_version_check()
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        super().showEvent(event)
+        # pt-BR body text wraps to more lines than EN; the initial layout locks
+        # a too-small minimum height, so resize at the final width and re-measure
+        self.setMinimumHeight(0)
+        self.resize(560, self.height())
+        if self.layout() is not None:
+            self.layout().activate()
+        self.resize(self.width(), self.layout().sizeHint().height() if self.layout() else self.height())
 
     # ──────────────────────────────────────────────────────────────────────────
     # UI
@@ -151,6 +162,10 @@ class AssfixerConfirmDialog(QDialog):
         )
         warn_lay.addWidget(warn_body)
         root.addWidget(warn_card)
+
+        # pt-BR wraps taller than EN; reserve the wrapped height explicitly
+        for _lbl in (exp_body, warn_body):
+            _lbl.setMinimumHeight(_lbl.heightForWidth(440) + 20)
 
         # ── Binary freshness card ─────────────────────────────────────────
         bin_card = QFrame()

@@ -55,9 +55,9 @@ class SettingsDialog(QDialog):
             self._initial_subtab = "stealth"
         self.setWindowTitle(tr("Settings"))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
-        self.setMinimumWidth(660)
-        self.setMinimumHeight(505)
-        self.resize(672, 525)
+        self.setMinimumWidth(880)
+        self.setMinimumHeight(560)
+        self.resize(920, 620)
         self.settings = get_settings()
         self.main_window = parent
         self.accent_color = self.settings.value("accent_color", "#C06C84")
