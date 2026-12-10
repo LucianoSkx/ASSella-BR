@@ -244,6 +244,20 @@ def create_sls_advanced_tab(dialog) -> QWidget:
         return page
 
     docs = read_descriptions(binder.path)
+    try:
+        from utils.i18n import current_language
+
+        if current_language() == "pt_BR":  # fork: tooltips from bundled pt template, not config comments
+            from pathlib import Path
+
+            from utils.helpers import get_base_path
+
+            for _cand in (get_base_path() / "res" / "sls_config_template.pt.yaml", Path(__file__).resolve().parents[3] / "res" / "sls_config_template.pt.yaml"):
+                if _cand.is_file():
+                    docs.update({k: v for k, v in read_descriptions(_cand).items() if v})
+                    break
+    except Exception:
+        pass
     groups: Dict[str, QVBoxLayout] = {}
     for setting in ADVANCED_SETTINGS:
         if setting.group not in groups:
