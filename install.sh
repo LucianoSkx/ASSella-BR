@@ -243,12 +243,12 @@ install_application_icon() {
     _install_icon_variant \
         "$SCALABLE_ICON_DIR" "$PRIMARY_SVG_ICON_PATH" "$LEGACY_SVG_ICON_PATH" \
         ".assella.svg.tmp" "assella.svg" \
-        "https://raw.githubusercontent.com/niwia/ASSella/main/src/res/logo/icon.svg" \
+        "https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/main/src/res/logo/icon.svg" \
         "SVG_ICON_TMP"
     _install_icon_variant \
         "$ICON_DIR" "$PRIMARY_ICON_PATH" "$LEGACY_ICON_PATH" \
         ".assella.png.tmp" "assella.png" \
-        "https://raw.githubusercontent.com/niwia/ASSella/main/src/res/logo/icon.png" \
+        "https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/main/src/res/logo/icon.png" \
         "ICON_TMP"
 }
 
@@ -932,7 +932,7 @@ get_latest_github_version() {
     detect_channel
 
     if [ "$UPDATE_SERVER" = "auto" ] || [ "$UPDATE_SERVER" = "github" ]; then
-        REL_JSON=$(fetch_github_json "https://api.github.com/repos/niwia/ASSella/releases?per_page=100" || true)
+        REL_JSON=$(fetch_github_json "https://api.github.com/repos/LucianoSkx/ASSella-BR/releases?per_page=100" || true)
         if [ -n "$REL_JSON" ]; then
             _parse_release_manifest_json "$REL_JSON" "$TARGET_CHANNEL" || true
         fi
@@ -966,7 +966,7 @@ resolve_beta_and_stable_releases() {
 
     local rel_json=""
     if [ "$UPDATE_SERVER" = "auto" ] || [ "$UPDATE_SERVER" = "github" ]; then
-        rel_json=$(fetch_github_json "https://api.github.com/repos/niwia/ASSella/releases?per_page=100" || true)
+        rel_json=$(fetch_github_json "https://api.github.com/repos/LucianoSkx/ASSella-BR/releases?per_page=100" || true)
         if [ -n "$rel_json" ]; then
             LATEST_VER=""; LATEST_URL=""; LATEST_SHA256=""; LATEST_SHA256_URL=""; LATEST_PUBLISHED_AT=""
             if _parse_release_manifest_json "$rel_json" "beta" "exact"; then
@@ -2044,7 +2044,7 @@ do_install() {
     fi
     if [ -z "$LATEST_URL" ] || [ "$LATEST_VER" = "Unknown" ]; then
         echo -e "${RED}[ERROR] Could not resolve a release download URL from update server '$UPDATE_SERVER' ($TARGET_CHANNEL).${NC}"
-        echo -e "${YELLOW}[INFO] Please download manually from: https://github.com/niwia/ASSella/releases${NC}"
+        echo -e "${YELLOW}[INFO] Please download manually from: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
         pause_if_interactive
         return 1
     fi
@@ -2110,7 +2110,7 @@ do_install() {
 
     if [ "$dl_rc" -ne 0 ]; then
         rm -f "$DL_TMP"
-        echo -e "${YELLOW}[INFO] Manual download available at: https://github.com/niwia/ASSella/releases${NC}"
+        echo -e "${YELLOW}[INFO] Manual download available at: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
         echo -e "${RED}Refusing to install. Existing installation left untouched.${NC}"
         pause_if_interactive
         return 1
@@ -2728,7 +2728,7 @@ main() {
             get_latest_github_version
             if [ -z "$LATEST_URL" ] || [ "$LATEST_VER" = "Unknown" ]; then
                 echo -e "${RED}[ERROR] Could not check updates from '$UPDATE_SERVER' ($TARGET_CHANNEL).${NC}"
-                echo -e "${YELLOW}[INFO] Download manually from: https://github.com/niwia/ASSella/releases${NC}"
+                echo -e "${YELLOW}[INFO] Download manually from: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
                 exit 1
             elif [ "$LOCAL_VER" != "$LATEST_VER" ]; then
                 do_install
