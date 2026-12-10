@@ -250,7 +250,7 @@ class SimplifiedTerminalWidget(QWidget):
 
         # Add panels to idle layout (now 2 columns instead of 3)
         idle_layout.addWidget(self.panel_mid, 1)
-        self.panel_right.hide()  # fork: painel Atividade Recente oculto (cosmético)
+        idle_layout.addWidget(self.panel_right, 1)
 
         # --- VIEW 1: ACTIVE JOB STATE ---
         self.active_widget = QWidget()
