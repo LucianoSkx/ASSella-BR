@@ -52,3 +52,14 @@ ASSella-BR é um fork de [niwia/ASSella](https://github.com/niwia/ASSella) manti
 A tradução para português foi produzida com auxílio de inteligência artificial, pela Muse Ember 1.1, com verificação automatizada de placeholders/cobertura e revisão visual das telas. Encontrou um erro de tradução? Abra uma issue.
 
 Licença: GPL-3.0 (ver [`LICENSE`](LICENSE)).
+
+### Capturas de tela (pt-BR)
+
+<p align="center">
+  <img src="screenshots/principal-ptbr.png" width="860" alt="Tela principal do ASSella-BR em português" />
+</p>
+
+<p align="center">
+  <img src="screenshots/configuracoes-ptbr.png" width="620" alt="Configurações em português" />
+  <img src="screenshots/biblioteca-ptbr.png" width="620" alt="Biblioteca de jogos em português" />
+</p>
