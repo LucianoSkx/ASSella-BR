@@ -217,8 +217,15 @@ def _template_cache_path() -> Path:
 
 def get_bundled_or_cached_template() -> Optional[str]:
     """Retrieve template from local user cache or bundled resources."""
+    _is_pt = False
+    try:
+        from utils.i18n import current_language
+
+        _is_pt = current_language() == "pt_BR"
+    except Exception:
+        pass
     cache_path = _template_cache_path()
-    if cache_path.is_file():
+    if not _is_pt and cache_path.is_file():  # cache is the EN upstream download; bundled pt wins for pt_BR
         try:
             txt = cache_path.read_text(encoding="utf-8")
             if txt and len(txt) > 200:
@@ -226,14 +233,7 @@ def get_bundled_or_cached_template() -> Optional[str]:
         except Exception as e:
             logger.debug(tr('[AssFixer] Could not read cached template from {0}: {1}').format(cache_path, e))
 
-    _names = ["sls_config_template.yaml"]
-    try:
-        from utils.i18n import current_language
-
-        if current_language() == "pt_BR":
-            _names.insert(0, "sls_config_template.pt.yaml")
-    except Exception:
-        pass
+    _names = ["sls_config_template.pt.yaml", "sls_config_template.yaml"] if _is_pt else ["sls_config_template.yaml"]
     try:
         from utils.helpers import get_base_path
 
