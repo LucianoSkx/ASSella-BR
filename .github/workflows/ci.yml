@@ -232,8 +232,21 @@ jobs:
           # Its own step: the suite drives real Qt progress dialogs and worker
           # threads; a teardown crash there must not hide the other suites,
           # and each unittest verdict stays visible on its own.
-          QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp \
+          export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp
+          export PYTHONFAULTHANDLER=1
+          if command -v gdb >/dev/null 2>&1; then
+            gdb -batch -ex run -ex 'thread apply all bt full' -ex quit --args \
+              python -u scripts/test_app_update_manager_qt.py
+            gdb_rc=$?
+            direct_rc=0
+            if [ "$gdb_rc" -ne 0 ]; then
+              python -u scripts/test_app_update_manager_qt.py
+              direct_rc=$?
+            fi
+            exit $((gdb_rc != 0 ? direct_rc : 0))
+          else
             python -u scripts/test_app_update_manager_qt.py
+          fi
 
       - name: QThread Teardown Regression
         run: |
