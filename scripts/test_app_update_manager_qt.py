@@ -122,23 +122,7 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         platform.machine = cls._real_machine
-        app = QApplication.instance()
-        if app is not None:
-            # Deterministic shutdown: destroy any top-level widget the last
-            # tearDown left behind (e.g. a DialogRaiser-spawned child that
-            # reappeared during drain) so interpreter shutdown doesn't have
-            # to GC Qt widgets. Never exit the process here: tearDownClass
-            # runs before unittest prints its summary and verdict.
-            faulthandler.cancel_dump_traceback_later()
-            for _ in range(5):
-                widgets = [w for w in app.topLevelWidgets() if not sip.isdeleted(w)]
-                if not widgets:
-                    break
-                for widget in widgets:
-                    widget.close()
-                    widget.deleteLater()
-                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-                app.processEvents()
+        faulthandler.cancel_dump_traceback_later()
 
     def setUp(self):
         # Any modal opened by production code blocks in exec() forever on a
@@ -162,32 +146,18 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
         for thread in threading.enumerate():
             if thread is not threading.main_thread():
                 thread.join(timeout=5.0)
-        # Destroy this test's top-level widgets while the QApplication is
-        # alive. Parents own their manager and progress dialog, so this
-        # tears the whole tree down in Qt order; leaving ~26 orphaned
-        # dialogs for interpreter-shutdown GC segfaults Qt on CI runners.
+        # Hide, never destroy: on PyQt 6.11 dispatching a widget's
+        # `destroyed` Python slot while Qt walks the child list segfaults
+        # (gdb: ~QWidget -> deleteChildren -> ~QDialog -> destroyed ->
+        # PyQtSlot::call -> PyEval_EvalFrame). The process exits without Qt
+        # teardown, so keeping the widgets alive is safe here and this suite
+        # stays free of that crash.
         app = QApplication.instance()
         if app is not None:
-            for _ in range(5):
-                for widget in app.topLevelWidgets():
-                    if sip.isdeleted(widget):
-                        continue
-                    widget.close()
-                    widget.deleteLater()
-                # A single processEvents() can stop before the event queue
-                # is empty: DeferredDelete events posted during teardown
-                # (and their destroyed-slot callbacks) then leak into the
-                # next test's nested exec() loop, where PyQt slot dispatch
-                # on an already torn-down wrapper segfaults. Drain until
-                # no top-level widget remains before returning.
-                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-                app.processEvents()
-                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-                app.processEvents()
-                if not [
-                    w for w in app.topLevelWidgets() if not sip.isdeleted(w)
-                ]:
-                    break
+            for widget in app.topLevelWidgets():
+                if not sip.isdeleted(widget):
+                    widget.hide()
+            app.processEvents()
 
     def test_progress_methods_are_queued_invokable_slots(self):
         progress = ThemedProgressDialog("starting", None, 0, 100)
@@ -1695,4 +1665,9 @@ if __name__ == "__main__":
     # so the CI step fails with a diagnosable trace instead of burning
     # the full job timeout. The suite normally finishes in ~2s.
     faulthandler.dump_traceback_later(90, exit=True)
-    unittest.main(verbosity=2)
+    program = unittest.main(exit=False, verbosity=2)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # Exit without interpreter/Qt teardown (see tearDown), after the
+    # summary is printed, so the step's exit code is the suite's verdict.
+    os._exit(0 if program.result.wasSuccessful() else 1)
