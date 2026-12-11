@@ -7,9 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- **PyQt6 6.12.1 / Qt 6.12.0:** bumped from PyQt6 6.11.0 / Qt 6.11.2. PyQt 6.11 segfaults when a parent `QWidget` is destroyed while a child `QDialog` still exists: Qt emits `destroyed` from inside the destructor and PyQt dispatches the Python slot on a wrapper that is already tearing down (reproduced in `test_app_update_manager_qt.py`). 6.12 fixes it, so the test harness no longer skips widget destruction at teardown. Runtime floor is now glibc 2.34 (Ubuntu 22.04+, Debian 12+), matching the upstream 3.3.0 beta line.
-
 ### Added
 - **Internationalization (i18n):** the interface, CLI/TUI, web UI and log messages are now localizable via JSON catalogs in `src/res/i18n/` (keyed by the English source string, with automatic English fallback). Language is auto-detected from settings, the `ASSELLA_LANG` environment variable, or the system locale, and can be changed in Settings → ASSella → Language (takes effect on restart). A full Brazilian Portuguese (`pt_BR`) translation is included, plus a pt-BR variant of the bundled SLSsteam config template. See `src/res/i18n/README.md` to add a new language. The pt-BR translation was produced with AI assistance by Muse Ember 1.1.
 
