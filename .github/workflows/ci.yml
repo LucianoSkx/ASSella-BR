@@ -235,15 +235,17 @@ jobs:
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp
           export PYTHONFAULTHANDLER=1
           if command -v gdb >/dev/null 2>&1; then
-            gdb -batch -ex 'set pagination off' -ex run -ex 'thread apply all bt full' -ex quit --return-child-result --args \
+            timeout 300 gdb -batch -ex 'set pagination off' -ex run -ex 'thread apply all bt full' -ex quit --return-child-result --args \
               python -u scripts/test_app_update_manager_qt.py
             gdb_rc=$?
-            if [ "$gdb_rc" -ne 0 ]; then
+            if [ "$gdb_rc" -ne 0 ] && [ "$gdb_rc" -ne 124 ]; then
               echo "updater suite failed under gdb (rc=$gdb_rc); rerunning directly for faulthandler trace"
-              python -u scripts/test_app_update_manager_qt.py
+              timeout 120 python -u scripts/test_app_update_manager_qt.py
+            else
+              exit $gdb_rc
             fi
           else
-            python -u scripts/test_app_update_manager_qt.py
+            timeout 120 python -u scripts/test_app_update_manager_qt.py
           fi
 
       - name: QThread Teardown Regression

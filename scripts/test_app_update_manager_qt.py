@@ -135,21 +135,26 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
         # dialogs for interpreter-shutdown GC segfaults Qt on CI runners.
         app = QApplication.instance()
         if app is not None:
-            for widget in app.topLevelWidgets():
-                if sip.isdeleted(widget):
-                    continue
-                widget.close()
-                widget.deleteLater()
-            # A single processEvents() can stop before the event queue is
-            # empty: DeferredDelete events posted during teardown (and their
-            # destroyed-slot callbacks) then leak into the next test's
-            # nested exec() loop, where PyQt slot dispatch on an already
-            # torn-down wrapper segfaults. Drain until no top-level widget
-            # remains before returning.
-            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            app.processEvents()
-            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            app.processEvents()
+            for _ in range(5):
+                for widget in app.topLevelWidgets():
+                    if sip.isdeleted(widget):
+                        continue
+                    widget.close()
+                    widget.deleteLater()
+                # A single processEvents() can stop before the event queue
+                # is empty: DeferredDelete events posted during teardown
+                # (and their destroyed-slot callbacks) then leak into the
+                # next test's nested exec() loop, where PyQt slot dispatch
+                # on an already torn-down wrapper segfaults. Drain until
+                # no top-level widget remains before returning.
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                app.processEvents()
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                app.processEvents()
+                if not [
+                    w for w in app.topLevelWidgets() if not sip.isdeleted(w)
+                ]:
+                    break
 
     def test_progress_methods_are_queued_invokable_slots(self):
         progress = ThemedProgressDialog("starting", None, 0, 100)
