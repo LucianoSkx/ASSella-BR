@@ -70,10 +70,10 @@ else
     echo -e "${GREEN}✓ .NET 9 runtime (ARM64) installed successfully.${NC}"
 fi
 
-# 5. Clone / Sync ASSella Source Repository (arm64 branch)
-echo -e "\n${BLUE}[3/5] Setting up ASSella (arm64 branch)...${NC}"
-REPO_URL="https://github.com/niwia/ASSella.git"
-BRANCH="arm64"
+# 5. Clone / Sync ASSella-BR Source Repository (main branch)
+echo -e "\n${BLUE}[3/5] Setting up ASSella-BR (main branch)...${NC}"
+REPO_URL="https://github.com/LucianoSkx/ASSella-BR.git"
+BRANCH="main"
 
 if [[ -d "$INSTALL_DIR/.git" ]]; then
     echo "Updating existing installation in $INSTALL_DIR..."

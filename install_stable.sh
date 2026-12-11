@@ -151,7 +151,7 @@ install_application_icon() {
     icon_tmp=$(mktemp "$ICON_DIR/.assella.png.tmp.XXXXXX")
     ICON_TMP="$icon_tmp"
     if curl -fsSL --retry 3 --retry-delay 2 -o "$icon_tmp" \
-        "https://raw.githubusercontent.com/niwia/ASSella/main/src/res/logo/icon.png"; then
+        "https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/main/src/res/logo/icon.png"; then
         chmod 0644 "$icon_tmp"
         rm -f "$PRIMARY_ICON_PATH"
         mv -f "$icon_tmp" "$PRIMARY_ICON_PATH"
@@ -773,7 +773,7 @@ get_latest_github_version() {
     detect_channel
 
     if [ "$UPDATE_SERVER" = "auto" ] || [ "$UPDATE_SERVER" = "github" ]; then
-        REL_JSON=$(fetch_github_json "https://api.github.com/repos/niwia/ASSella/releases?per_page=100" || true)
+        REL_JSON=$(fetch_github_json "https://api.github.com/repos/LucianoSkx/ASSella-BR/releases?per_page=100" || true)
         if [ -n "$REL_JSON" ]; then
             _parse_release_manifest_json "$REL_JSON" || true
         fi
@@ -1144,7 +1144,7 @@ do_install() {
     get_latest_github_version
     if [ -z "$LATEST_URL" ] || [ "$LATEST_VER" = "Unknown" ]; then
         echo -e "${RED}[ERROR] Could not resolve a stable release download URL from update server '$UPDATE_SERVER'.${NC}"
-        echo -e "${YELLOW}[INFO] Please download manually from: https://github.com/niwia/ASSella/releases${NC}"
+        echo -e "${YELLOW}[INFO] Please download manually from: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
         pause_if_interactive
         return 1
     fi
@@ -1195,7 +1195,7 @@ do_install() {
 
     if [ "$dl_rc" -ne 0 ]; then
         rm -f "$DL_TMP"
-        echo -e "${YELLOW}[INFO] Manual download available at: https://github.com/niwia/ASSella/releases${NC}"
+        echo -e "${YELLOW}[INFO] Manual download available at: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
         echo -e "${RED}Refusing to install. Existing installation left untouched.${NC}"
         pause_if_interactive
         return 1
@@ -1667,7 +1667,7 @@ main() {
             get_latest_github_version
             if [ -z "$LATEST_URL" ] || [ "$LATEST_VER" = "Unknown" ]; then
                 echo -e "${RED}[ERROR] Could not check updates from '$UPDATE_SERVER' ($TARGET_CHANNEL).${NC}"
-                echo -e "${YELLOW}[INFO] Download manually from: https://github.com/niwia/ASSella/releases${NC}"
+                echo -e "${YELLOW}[INFO] Download manually from: https://github.com/LucianoSkx/ASSella-BR/releases${NC}"
                 exit 1
             elif [ "$LOCAL_VER" != "$LATEST_VER" ]; then
                 do_install
