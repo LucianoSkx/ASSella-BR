@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression checks for the AppImage updater's worker-to-Qt progress bridge."""
 
+import faulthandler
 import hashlib
 import io
 import platform
@@ -127,6 +128,14 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
             # tearDown left behind (e.g. a DialogRaiser-spawned child that
             # reappeared during drain) and quit the loop, so interpreter
             # shutdown doesn't have to GC Qt widgets (the runner hang).
+            # BUT: quit() must NOT be called while a nested modal exec()
+            # loop is still on the stack. On some Qt builds quit()
+            # re-enters event processing and the outer (test-invoking)
+            # frames never unwind, hanging the runner for the full CI
+            # timeout. Terminate the process after the last test instead:
+            # all verdicts are already printed by then, and this makes
+            # shutdown deterministic on every platform.
+            faulthandler.cancel_dump_traceback_later()
             for _ in range(5):
                 widgets = [w for w in app.topLevelWidgets() if not sip.isdeleted(w)]
                 if not widgets:
@@ -136,7 +145,9 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                     widget.deleteLater()
                 QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
                 app.processEvents()
-            app.quit()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(0)
 
     def tearDown(self):
         # Join worker threads: the parent slot fires before the worker's
@@ -1668,4 +1679,9 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    # Watchdog: if the runner hangs (e.g. inside a nested modal exec()
+    # loop), dump every thread's Python stack after 90s and exit nonzero
+    # so the CI step fails with a diagnosable trace instead of burning
+    # the full job timeout. The suite normally finishes in ~2s.
+    faulthandler.dump_traceback_later(90, exit=True)
+    unittest.main(verbosity=2)
