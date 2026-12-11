@@ -45,7 +45,7 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libdbus-1-3
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libdbus-1-3 gdb
 
       - name: Install Requirements
         run: |
@@ -235,15 +235,13 @@ jobs:
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp
           export PYTHONFAULTHANDLER=1
           if command -v gdb >/dev/null 2>&1; then
-            gdb -batch -ex run -ex 'thread apply all bt full' -ex quit --args \
+            gdb -batch -ex 'set pagination off' -ex run -ex 'thread apply all bt full' -ex quit --return-child-result --args \
               python -u scripts/test_app_update_manager_qt.py
             gdb_rc=$?
-            direct_rc=0
             if [ "$gdb_rc" -ne 0 ]; then
+              echo "updater suite failed under gdb (rc=$gdb_rc); rerunning directly for faulthandler trace"
               python -u scripts/test_app_update_manager_qt.py
-              direct_rc=$?
             fi
-            exit $((gdb_rc != 0 ? direct_rc : 0))
           else
             python -u scripts/test_app_update_manager_qt.py
           fi
