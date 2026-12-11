@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QMetaObject, Qt, QUrl, Q_ARG, pyqtSlot
+from PyQt6.QtCore import QMetaObject, Qt, QUrl, Q_ARG, pyqtSlot
 from PyQt6.QtWidgets import QApplication, QWidget
 
 SRC_DIR = Path(__file__).resolve().parent.parent / "src"
