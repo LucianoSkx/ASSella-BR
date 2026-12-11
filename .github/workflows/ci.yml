@@ -171,6 +171,11 @@ jobs:
           bash -n install.sh uninstall.sh scripts/install-armada.sh
           ./scripts/test_install_shortcuts.sh
 
+      - name: i18n Catalog Check (pt_BR)
+        run: |
+          python -u scripts/extract_i18n.py --check pt_BR
+          QT_QPA_PLATFORM=offscreen python -u scripts/test_i18n.py
+
       # Behavioural suites. All are hermetic: no Steam install, no network, no
       # display and no pre-existing SLSsteam config, so they are safe on a clean
       # runner. They cover the logic that regresses silently - depot->app
@@ -215,7 +220,7 @@ jobs:
                        test_custom_folder_workflow \
                        test_standalone_custom_folder \
                        test_config_write_safety \
-                       test_yaml_and_ratings_fixes; do
+                       test_yaml_and_ratings_fixes test_app_update_manager_qt; do
             echo "::group::$suite"
             QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp \
               python -u "scripts/$suite.py"
