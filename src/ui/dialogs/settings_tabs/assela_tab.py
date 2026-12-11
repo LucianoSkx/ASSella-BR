@@ -22,7 +22,7 @@ from ui.widgets.modern_dropdown import ModernComboBox
 from ui.dialogs.themed_message_box import ThemedMessageBox
 
 from utils.helpers import create_checkbox_setting
-from utils.i18n import available_languages, language_name, tr
+from utils.i18n import available_languages, language_name
 
 logger = logging.getLogger(__name__)
 
