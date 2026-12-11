@@ -126,15 +126,9 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
         if app is not None:
             # Deterministic shutdown: destroy any top-level widget the last
             # tearDown left behind (e.g. a DialogRaiser-spawned child that
-            # reappeared during drain) and quit the loop, so interpreter
-            # shutdown doesn't have to GC Qt widgets (the runner hang).
-            # BUT: quit() must NOT be called while a nested modal exec()
-            # loop is still on the stack. On some Qt builds quit()
-            # re-enters event processing and the outer (test-invoking)
-            # frames never unwind, hanging the runner for the full CI
-            # timeout. Terminate the process after the last test instead:
-            # all verdicts are already printed by then, and this makes
-            # shutdown deterministic on every platform.
+            # reappeared during drain) so interpreter shutdown doesn't have
+            # to GC Qt widgets. Never exit the process here: tearDownClass
+            # runs before unittest prints its summary and verdict.
             faulthandler.cancel_dump_traceback_later()
             for _ in range(5):
                 widgets = [w for w in app.topLevelWidgets() if not sip.isdeleted(w)]
@@ -145,9 +139,21 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                     widget.deleteLater()
                 QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
                 app.processEvents()
-            sys.stdout.flush()
-            sys.stderr.flush()
-            os._exit(0)
+
+    def setUp(self):
+        # Any modal opened by production code blocks in exec() forever on a
+        # headless runner. Record it and return a value instead; tests that
+        # assert a prompt patch ThemedMessageBox.question themselves.
+        self.modal_calls = []
+        modal_patch = patch(
+            "managers.app_update_manager.ThemedMessageBox._run",
+            side_effect=lambda severity, *_a, **_k: (
+                self.modal_calls.append(severity)
+                or ThemedMessageBox.StandardButton.No
+            ),
+        )
+        modal_patch.start()
+        self.addCleanup(modal_patch.stop)
 
     def tearDown(self):
         # Join worker threads: the parent slot fires before the worker's
@@ -1551,21 +1557,26 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
             self.assertEqual(appimage.read_bytes(), b"intact binary")
 
         # Confirmation dialog for stable 3.1.1 -> beta 2.9.9beta warns explicitly on switch & downgrade.
+        # The target must exist on disk: _resolve_appimage_path() checks with
+        # os.path.exists, so a fake APPIMAGE shows the "could not locate"
+        # information dialog and returns before the prompt.
         captured_prompts = []
-        parent_dg = _make_parent("2.9.9beta", update_server="github", update_channel="beta")
-        with (
-            patch.dict(os.environ, {"APPIMAGE": "/tmp/ASSella.AppImage"}),
-            patch("managers.app_update_manager.app_version", "3.1.1"),
-            patch("managers.app_update_manager.Path.exists", return_value=True),
-            patch("managers.app_update_manager.Path.is_file", return_value=True),
-            patch(
-                "managers.app_update_manager.ThemedMessageBox.question",
-                side_effect=lambda _p, title, body, *_a: captured_prompts.append((title, body))
-                or ThemedMessageBox.StandardButton.No,
-            ),
-        ):
-            AppUpdateManager(parent_dg).run_self_update()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            appimage = Path(temp_dir) / "ASSella.AppImage"
+            appimage.write_bytes(b"intact binary")
+            parent_dg = _make_parent("2.9.9beta", update_server="github", update_channel="beta")
+            with (
+                patch.dict(os.environ, {"APPIMAGE": str(appimage)}),
+                patch("managers.app_update_manager.app_version", "3.1.1"),
+                patch(
+                    "managers.app_update_manager.ThemedMessageBox.question",
+                    side_effect=lambda _p, title, body, *_a: captured_prompts.append((title, body))
+                    or ThemedMessageBox.StandardButton.No,
+                ),
+            ):
+                AppUpdateManager(parent_dg).run_self_update()
 
+        self.assertNotIn("information", self.modal_calls)
         self.assertEqual(len(captured_prompts), 1)
         title, body = captured_prompts[0]
         self.assertEqual(title, "Switch Channel & Downgrade")
