@@ -146,17 +146,16 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
         for thread in threading.enumerate():
             if thread is not threading.main_thread():
                 thread.join(timeout=5.0)
-        # Hide, never destroy: on PyQt 6.11 dispatching a widget's
-        # `destroyed` Python slot while Qt walks the child list segfaults
-        # (gdb: ~QWidget -> deleteChildren -> ~QDialog -> destroyed ->
-        # PyQtSlot::call -> PyEval_EvalFrame). The process exits without Qt
-        # teardown, so keeping the widgets alive is safe here and this suite
-        # stays free of that crash.
+        # Destroy this test's top-level widgets while the QApplication is
+        # alive, so the whole tree goes down in Qt order instead of during
+        # interpreter shutdown. PyQt 6.11 crashed here (destroyed Python
+        # slot dispatched while Qt walks the child list); 6.12 fixed it.
         app = QApplication.instance()
         if app is not None:
             for widget in app.topLevelWidgets():
                 if not sip.isdeleted(widget):
-                    widget.hide()
+                    widget.close()
+                    widget.deleteLater()
             app.processEvents()
 
     def test_progress_methods_are_queued_invokable_slots(self):
@@ -1665,9 +1664,4 @@ if __name__ == "__main__":
     # so the CI step fails with a diagnosable trace instead of burning
     # the full job timeout. The suite normally finishes in ~2s.
     faulthandler.dump_traceback_later(90, exit=True)
-    program = unittest.main(exit=False, verbosity=2)
-    sys.stdout.flush()
-    sys.stderr.flush()
-    # Exit without interpreter/Qt teardown (see tearDown), after the
-    # summary is printed, so the step's exit code is the suite's verdict.
-    os._exit(0 if program.result.wasSuccessful() else 1)
+    unittest.main(verbosity=2)

@@ -47,7 +47,7 @@ This file defines essential guidelines, build rules, versioning conventions, and
 
 ### A. Orientation Map
 
-- `src/main.py` starts the PyQt6 application. The project uses **PyQt6** (`PyQt6==6.11.x`), not PySide6, despite what some older docs may say.
+- `src/main.py` starts the PyQt6 application. The project uses **PyQt6** (`PyQt6==6.12.x`), not PySide6, despite what some older docs may say.
 - `src/managers/task_manager.py` orchestrates the current job (download, verify, hand-off), job status, history and cancel/error handling. `src/managers/finalize/post_install.py` owns the post-download finalize chain and ACF/registration side effects.
 - `src/managers/game_manager_mixins/scanning.py` discovers Steam/ACCELA/AT0-M/plugin/standalone installs. `src/utils/game_modes.py` is the single source of truth for `is_accela_managed` / `is_atom_managed` classification — do not reimplement those checks locally.
 - `src/utils/yaml_config_manager.py` is the public facade for SLSsteam `config.yaml`. `src/utils/yaml/core.py` owns parsing, section bounds, flow normalization, `BatchConfigEditor`, `config_write_lock` and `_atomic_write`; one module per section lives beside it. Sibling modules in `src/utils/yaml/` may import only `core`; everything outside the package imports the facade. `src/utils/_yaml_public_api.json` plus `scripts/smoke_import_check.py` enforce that contract.

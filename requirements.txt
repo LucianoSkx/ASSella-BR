@@ -48,9 +48,9 @@ pycryptodomex==3.24.0
     # via steam
 pygments==2.21.0
     # via rich
-pyqt6==6.11.0
+pyqt6==6.12.1
     # via -r requirements.in
-pyqt6-qt6==6.11.2
+pyqt6-qt6==6.12.1
     # via pyqt6
 pyqt6-sip==13.13.0
     # via pyqt6
