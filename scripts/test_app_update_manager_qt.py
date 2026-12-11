@@ -232,7 +232,7 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
             self.assertTrue(len(invoked_cmds) > 0)
             self.assertIn("-O", invoked_cmds[0])
             self.assertIn("-u", invoked_cmds[0])
-            self.assertIn("gh-releases-zsync|niwia|ASSella|v3.0.4|ASSella.AppImage.zsync", invoked_cmds[0])
+            self.assertIn("gh-releases-zsync|LucianoSkx|ASSella-BR|v3.0.4|ASSella.AppImage.zsync", invoked_cmds[0])
             self.assertNotIn("--self-update", invoked_cmds[0])
 
     def test_delta_streams_live_progress_over_pipe(self):
@@ -944,7 +944,7 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
             self.assertTrue(parent.succeeded, f"unexpected error: {parent.error}")
             self.assertEqual(len(invoked_cmds), 1)
             self.assertIn(
-                "gh-releases-zsync|niwia|ASSella|v3.0.0-beta.2|ASSella.AppImage.zsync",
+                "gh-releases-zsync|LucianoSkx|ASSella-BR|v3.0.0-beta.2|ASSella.AppImage.zsync",
                 invoked_cmds[0],
             )
 
@@ -1139,8 +1139,8 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
 
         self.assertEqual(len(captured_prompts), 1)
         _, body_gh, btns_gh, _ = captured_prompts[0]
-        self.assertIn("https://github.com/niwia/ASSella/releases", body_gh)
-        self.assertIn("https://raw.githubusercontent.com/niwia/ASSella/beta/install.sh", body_gh)
+        self.assertIn("https://github.com/LucianoSkx/ASSella-BR/releases", body_gh)
+        self.assertIn("https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/main/install.sh", body_gh)
         self.assertEqual([b[1] for b in btns_gh], ["r2", "releases", "close"])
         self.assertEqual(ui_parent.app_update_manager.calls, [("r2", True)])
         open_mock.assert_not_called()
@@ -1162,8 +1162,8 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
 
         _, body_auto, btns_auto, _ = captured_auto[0]
         self.assertNotIn("r2", [b[1] for b in btns_auto])
-        self.assertIn("https://raw.githubusercontent.com/niwia/ASSella/main/install.sh", body_auto)
-        open_mock.assert_called_once_with(QUrl("https://github.com/niwia/ASSella/releases"))
+        self.assertIn("https://raw.githubusercontent.com/LucianoSkx/ASSella-BR/main/install.sh", body_auto)
+        open_mock.assert_called_once_with(QUrl("https://github.com/LucianoSkx/ASSella-BR/releases"))
 
     def test_github_appimageupdatetool_sha256_mismatch_falls_back_to_verified_zsync(self):
         """GitHub delta tools verify SHA-256; mismatch rejects delta and probes zsync2 before zsync."""
@@ -1218,6 +1218,9 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                     "assets": [{
                         "name": "ASSella.AppImage",
                         "browser_download_url": "https://github.com/v3.0.4/ASSella.AppImage",
+                    }, {
+                        "name": "ASSella.AppImage.sha256",
+                        "browser_download_url": "https://github.com/v3.0.4/ASSella.AppImage.sha256",
                     }],
                 }
                 if "/releases/tags/v3.0.4" in url:
@@ -1282,6 +1285,9 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                     "assets": [{
                         "name": "ASSella.AppImage",
                         "browser_download_url": "https://github.com/v3.0.4/ASSella.AppImage",
+                    }, {
+                        "name": "ASSella.AppImage.sha256",
+                        "browser_download_url": "https://github.com/v3.0.4/ASSella.AppImage.sha256",
                     }],
                 }
                 if "/releases/tags/v3.0.4" in url:
@@ -1333,12 +1339,10 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                         assets = [{
                             "name": "ASSella.AppImage",
                             "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage",
+                        }, {
+                            "name": "ASSella.AppImage.sha256",
+                            "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage.sha256",
                         }]
-                        if _mode == "advertised_404":
-                            assets.append({
-                                "name": "ASSella.AppImage.sha256",
-                                "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage.sha256",
-                            })
                         release_obj = {
                             "tag_name": "v3.1.1",
                             "prerelease": False,
@@ -1452,7 +1456,7 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
                         "tag_name": "v3.1.1",
                         "prerelease": False,
                         "target_commitish": "main",
-                        "assets": [{"name": "ASSella.AppImage", "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage"}],
+                        "assets": [{"name": "ASSella.AppImage", "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage"}, {"name": "ASSella.AppImage.sha256", "browser_download_url": "https://github.com/v3.1.1/ASSella.AppImage.sha256"}],
                     }).encode())
                 if url == "https://github.com/v3.1.1/ASSella.AppImage":
                     return _FakeResponse(b"unsigned bytes")
