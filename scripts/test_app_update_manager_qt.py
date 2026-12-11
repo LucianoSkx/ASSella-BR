@@ -3,6 +3,7 @@
 
 import hashlib
 import io
+import platform
 import json
 import os
 import sys
@@ -112,7 +113,13 @@ def _pump_until(app, condition, timeout=5.0):
 class AppUpdateProgressBridgeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._real_machine = platform.machine
+        platform.machine = lambda: "x86_64"
         cls.app = QApplication.instance() or QApplication([])
+
+    @classmethod
+    def tearDownClass(cls):
+        platform.machine = cls._real_machine
 
     def test_progress_methods_are_queued_invokable_slots(self):
         progress = ThemedProgressDialog("starting", None, 0, 100)
