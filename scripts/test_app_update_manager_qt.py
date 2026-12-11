@@ -108,6 +108,13 @@ def _pump_until(app, condition, timeout=5.0):
     while not condition() and time.monotonic() < deadline:
         app.processEvents()
         time.sleep(0.01)
+    # Drain queued progress/parent invocations posted by the worker just
+    # before it signalled completion. Without this, exiting the `with patch`
+    # block (or the process) while the event queue still holds calls for a
+    # dialog whose Python wrapper is being torn down can segfault in Qt.
+    for _ in range(10):
+        app.processEvents()
+        time.sleep(0.01)
 
 
 class AppUpdateProgressBridgeTests(unittest.TestCase):
