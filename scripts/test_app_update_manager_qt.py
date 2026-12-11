@@ -15,7 +15,8 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QMetaObject, Qt, QUrl, Q_ARG, pyqtSlot
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, QMetaObject, Qt, QUrl, Q_ARG, pyqtSlot
 from PyQt6.QtWidgets import QApplication, QWidget
 
 SRC_DIR = Path(__file__).resolve().parent.parent / "src"
@@ -135,8 +136,19 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
         app = QApplication.instance()
         if app is not None:
             for widget in app.topLevelWidgets():
+                if sip.isdeleted(widget):
+                    continue
                 widget.close()
                 widget.deleteLater()
+            # A single processEvents() can stop before the event queue is
+            # empty: DeferredDelete events posted during teardown (and their
+            # destroyed-slot callbacks) then leak into the next test's
+            # nested exec() loop, where PyQt slot dispatch on an already
+            # torn-down wrapper segfaults. Drain until no top-level widget
+            # remains before returning.
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            app.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             app.processEvents()
 
     def test_progress_methods_are_queued_invokable_slots(self):
