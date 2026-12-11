@@ -108,13 +108,6 @@ def _pump_until(app, condition, timeout=5.0):
     while not condition() and time.monotonic() < deadline:
         app.processEvents()
         time.sleep(0.01)
-    # Drain queued progress/parent invocations posted by the worker just
-    # before it signalled completion. Without this, exiting the `with patch`
-    # block (or the process) while the event queue still holds calls for a
-    # dialog whose Python wrapper is being torn down can segfault in Qt.
-    for _ in range(10):
-        app.processEvents()
-        time.sleep(0.01)
 
 
 class AppUpdateProgressBridgeTests(unittest.TestCase):
@@ -127,6 +120,24 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         platform.machine = cls._real_machine
+
+    def tearDown(self):
+        # Join worker threads: the parent slot fires before the worker's
+        # finally-block runs, so a daemon thread can still touch Qt objects
+        # (and the exited patch context) after the test body returns.
+        for thread in threading.enumerate():
+            if thread is not threading.main_thread():
+                thread.join(timeout=5.0)
+        # Destroy this test's top-level widgets while the QApplication is
+        # alive. Parents own their manager and progress dialog, so this
+        # tears the whole tree down in Qt order; leaving ~26 orphaned
+        # dialogs for interpreter-shutdown GC segfaults Qt on CI runners.
+        app = QApplication.instance()
+        if app is not None:
+            for widget in app.topLevelWidgets():
+                widget.close()
+                widget.deleteLater()
+            app.processEvents()
 
     def test_progress_methods_are_queued_invokable_slots(self):
         progress = ThemedProgressDialog("starting", None, 0, 100)
