@@ -45,7 +45,7 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libdbus-1-3 gdb
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libdbus-1-3
 
       - name: Install Requirements
         run: |
@@ -234,19 +234,7 @@ jobs:
           # and each unittest verdict stays visible on its own.
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp
           export PYTHONFAULTHANDLER=1
-          if command -v gdb >/dev/null 2>&1; then
-            timeout 300 gdb -batch -ex 'set pagination off' -ex run -ex 'thread apply all bt full' -ex quit --return-child-result --args \
-              python -u scripts/test_app_update_manager_qt.py
-            gdb_rc=$?
-            if [ "$gdb_rc" -ne 0 ] && [ "$gdb_rc" -ne 124 ]; then
-              echo "updater suite failed under gdb (rc=$gdb_rc); rerunning directly for faulthandler trace"
-              timeout 120 python -u scripts/test_app_update_manager_qt.py
-            else
-              exit $gdb_rc
-            fi
-          else
-            timeout 120 python -u scripts/test_app_update_manager_qt.py
-          fi
+          timeout 120 python -u scripts/test_app_update_manager_qt.py
 
       - name: QThread Teardown Regression
         run: |

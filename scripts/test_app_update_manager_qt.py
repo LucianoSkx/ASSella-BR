@@ -121,6 +121,22 @@ class AppUpdateProgressBridgeTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         platform.machine = cls._real_machine
+        app = QApplication.instance()
+        if app is not None:
+            # Deterministic shutdown: destroy any top-level widget the last
+            # tearDown left behind (e.g. a DialogRaiser-spawned child that
+            # reappeared during drain) and quit the loop, so interpreter
+            # shutdown doesn't have to GC Qt widgets (the runner hang).
+            for _ in range(5):
+                widgets = [w for w in app.topLevelWidgets() if not sip.isdeleted(w)]
+                if not widgets:
+                    break
+                for widget in widgets:
+                    widget.close()
+                    widget.deleteLater()
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                app.processEvents()
+            app.quit()
 
     def tearDown(self):
         # Join worker threads: the parent slot fires before the worker's
