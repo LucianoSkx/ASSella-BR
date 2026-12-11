@@ -222,8 +222,8 @@ def get_bundled_or_cached_template() -> Optional[str]:
         from utils.i18n import current_language
 
         _is_pt = current_language() == "pt_BR"
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug(tr('[AssFixer] Could not detect current language: {0}').format(e))
     cache_path = _template_cache_path()
     if not _is_pt and cache_path.is_file():  # cache is the EN upstream download; bundled pt wins for pt_BR
         try:

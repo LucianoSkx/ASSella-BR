@@ -256,8 +256,8 @@ def create_sls_advanced_tab(dialog) -> QWidget:
                 if _cand.is_file():
                     docs.update({k: v for k, v in read_descriptions(_cand).items() if v})
                     break
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug(tr('[SlsAdvanced] Could not read bundled pt template descriptions: {0}').format(e))
     groups: Dict[str, QVBoxLayout] = {}
     for setting in ADVANCED_SETTINGS:
         if setting.group not in groups:
